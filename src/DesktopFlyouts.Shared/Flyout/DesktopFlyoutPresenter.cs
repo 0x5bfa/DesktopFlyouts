@@ -31,7 +31,11 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 
 	internal DesktopFlyoutPresenter(DesktopFlyout owner)
 	{
+#if UWP_CORE_WINDOW
+		Style = CoreWindowFlyoutStyles.CreatePresenterStyle();
+#else
 		DefaultStyleKey = typeof(DesktopFlyoutPresenter);
+#endif
 		Owner = owner;
 
 		ApplyConfiguration();
@@ -96,8 +100,8 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 		MinHeight = Math.Min(Owner.MinHeight, _viewportLimit.Height);
 		MaxWidth = Math.Min(Math.Max(Owner.MinWidth, Owner.MaxWidth), _viewportLimit.Width);
 		MaxHeight = Math.Min(Math.Max(Owner.MinHeight, Owner.MaxHeight), _viewportLimit.Height);
-		Width = double.IsNaN(Owner.Width) ? double.NaN : Math.Clamp(Owner.Width, MinWidth, MaxWidth);
-		Height = double.IsNaN(Owner.Height) ? double.NaN : Math.Clamp(Owner.Height, MinHeight, MaxHeight);
+		Width = double.IsNaN(Owner.Width) ? double.NaN : Math.Max(MinWidth, Math.Min(MaxWidth, Owner.Width));
+		Height = double.IsNaN(Owner.Height) ? double.NaN : Math.Max(MinHeight, Math.Min(MaxHeight, Owner.Height));
 		HorizontalAlignment = Owner.HorizontalAlignment;
 		VerticalAlignment = Owner.VerticalAlignment;
 		ItemTemplate = Owner.IslandTemplate;
@@ -183,5 +187,32 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 		_containers.Clear();
 	}
 
-	private readonly record struct SizeSnapshot(double DesiredWidth, double DesiredHeight, double ActualWidth, double ActualHeight);
+	private readonly struct SizeSnapshot
+	{
+		internal SizeSnapshot(double desiredWidth, double desiredHeight, double actualWidth, double actualHeight)
+		{
+			DesiredWidth = desiredWidth;
+			DesiredHeight = desiredHeight;
+			ActualWidth = actualWidth;
+			ActualHeight = actualHeight;
+		}
+
+		internal double DesiredWidth { get; }
+		internal double DesiredHeight { get; }
+		internal double ActualWidth { get; }
+		internal double ActualHeight { get; }
+		public static bool operator !=(SizeSnapshot left, SizeSnapshot right) =>
+			left.DesiredWidth != right.DesiredWidth || left.DesiredHeight != right.DesiredHeight ||
+			left.ActualWidth != right.ActualWidth || left.ActualHeight != right.ActualHeight;
+		public static bool operator ==(SizeSnapshot left, SizeSnapshot right) => !(left != right);
+		public override bool Equals(object? obj)
+		{
+			return obj is SizeSnapshot other && this == other;
+		}
+
+		public override int GetHashCode()
+		{
+			return DesiredWidth.GetHashCode() ^ DesiredHeight.GetHashCode() ^ ActualWidth.GetHashCode() ^ ActualHeight.GetHashCode();
+		}
+	}
 }

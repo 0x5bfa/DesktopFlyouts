@@ -25,20 +25,50 @@ public partial class DesktopFlyout
 {
 	private DispatcherTimer? _autoCloseTimer;
 	private DispatcherTimer? _restoreActivationTimer;
-	private CompositionAnimationOperation? _swipeDismissRestoreAnimation;
+	private IFlyoutAnimation? _swipeDismissRestoreAnimation;
 #if !HAS_UNO
-	private (UIElement Element, Pointer Pointer)? _swipeDismissMouseCapture;
+	private SwipeDismissPointerCapture? _swipeDismissPointerCapture;
 #endif
 	private uint? _pressPointerId;
+#if UWP_CORE_WINDOW
+	private Windows.Foundation.Point _coreWindowSwipeStartPoint;
+#else
 	private int _swipeDismissGesture;
+#endif
 	private int _restoreActivationTickCount;
-	private readonly List<(Control Control, bool IsTabStop)> _suppressedTabStopStates = [];
-	private readonly List<(FrameworkElement Element, bool AllowFocusOnInteraction)> _suppressedInteractionFocusStates = [];
+	private readonly List<TabStopState> _suppressedTabStopStates = [];
+	private readonly List<InteractionFocusState> _suppressedInteractionFocusStates = [];
 	private bool _isSwipeDismissDragging;
 	private bool _isPointerOverFlyout;
 	private bool _hasFlyoutKeyboardFocus;
 	private bool _isFocusManagerGettingFocusSubscribed;
 	private bool IsSwipeDismissInProgress => _isSwipeDismissDragging || _swipeDismissRestoreAnimation is not null;
+
+#if !HAS_UNO
+	private readonly struct SwipeDismissPointerCapture(UIElement element, Pointer pointer)
+	{
+		internal UIElement Element { get; } = element;
+		internal Pointer Pointer { get; } = pointer;
+	}
+#endif
+
+	private readonly struct TabStopState
+	{
+		internal TabStopState(Control control, bool isTabStop) { Control = control; IsTabStop = isTabStop; }
+		internal Control Control { get; }
+		internal bool IsTabStop { get; }
+	}
+
+	private readonly struct InteractionFocusState
+	{
+		internal InteractionFocusState(FrameworkElement element, bool allowFocusOnInteraction)
+		{
+			Element = element;
+			AllowFocusOnInteraction = allowFocusOnInteraction;
+		}
+		internal FrameworkElement Element { get; }
+		internal bool AllowFocusOnInteraction { get; }
+	}
 
 	/// <summary>
 	/// Moves focus into the flyout's XAML island.
@@ -164,29 +194,40 @@ public partial class DesktopFlyout
 			current = VisualTreeHelper.GetParent(current);
 		}
 
+#if UWP_CORE_WINDOW
+		return false;
+#else
 		return element is FrameworkElement frameworkElement &&
 			rootGrid.XamlRoot is not null &&
 			ReferenceEquals(frameworkElement.XamlRoot, rootGrid.XamlRoot);
+#endif
 	}
 
 	private void UpdateSwipeDismissManipulationMode()
 	{
+#if UWP_CORE_WINDOW
+		if (_disposed || !IsSwipeToDismissEnabled || !IsOpen || _isPopupAnimationPlaying)
+		{
+			ReleaseSwipeDismissPointerCapture();
+		}
+#else
 		var mode = !_disposed && IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying
 			? IsVerticalDirection ? ManipulationModes.TranslateY : ManipulationModes.TranslateX
 			: ManipulationModes.System;
 		_hostContainer.ManipulationMode = mode;
 		if (mode == ManipulationModes.System)
 		{
-			ReleaseSwipeDismissMouseCapture();
+			ReleaseSwipeDismissPointerCapture();
 		}
+#endif
 	}
 
-	private void ReleaseSwipeDismissMouseCapture()
+	private void ReleaseSwipeDismissPointerCapture()
 	{
 #if !HAS_UNO
-		if (_swipeDismissMouseCapture is { } capture)
+		if (_swipeDismissPointerCapture is { } capture)
 		{
-			_swipeDismissMouseCapture = null;
+			_swipeDismissPointerCapture = null;
 			capture.Element.ReleasePointerCapture(capture.Pointer);
 		}
 #endif
@@ -226,7 +267,7 @@ public partial class DesktopFlyout
 	{
 		var endOffset = GetSwipeDismissEndOffset();
 		var direction = Math.Sign(endOffset);
-		var distance = Math.Clamp(direction * cumulativeTranslation, 0, Math.Abs(endOffset));
+		var distance = Math.Max(0, Math.Min(direction * cumulativeTranslation, Math.Abs(endOffset)));
 		var offset = direction * distance;
 		SetRootTranslation(IsVerticalDirection ? 0 : offset, IsVerticalDirection ? offset : 0);
 		// Windows marks the commit point with a discrete opacity change.
@@ -260,8 +301,8 @@ public partial class DesktopFlyout
 	{
 		var bounds = _hostContainer.ContentBounds;
 		var size = IsVerticalDirection ? bounds.Height : bounds.Width;
-		var threshold = double.IsFinite(SwipeDismissThreshold) ? SwipeDismissThreshold : size / 2;
-		return Math.Clamp(threshold, 1.0D, Math.Max(1.0D, Math.Abs(GetSwipeDismissEndOffset())));
+		var threshold = double.IsNaN(SwipeDismissThreshold) || double.IsInfinity(SwipeDismissThreshold) ? size / 2 : SwipeDismissThreshold;
+		return Math.Max(1.0D, Math.Min(threshold, Math.Abs(GetSwipeDismissEndOffset())));
 	}
 
 	private void AnimateSwipeDismissRestore()
@@ -329,13 +370,13 @@ public partial class DesktopFlyout
 	{
 		if (element is Control control)
 		{
-			_suppressedTabStopStates.Add((control, control.IsTabStop));
+			_suppressedTabStopStates.Add(new TabStopState(control, control.IsTabStop));
 			control.IsTabStop = false;
 		}
 
 		if (element is FrameworkElement frameworkElement)
 		{
-			_suppressedInteractionFocusStates.Add((frameworkElement, frameworkElement.AllowFocusOnInteraction));
+			_suppressedInteractionFocusStates.Add(new InteractionFocusState(frameworkElement, frameworkElement.AllowFocusOnInteraction));
 			frameworkElement.AllowFocusOnInteraction = false;
 		}
 
@@ -348,14 +389,14 @@ public partial class DesktopFlyout
 
 	private void RestoreFocusSuppression()
 	{
-		foreach (var (element, allowFocusOnInteraction) in _suppressedInteractionFocusStates)
+		foreach (var state in _suppressedInteractionFocusStates)
 		{
-			element.AllowFocusOnInteraction = allowFocusOnInteraction;
+			state.Element.AllowFocusOnInteraction = state.AllowFocusOnInteraction;
 		}
 
-		foreach (var (control, isTabStop) in _suppressedTabStopStates)
+		foreach (var state in _suppressedTabStopStates)
 		{
-			control.IsTabStop = isTabStop;
+			state.Control.IsTabStop = state.IsTabStop;
 		}
 
 		_suppressedInteractionFocusStates.Clear();

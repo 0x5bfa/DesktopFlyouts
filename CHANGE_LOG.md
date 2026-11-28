@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+- Avoid loading `Windows.Graphics.RectInt32` in the .NET Framework CoreWindow backend so it can start on Windows 10 version 1507.
+
+- Fix window class registration on the .NET Framework CoreWindow backend by
+  using the native WNDCLASSW layout for popup and tray windows.
+
+- Create the tray callback window with the same module instance used to register
+  its class, and report callback-window or shell-registration failures instead
+  of silently leaving the icon unavailable.
+
+- Keep the CoreWindow sample running with the desktop message loop while
+  its flyout is hidden, so it can receive notification icon callbacks.
+
+- Register the C# CoreWindow sample's tray icon after the host is ready and
+  retain the application instance returned by the startup factory until shutdown.
+
+- Create the C# CoreWindow sample's flyout and XAML content on the host's STA
+  after startup so the tray click can attach the visual tree.
+
+- Queue CoreWindow flyout transitions and taskbar updates on the Win32 message
+  loop to avoid rejected WinRT dispatcher callbacks on .NET Framework. Apply
+  flyout animations directly to the CoreWindow composition visual.
+
+- Size the CoreWindow popup to the resolved flyout bounds so desktop blur stays
+  inside the flyout. Let the sample island fill the flyout's requested height.
+
+- Place CoreWindow flyouts anchored to tray icons flush against the taskbar edge.
+
+- Animate the CoreWindow flyout and its desktop blur together during opening,
+  closing, and swipe to dismiss.
+
+- Make the C# CoreWindow sample's `Program` start and run the XAML application,
+  while `App` owns its `DesktopFlyout` and `SystemTrayIcon`. The CoreWindow
+  backend now supplies the shared `DesktopFlyout` host implementation.
+
+- Avoid registering `UISettings.AnimationsEnabledChanged` in the .NET Framework
+  CoreWindow backend, where the WinRT projection does not provide its event
+  accessor. Refresh the animation setting through the host's system-setting messages.
+
+- Load the CoreWindow flyout styles from compiled XAML resources so the .NET
+  Framework XAML runtime can resolve the library's internal presenter types,
+  and copy the compiled style resource to the app output.
+
+- **Breaking change:** `XamlApplication.Start` now accepts only the application initializer,
+  and `Run` takes no arguments. The scope no longer exposes `Content`, `Toggle`, or `Dismiss`.
+  Move flyout and tray setup into `App`, use `DesktopFlyout.Show` / `Hide`, and call
+  `XamlApplication.Current.Exit()` to end the message loop.
+
+- Use the shared `SystemTrayIcon` in the C# CoreWindow sample and include the
+  sample's XAML and manifest in its project.
+
 ### Flyout interaction
 
 - Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition.
@@ -65,6 +115,26 @@
 - Expose standardized theme-aware surface, overlay, separator, card, and item-state resources from
   all library flavors. Apply the surface background and border resources to islands by default, with
   system window and text colors in the high-contrast theme.
+- Document XAML API availability and the built-in volume and network flyouts on Windows 10
+  1507, 1809, and 1903 in the [Windows 10 flyout research](docs/windows-compatibility-research.md).
+- Add a [native Windows 10 1507 UWP probe](docs/development.md#build-the-1507-native-uwp-probe)
+  to the solution with diagnostics for secondary XAML view creation and standalone presentation,
+  plus a probe for taskbar-edge placement and the original DWM tray transitions.
+- Configure [native UWP remote debugging](docs/development.md#remote-debug-the-1507-native-uwp-sample)
+  for the 1507 sample and initialize its entry thread for UWP XAML startup.
+- Give the 1507 sample visible labels and buttons on build 10240.
+- Use the monitor work area for taskbar-edge placement in the 1507 DWM probe.
+- Report the failing window operation and HRESULT in the 1507 DWM probe.
+- Add an [unpackaged Win32 popup sample for 1507](docs/development.md#run-the-1507-win32-popup-sample)
+  to test hosted system XAML, DWM blur-behind, and tray-edge animation on build 10240.
+  Fall back to legacy presenter initialization and report startup HRESULTs in the error dialog.
+  Keep the popup and its DWM backdrop inside the monitor work area during the slide.
+  Read tray animation timing and easing from the active Windows theme.
+  Load the popup layout from a XAML file deployed beside the executable.
+- Add `DesktopFlyouts.UwpCoreWindow` and a C# sample for the hosted CoreWindow
+  tray popup on older Windows 10 builds.
+- Add Visual Studio remote launch profiles for the C# CoreWindow sample on
+  Windows 10 1507 and 1809.
 
 ## [4.0.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.0.0)
 

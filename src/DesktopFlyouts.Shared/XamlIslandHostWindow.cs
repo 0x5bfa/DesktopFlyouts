@@ -34,7 +34,7 @@ using Microsoft.UI.Xaml.Hosting;
 
 namespace DesktopFlyouts;
 
-internal unsafe partial class XamlIslandHostWindow : IDisposable
+internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 {
 	private const string WindowClassNamePrefix = "DesktopFlyoutHostClass";
 	private const string WindowName = "DesktopFlyoutHostWindow";
@@ -62,7 +62,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 	private IDesktopWindowXamlSourceNative2 _pdwxsn2 = null!;
 
-	internal bool IsHostBackdropBrushEnabled { get; private set; }
+	public bool IsHostBackdropBrushEnabled { get; private set; }
 #endif
 
 	internal HWND HWnd
@@ -81,6 +81,8 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		private set;
 	}
 
+	public bool IsReady => !_disposed && DesktopWindowXamlSource is not null;
+
 	internal Rect WindowSize
 	{
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -92,7 +94,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		}
 	}
 
-	internal double XamlIslandRasterizationScale
+	public double XamlIslandRasterizationScale
 	{
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		get
@@ -113,9 +115,9 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		}
 	}
 
-	internal event EventHandler? WindowInactivated;
-	internal event EventHandler? SystemSettingsChanged;
-	internal event EventHandler? DisplayAreaChanged;
+	public event EventHandler? WindowInactivated;
+	public event EventHandler? SystemSettingsChanged;
+	public event EventHandler? DisplayAreaChanged;
 
 	internal XamlIslandHostWindow()
 	{
@@ -137,7 +139,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		InitializeDesktopWindowXamlSource();
 	}
 
-	internal void SetContent(UIElement content)
+	public void SetContent(UIElement content)
 	{
 		if (_disposed)
 		{
@@ -148,7 +150,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		ApplyActivationModeToWindows();
 	}
 
-	internal void PreserveActivationState()
+	public void PreserveActivationState()
 	{
 		if (_disposed)
 		{
@@ -160,7 +162,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		_preservedFocusHWnd = PInvoke.GetFocus();
 	}
 
-	internal void RestoreActivationState()
+	public void RestoreActivationState()
 	{
 		if (_disposed)
 		{
@@ -183,7 +185,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		}
 	}
 
-	internal void MoveAndResize(RectInt32 rect, bool activate = true)
+	public void MoveAndResize(RectInt32 rect, bool activate = true)
 	{
 		if (_disposed)
 		{
@@ -205,12 +207,12 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		PInvoke.SetWindowPos(HWnd, HWND.HWND_TOP, rect.X, rect.Y, rect.Width, rect.Height, flags);
 	}
 
-	internal void Maximize(System.Drawing.Rectangle workArea, bool activate = true)
+	public void Maximize(System.Drawing.Rectangle workArea, bool activate = true)
 	{
 		MoveAndResize(new RectInt32 { X = workArea.X, Y = workArea.Y, Width = workArea.Width, Height = workArea.Height }, activate);
 	}
 
-	internal void SetHWndRectRegion(RectInt32 rect)
+	public void SetHWndRectRegion(RectInt32 rect)
 	{
 		if (_disposed || _windowRegion?.Equals(rect) == true)
 		{
@@ -242,11 +244,11 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		return true;
 	}
 
-	internal ValueTask UpdateWindowVisibility(bool isVisible, bool activate = true)
+	public Task UpdateWindowVisibility(bool isVisible, bool activate = true)
 	{
 		if (_disposed)
 		{
-			return default;
+			return Task.CompletedTask;
 		}
 
 		var command = isVisible
@@ -284,10 +286,10 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 			}
 		}
 
-		return default;
+		return Task.CompletedTask;
 	}
 
-	internal void SetActivationMode(DesktopFlyoutActivationMode activationMode)
+	public void SetActivationMode(DesktopFlyoutActivationMode activationMode)
 	{
 		if (_disposed)
 		{
@@ -422,9 +424,14 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 		return result;
 	}
+#else
+	public bool TryPreTranslateMessage(nint message)
+	{
+		return false;
+	}
 #endif
 
-	internal bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
+	public bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
 	{
 		if (_disposed || _xamlHwnd.IsNull || _activationMode is DesktopFlyoutActivationMode.NeverActivate)
 		{

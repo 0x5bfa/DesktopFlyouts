@@ -15,6 +15,7 @@ Windows App SDK / WinUI 3, UWP / WinUI 2, and Uno Platform on Linux / X11.
 - Build the libraries and their samples one command at a time, and inspect each result before continuing. Shared runtime changes require checking all three library flavors. Use `/p:AppxBundle=Never` to avoid unnecessary Windows app bundle generation.
 - Use Visual Studio's MSBuild for UWP sample projects so the XAML compiler runs correctly; `dotnet msbuild` may leave `InitializeComponent` ungenerated.
 - WinUI and UWP builds require Windows; skip them on other platforms. Uno / X11 runtime validation requires Linux. Report checks that could not be run and why.
+- For historical Windows testing, see the [VMware lab guide](docs/development.md). Use VMware CLI and guest operations for automation, and confirm the guest build and snapshot before running tests.
 - Do not launch sample apps or other UI applications, including the WinUI and UWP test apps, unless the user explicitly requests it. Validate with builds and non-UI checks by default.
 - If an explicitly requested launch involves the packaged WinUI sample, register its generated `AppxManifest.xml` and launch through `shell:AppsFolder`, rather than running its executable directly. Stop running samples before rebuilding only if their output files are locked.
 - `NETSDK1057` preview SDK messages can appear on this machine. Treat them as environment notices unless accompanied by a build failure.

@@ -12,6 +12,13 @@ namespace DesktopFlyouts;
 /// </summary>
 internal static class DesktopFlyoutPositionResolver
 {
+	private readonly struct AnchorDistance
+	{
+		internal AnchorDistance(DesktopFlyoutAnchorSide side, long distance) { Side = side; Distance = distance; }
+		internal DesktopFlyoutAnchorSide Side { get; }
+		internal long Distance { get; }
+	}
+
 	public static DesktopFlyoutPositionResult Resolve(DesktopFlyoutPosition position, Rectangle workArea, Size flyoutSize)
 	{
 		DesktopFlyoutAnchorSide side;
@@ -51,12 +58,12 @@ internal static class DesktopFlyoutPositionResolver
 			return DesktopFlyoutAnchorSide.Above;
 		}
 
-		var distances = new (DesktopFlyoutAnchorSide Side, long Distance)[]
+		var distances = new[]
 		{
-			(DesktopFlyoutAnchorSide.Below, Math.Abs((long)anchor.Top - monitor.Top)),
-			(DesktopFlyoutAnchorSide.Above, Math.Abs((long)monitor.Bottom - anchor.Bottom)),
-			(DesktopFlyoutAnchorSide.Right, Math.Abs((long)anchor.Left - monitor.Left)),
-			(DesktopFlyoutAnchorSide.Left, Math.Abs((long)monitor.Right - anchor.Right)),
+			new AnchorDistance(DesktopFlyoutAnchorSide.Below, Math.Abs((long)anchor.Top - monitor.Top)),
+			new AnchorDistance(DesktopFlyoutAnchorSide.Above, Math.Abs((long)monitor.Bottom - anchor.Bottom)),
+			new AnchorDistance(DesktopFlyoutAnchorSide.Right, Math.Abs((long)anchor.Left - monitor.Left)),
+			new AnchorDistance(DesktopFlyoutAnchorSide.Left, Math.Abs((long)monitor.Right - anchor.Right)),
 		};
 
 		var nearest = distances[0];
@@ -93,13 +100,13 @@ internal static class DesktopFlyoutPositionResolver
 		return side switch
 		{
 			DesktopFlyoutAnchorSide.Above => Rectangle.FromLTRB(
-				workArea.Left, workArea.Top, workArea.Right, Math.Clamp(anchor.Top, workArea.Top, workArea.Bottom)),
+				workArea.Left, workArea.Top, workArea.Right, Math.Max(workArea.Top, Math.Min(workArea.Bottom, anchor.Top))),
 			DesktopFlyoutAnchorSide.Below => Rectangle.FromLTRB(
-				workArea.Left, Math.Clamp(anchor.Bottom, workArea.Top, workArea.Bottom), workArea.Right, workArea.Bottom),
+				workArea.Left, Math.Max(workArea.Top, Math.Min(workArea.Bottom, anchor.Bottom)), workArea.Right, workArea.Bottom),
 			DesktopFlyoutAnchorSide.Left => Rectangle.FromLTRB(
-				workArea.Left, workArea.Top, Math.Clamp(anchor.Left, workArea.Left, workArea.Right), workArea.Bottom),
+				workArea.Left, workArea.Top, Math.Max(workArea.Left, Math.Min(workArea.Right, anchor.Left)), workArea.Bottom),
 			DesktopFlyoutAnchorSide.Right => Rectangle.FromLTRB(
-				Math.Clamp(anchor.Right, workArea.Left, workArea.Right), workArea.Top, workArea.Right, workArea.Bottom),
+				Math.Max(workArea.Left, Math.Min(workArea.Right, anchor.Right)), workArea.Top, workArea.Right, workArea.Bottom),
 			_ => throw new ArgumentOutOfRangeException(nameof(side)),
 		};
 	}

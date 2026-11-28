@@ -9,15 +9,15 @@ using System.Threading.Tasks;
 #if UWP
 using Windows.UI.Core;
 using Windows.UI.Xaml;
-using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Media.Animation;
 #elif WASDK
 #if !HAS_UNO
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
-#endif
+#else
 using Microsoft.UI.Xaml.Hosting;
+#endif
 using Microsoft.UI.Xaml.Media.Animation;
 #endif
 
@@ -47,7 +47,10 @@ public partial class DesktopFlyout
 	private CloseTransition? _closeAfterOpen;
 	private bool _showAfterClose;
 	private DesktopFlyoutPosition? _showAfterClosePosition;
-	private CompositionAnimationOperation? _transitionAnimation;
+	private IFlyoutAnimation? _transitionAnimation;
+#if UWP_CORE_WINDOW
+	private double _slideX, _slideY;
+#endif
 	private Storyboard? _activationCloseStoryboard;
 
 	private enum CloseTransition
@@ -67,7 +70,7 @@ public partial class DesktopFlyout
 	/// </remarks>
 	public void Show(DesktopFlyoutPosition position)
 	{
-		ArgumentNullException.ThrowIfNull(position);
+		if (position is null) throw new ArgumentNullException(nameof(position));
 
 		if (_disposed)
 		{
@@ -132,12 +135,29 @@ public partial class DesktopFlyout
 
 		_host!.SetActivationMode(ActivationMode);
 #if !HAS_UNO
-		UpdateHostBounds(shouldActivateOnOpen);
-		PrepareHostContainerLayout();
+		PrepareHostContainerLayout(shouldActivateOnOpen);
 #else
 		_host!.Maximize(_activeWorkArea, shouldActivateOnOpen);
 #endif
 
+#if UWP_CORE_WINDOW
+		var coreHost = (CoreWindowHostWindow)_host;
+		coreHost.Post(() =>
+		{
+			if (_disposed) return;
+			PrepareOpeningFrame();
+
+			// Queue the visibility change after preparing the initial layout.
+			coreHost.Post(() =>
+			{
+				if (_disposed) return;
+				if (AreTransitionAnimationsEnabled) SetClosedTransform(_activePopupDirection);
+				else SetOpenTransform();
+				_ = coreHost.UpdateWindowVisibility(true, shouldActivateOnOpen);
+				FinishOpening();
+			});
+		});
+#else
 #if UWP
 		_ = Dispatcher.TryRunAsync(CoreDispatcherPriority.Normal, async () =>
 #elif WASDK
@@ -149,9 +169,22 @@ public partial class DesktopFlyout
 				return;
 			}
 
+			PrepareOpeningFrame();
+			await Task.Delay(1);
+			if (_disposed)
+			{
+				return;
+			}
+
+			await _host.UpdateWindowVisibility(true, shouldActivateOnOpen);
+			FinishOpening();
+		});
+#endif
+
+		void PrepareOpeningFrame()
+		{
 			RefreshPlacement();
 #if !HAS_UNO
-			UpdateHostBounds(false);
 			PrepareHostContainerLayout();
 #endif
 			Presenter.UpdateFlyoutTheme();
@@ -160,17 +193,16 @@ public partial class DesktopFlyout
 			_activePopupDirection = UpdateFlyoutRegion(shouldActivateOnOpen);
 			_layoutUpdatePending = false;
 
-			// Ensure to hide first
+#if !UWP_CORE_WINDOW
+			// Set the starting transform before showing the window.
 			SetClosedTransform(_activePopupDirection);
+#endif
 
 			_hostContainer.UpdateLayout();
-			await Task.Delay(1);
-			if (_disposed)
-			{
-				return;
-			}
+		}
 
-			await _host.UpdateWindowVisibility(true, shouldActivateOnOpen);
+		void FinishOpening()
+		{
 			if (_disposed)
 			{
 				return;
@@ -197,7 +229,7 @@ public partial class DesktopFlyout
 			{
 				CompleteOpen();
 			}
-		});
+		}
 	}
 
 	/// <summary>
@@ -415,38 +447,41 @@ public partial class DesktopFlyout
 		}
 	}
 
-	private CompositionAnimationOperation CreateFlyoutTranslationAnimation(bool opening, bool fromCurrentTransform = false)
+	private IFlyoutAnimation CreateFlyoutTranslationAnimation(bool opening, bool fromCurrentTransform = false)
 	{
-		var rootGrid = RootGrid ?? throw new InvalidOperationException($"{PART_RootGrid} is not initialized.");
 		var popupDirection = _activePopupDirection;
 		var isVertical = IsVerticalDirection;
-#if HAS_UNO
-		// Uno's Visual exposes Offset, while WinUI and UWP expose Translation on UIElement.
-		var targetProperty = isVertical ? "Offset.Y" : "Offset.X";
-#else
-		var targetProperty = isVertical ? "Translation.Y" : "Translation.X";
-#endif
 		var closedOffset = isVertical ? GetClosedYOffset(popupDirection) : GetClosedXOffset(popupDirection);
 		var currentOffset = isVertical ? GetRootTranslationY() : GetRootTranslationX();
 		var from = opening
 			? fromCurrentTransform ? currentOffset : closedOffset
 			: fromCurrentTransform ? currentOffset : 0;
 		var to = opening ? 0 : closedOffset;
+		var duration = CompositionTransitionHelpers.GetFlyoutSlideTiming(opening, isVertical, out var controlPoint1, out var controlPoint2);
 		if (!opening && fromCurrentTransform)
 		{
 			// Continue the drag's linear travel through the remaining distance.
-			var duration = TimeSpan.FromMilliseconds(Math.Max(1, Math.Truncate(Math.Abs(to - from) * 0.4D)));
-			return CompositionTransitionHelpers.CreateTranslationAnimation(
-				rootGrid, targetProperty, (float)from, (float)to, duration, Vector2.Zero, Vector2.One);
+			duration = TimeSpan.FromMilliseconds(Math.Max(1, Math.Truncate(Math.Abs(to - from) * 0.4D)));
+			controlPoint1 = Vector2.Zero;
+			controlPoint2 = Vector2.One;
 		}
 
-		return CompositionTransitionHelpers.CreateFlyoutTranslationAnimation(
-			rootGrid,
-			targetProperty,
-			(float)from,
-			(float)to,
-			opening,
-			isVertical);
+#if UWP_CORE_WINDOW
+		return new CoreWindowSlideAnimation((CoreWindowHostWindow)_host!, duration, controlPoint1, controlPoint2, progress =>
+		{
+			var offset = from + (to - from) * progress;
+			SetRootTranslation(isVertical ? 0 : offset, isVertical ? offset : 0);
+		});
+#else
+		var rootGrid = RootGrid ?? throw new InvalidOperationException($"{PART_RootGrid} is not initialized.");
+#if HAS_UNO
+		var targetProperty = isVertical ? "Offset.Y" : "Offset.X";
+#else
+		var targetProperty = isVertical ? "Translation.Y" : "Translation.X";
+#endif
+		return CompositionTransitionHelpers.CreateTranslationAnimation(
+			rootGrid, targetProperty, (float)from, (float)to, duration, controlPoint1, controlPoint2);
+#endif
 	}
 
 	private void SetOpenTransform()
@@ -469,7 +504,9 @@ public partial class DesktopFlyout
 
 	private double GetRootTranslationX()
 	{
-#if HAS_UNO
+#if UWP_CORE_WINDOW
+		return _slideX;
+#elif HAS_UNO
 		return RootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(RootGrid).Offset.X;
 #else
 		return RootGrid?.Translation.X ?? 0;
@@ -478,7 +515,9 @@ public partial class DesktopFlyout
 
 	private double GetRootTranslationY()
 	{
-#if HAS_UNO
+#if UWP_CORE_WINDOW
+		return _slideY;
+#elif HAS_UNO
 		return RootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(RootGrid).Offset.Y;
 #else
 		return RootGrid?.Translation.Y ?? 0;
@@ -487,6 +526,11 @@ public partial class DesktopFlyout
 
 	private void SetRootTranslation(double x, double y)
 	{
+#if UWP_CORE_WINDOW
+		_slideX = x;
+		_slideY = y;
+		ApplyCoreWindowSlideOffset();
+#else
 		if (RootGrid is not null)
 		{
 #if HAS_UNO
@@ -495,7 +539,19 @@ public partial class DesktopFlyout
 			RootGrid.Translation = new Vector3((float)x, (float)y, 0);
 #endif
 		}
+#endif
 	}
+
+#if UWP_CORE_WINDOW
+	private void ApplyCoreWindowSlideOffset()
+	{
+		if (_host is CoreWindowHostWindow host)
+		{
+			var scale = GetLayoutScale();
+			host.SetSlideOffset((int)Math.Round(_slideX * scale), (int)Math.Round(_slideY * scale));
+		}
+	}
+#endif
 
 	private double GetClosedXOffset(DesktopFlyoutPopupDirection popupDirection)
 	{
@@ -535,7 +591,9 @@ public partial class DesktopFlyout
 
 	private void QueueShowAfterClose()
 	{
-#if UWP
+#if UWP_CORE_WINDOW
+		((CoreWindowHostWindow)_host!).Post(ShowAfterClose);
+#elif UWP
 		_ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, ShowAfterClose);
 #elif WASDK
 		DispatcherQueue.TryEnqueue(ShowAfterClose);

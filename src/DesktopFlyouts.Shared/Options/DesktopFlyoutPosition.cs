@@ -105,7 +105,7 @@ public sealed class DesktopFlyoutPosition
 	/// </remarks>
 	public static DesktopFlyoutPosition ForTrayIcon(SystemTrayIcon trayIcon)
 	{
-		ArgumentNullException.ThrowIfNull(trayIcon);
+		if (trayIcon is null) throw new ArgumentNullException(nameof(trayIcon));
 		return FromTrayIconBounds(() => trayIcon.TryGetBounds(out var bounds) ? bounds : null);
 	}
 #endif
@@ -140,7 +140,7 @@ public sealed class DesktopFlyoutPosition
 	/// </remarks>
 	public static DesktopFlyoutPosition FromTrayIconBounds(Func<Rectangle?> getBounds)
 	{
-		ArgumentNullException.ThrowIfNull(getBounds);
+		if (getBounds is null) throw new ArgumentNullException(nameof(getBounds));
 		return new DesktopFlyoutPosition(null, true, DesktopFlyoutAnchorSide.Above,
 			DesktopFlyoutAnchorAlignment.Center, null, DesktopFlyoutMonitorSelection.Cursor,
 			DesktopFlyoutPopupDirection.Auto, getBounds);

@@ -18,16 +18,13 @@ namespace DesktopFlyouts;
 
 internal static class CompositionTransitionHelpers
 {
-	internal static CompositionAnimationOperation CreateFlyoutTranslationAnimation(
-		UIElement target, string targetProperty, float from, float to, bool opening, bool isVertical)
+	internal static TimeSpan GetFlyoutSlideTiming(bool opening, bool isVertical, out Vector2 controlPoint1, out Vector2 controlPoint2)
 	{
-		var duration = opening
+		controlPoint1 = opening ? new Vector2(0.1F, 0.9F) : new Vector2(0.2F, 0.0F);
+		controlPoint2 = opening ? new Vector2(0.4F, 1.0F) : new Vector2(0.9F, 0.0F);
+		return opening
 			? isVertical ? TimeSpan.FromMilliseconds(267) : TimeSpan.FromMilliseconds(167)
 			: isVertical ? TimeSpan.FromMilliseconds(200) : TimeSpan.FromMilliseconds(167);
-		var controlPoint1 = opening ? new Vector2(0.1F, 0.9F) : new Vector2(0.2F, 0.0F);
-		var controlPoint2 = opening ? new Vector2(0.4F, 1.0F) : new Vector2(0.9F, 0.0F);
-
-		return CreateTranslationAnimation(target, targetProperty, from, to, duration, controlPoint1, controlPoint2);
 	}
 
 	internal static CompositionAnimationOperation CreateTranslationAnimation(
@@ -40,15 +37,24 @@ internal static class CompositionTransitionHelpers
 		animation.InsertKeyFrame(0.0F, from);
 		animation.InsertKeyFrame(1.0F, to, easing);
 		animation.Duration = duration;
-		animation.Target = targetProperty;
-
-		return new(target, animation, duration);
+		return new(target, targetProperty, animation, duration);
 	}
 }
 
-internal sealed class CompositionAnimationOperation : IDisposable
+internal interface IFlyoutAnimation : IDisposable
 {
+	event EventHandler? Completed;
+	void Start();
+}
+
+internal sealed class CompositionAnimationOperation : IFlyoutAnimation
+{
+#if UWP_CORE_WINDOW
+	private readonly Visual _target;
+	private readonly string _targetProperty;
+#else
 	private readonly UIElement _target;
+#endif
 	private readonly CompositionAnimation _animation;
 #if HAS_UNO
 	// Uno's Skia compositor does not implement CompositionScopedBatch completion.
@@ -59,9 +65,15 @@ internal sealed class CompositionAnimationOperation : IDisposable
 	private bool _isStarted;
 	private bool _isDisposed;
 
-	internal CompositionAnimationOperation(UIElement target, CompositionAnimation animation, TimeSpan duration)
+	internal CompositionAnimationOperation(UIElement target, string targetProperty, CompositionAnimation animation, TimeSpan duration)
 	{
+#if UWP_CORE_WINDOW
+		_target = ElementCompositionPreview.GetElementVisual(target);
+		_targetProperty = targetProperty;
+#else
 		_target = target;
+		animation.Target = targetProperty;
+#endif
 		_animation = animation;
 #if HAS_UNO
 		_completionTimer = new DispatcherTimer { Interval = duration };
@@ -73,9 +85,9 @@ internal sealed class CompositionAnimationOperation : IDisposable
 #endif
 	}
 
-	internal event EventHandler? Completed;
+	public event EventHandler? Completed;
 
-	internal void Start()
+	public void Start()
 	{
 		if (_isDisposed || _isStarted)
 		{
@@ -83,7 +95,11 @@ internal sealed class CompositionAnimationOperation : IDisposable
 		}
 
 		_isStarted = true;
+#if UWP_CORE_WINDOW
+		_target.StartAnimation(_targetProperty, _animation);
+#else
 		_target.StartAnimation(_animation);
+#endif
 #if HAS_UNO
 		_completionTimer.Start();
 #else
@@ -124,7 +140,11 @@ internal sealed class CompositionAnimationOperation : IDisposable
 #else
 		_batch.Completed -= Batch_Completed;
 #endif
+#if UWP_CORE_WINDOW
+		_target.StopAnimation(_targetProperty);
+#else
 		_target.StopAnimation(_animation);
+#endif
 #if !HAS_UNO
 		_batch.Dispose();
 #endif

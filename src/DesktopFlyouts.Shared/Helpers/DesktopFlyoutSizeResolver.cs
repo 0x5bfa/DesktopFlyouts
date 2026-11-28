@@ -17,6 +17,6 @@ internal static class DesktopFlyoutSizeResolver
 
 	internal static double NormalizeMargin(double value)
 	{
-		return double.IsFinite(value) ? Math.Max(0, value) : 0;
+		return !double.IsNaN(value) && !double.IsInfinity(value) ? Math.Max(0, value) : 0;
 	}
 }

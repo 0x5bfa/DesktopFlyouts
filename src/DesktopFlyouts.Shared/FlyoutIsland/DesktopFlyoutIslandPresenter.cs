@@ -3,7 +3,7 @@
 
 using System;
 using System.Numerics;
-#if HAS_UNO
+#if HAS_UNO || UWP_CORE_WINDOW
 using Windows.UI;
 #endif
 
@@ -37,7 +37,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	private Grid? _root;
 	private ContentPresenter? _contentPresenter;
 	private bool _hasItem;
-#if !HAS_UNO
+#if !HAS_UNO && !UWP_CORE_WINDOW
 	private CompositionRoundedRectangleGeometry? _clipGeometry;
 	private CompositionGeometricClip? _contentClip;
 	private ThemeShadow? _rootShadow;
@@ -53,7 +53,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	internal DesktopFlyoutIslandPresenter(DesktopFlyout owner)
 	{
 		_owner = owner;
+#if UWP_CORE_WINDOW
+		Style = CoreWindowFlyoutStyles.CreateIslandPresenterStyle();
+#else
 		DefaultStyleKey = typeof(DesktopFlyoutIslandPresenter);
+#endif
 
 		Loaded += (_, _) => { UpdateChrome(force: true); UpdateContentClip(); };
 		Unloaded += (_, _) => { ClearOwnerBackdrop(); ReleaseClip(); };
@@ -126,7 +130,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		_root.SizeChanged += (_, _) => UpdateContentClip();
 		_contentPresenter.SizeChanged += (_, _) => UpdateContentClip();
 
-#if !HAS_UNO
+#if !HAS_UNO && !UWP_CORE_WINDOW
 		_rootShadow = _root.Shadow as ThemeShadow;
 #endif
 
@@ -152,13 +156,17 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		var highContrast = new AccessibilitySettings().HighContrast;
 		if (highContrast)
 		{
+			#if !UWP_CORE_WINDOW
 			_root.Shadow = null;
+			#endif
 			var settings = new UISettings();
 			ClearOwnerBackdrop();
 			_root.Background = new SolidColorBrush(settings.GetColorValue(UIColorType.Background));
 			return;
 		}
+		#if !UWP_CORE_WINDOW
 		_root.Shadow ??= _rootShadow;
+		#endif
 #endif
 
 #if WASDK && !HAS_UNO
@@ -185,11 +193,14 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 				_backdrop.SystemBackdrop = _ownedBackdrop;
 			}
 		}
-#elif UWP
+#elif UWP && !UWP_CORE_WINDOW
 		if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != GeneralHelpers.IsTaskbarColorPrevalenceEnabled())
 		{
 			_root.Background = new DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind.DesktopAcrylic, light, GeneralHelpers.IsTaskbarColorPrevalenceEnabled(), _owner.IsHostBackdropBrushEnabled);
 		}
+#elif UWP && UWP_CORE_WINDOW
+		byte alpha = _owner.IsHostBackdropBrushEnabled ? (byte)204 : (byte)255;
+		_root.Background = new SolidColorBrush(light ? Color.FromArgb(alpha, 243, 243, 243) : Color.FromArgb(alpha, 32, 32, 32));
 #else
 		// Theme resources supply Uno's default surface background.
 #endif
@@ -224,7 +235,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		{
 			backdrop.ClearFrom(_backdrop);
 		}
-#elif UWP
+#elif UWP && !UWP_CORE_WINDOW
 		if (_root?.Background is DesktopFlyoutBackdropBrush)
 		{
 			_root.Background = null;
@@ -238,7 +249,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		{
 			return;
 		}
-#if !HAS_UNO
+#if !HAS_UNO && !UWP_CORE_WINDOW
 		var visual = ElementCompositionPreview.GetElementVisual(_contentPresenter);
 		_clipGeometry ??= visual.Compositor.CreateRoundedRectangleGeometry();
 		_contentClip ??= visual.Compositor.CreateGeometricClip(_clipGeometry);
@@ -256,7 +267,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 
 	private void ReleaseClip()
 	{
-#if !HAS_UNO
+#if !HAS_UNO && !UWP_CORE_WINDOW
 		if (_contentPresenter is not null && _contentClip is not null)
 		{
 			ElementCompositionPreview.GetElementVisual(_contentPresenter).Clip = null;

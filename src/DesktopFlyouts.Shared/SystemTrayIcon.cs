@@ -7,7 +7,6 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -33,7 +32,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	private readonly static string TrayIconWindowClassName = $"SystemTrayIconClass_{Guid.NewGuid():B}";
 
 	private readonly uint _taskbarRestartMessageId;
-	private readonly WNDPROC _wndProc;
+	private readonly Windows.Win32.WNDPROC _wndProc;
 	private readonly HWND _hWnd;
 
 	private bool _created;
@@ -63,7 +62,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		get => _Tooltip;
 		set
 		{
-			ObjectDisposedException.ThrowIf(_disposed, this);
+			ThrowIfDisposed();
 			_Tooltip = value;
 			Update();
 		}
@@ -86,7 +85,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		get => _IsVisible;
 		set
 		{
-			ObjectDisposedException.ThrowIf(_disposed, this);
+			ThrowIfDisposed();
 			_IsVisible = value;
 			Update();
 		}
@@ -97,6 +96,10 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// </summary>
 	/// <value>The GUID used by the shell to identify this notification icon.</value>
 	public Guid Id { get; }
+
+#if UWP_CORE_WINDOW
+	internal nint CallbackWindow => (nint)_hWnd.Value;
+#endif
 
 	/// <summary>
 	/// Tries to get the tray icon bounds in physical screen pixels.
@@ -121,7 +124,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		identifier.guidItem = Id;
 
 		RECT rect = default;
-		if (!SUCCEEDED(PInvoke.Shell_NotifyIconGetRect(&identifier, &rect)) || rect.right <= rect.left || rect.bottom <= rect.top)
+		if (PInvoke.Shell_NotifyIconGetRect(&identifier, &rect) < 0 || rect.right <= rect.left || rect.bottom <= rect.top)
 		{
 			return false;
 		}
@@ -173,9 +176,13 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// Construction prepares the icon resources and creates the hidden callback window. The
 	/// icon is not added to the shell notification area until <see cref="Show"/> is called.
 	/// </remarks>
+	/// <exception cref="Win32Exception">The callback window could not be created.</exception>
 	public SystemTrayIcon(string iconPath, string tooltip, Guid id)
 	{
-		_taskbarRestartMessageId = PInvoke.RegisterWindowMessage((PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in "TaskbarCreated".GetPinnableReference())));
+		fixed (char* message = "TaskbarCreated")
+		{
+			_taskbarRestartMessageId = PInvoke.RegisterWindowMessage(message);
+		}
 		_wndProc = new(WndProc);
 
 		IconPath = iconPath;
@@ -186,13 +193,24 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		WNDCLASSW wndClass = default;
 		wndClass.style = WNDCLASS_STYLES.CS_DBLCLKS;
 		wndClass.lpfnWndProc = (delegate* unmanaged[Stdcall]<HWND, uint, WPARAM, LPARAM, LRESULT>)Marshal.GetFunctionPointerForDelegate(_wndProc);
-		wndClass.hInstance = PInvoke.GetModuleHandle(null);
-		wndClass.lpszClassName = (PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in TrayIconWindowClassName.GetPinnableReference()));
-		PInvoke.RegisterClass(&wndClass);
-
-		_hWnd = PInvoke.CreateWindowEx(
-			WINDOW_EX_STYLE.WS_EX_LEFT, (PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in TrayIconWindowClassName.GetPinnableReference())),
-			null, WINDOW_STYLE.WS_OVERLAPPED, X: 0, Y: 0, nWidth: 1, nHeight: 1, HWND.Null, HMENU.Null, HINSTANCE.Null, null);
+		HINSTANCE instance = PInvoke.GetModuleHandle(null);
+		wndClass.hInstance = instance;
+		fixed (char* className = TrayIconWindowClassName)
+		{
+			wndClass.lpszClassName = className;
+#if UWP_CORE_WINDOW
+			CoreWindowNative.RegisterClass(in wndClass);
+#else
+			PInvoke.RegisterClass(&wndClass);
+#endif
+			_hWnd = PInvoke.CreateWindowEx(
+				WINDOW_EX_STYLE.WS_EX_LEFT, className,
+				null, WINDOW_STYLE.WS_OVERLAPPED, X: 0, Y: 0, nWidth: 1, nHeight: 1, HWND.Null, HMENU.Null, instance, null);
+			if (_hWnd.IsNull)
+			{
+				throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to create the tray icon callback window.");
+			}
+		}
 	}
 
 	/// <summary>
@@ -207,9 +225,13 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// Construction prepares the icon resources and creates the hidden callback window. The
 	/// icon is not added to the shell notification area until <see cref="Show"/> is called.
 	/// </remarks>
+	/// <exception cref="Win32Exception">The icon could not be copied or the callback window could not be created.</exception>
 	public SystemTrayIcon(nint hIcon, string tooltip, Guid id)
 	{
-		_taskbarRestartMessageId = PInvoke.RegisterWindowMessage((PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in "TaskbarCreated".GetPinnableReference())));
+		fixed (char* message = "TaskbarCreated")
+		{
+			_taskbarRestartMessageId = PInvoke.RegisterWindowMessage(message);
+		}
 		_wndProc = new(WndProc);
 
 		_Tooltip = tooltip;
@@ -224,13 +246,24 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		WNDCLASSW wndClass = default;
 		wndClass.style = WNDCLASS_STYLES.CS_DBLCLKS;
 		wndClass.lpfnWndProc = (delegate* unmanaged[Stdcall]<HWND, uint, WPARAM, LPARAM, LRESULT>)Marshal.GetFunctionPointerForDelegate(_wndProc);
-		wndClass.hInstance = PInvoke.GetModuleHandle(null);
-		wndClass.lpszClassName = (PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in TrayIconWindowClassName.GetPinnableReference()));
-		PInvoke.RegisterClass(&wndClass);
-
-		_hWnd = PInvoke.CreateWindowEx(
-			WINDOW_EX_STYLE.WS_EX_LEFT, (PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in TrayIconWindowClassName.GetPinnableReference())),
-			null, WINDOW_STYLE.WS_OVERLAPPED, X: 0, Y: 0, nWidth: 1, nHeight: 1, HWND.Null, HMENU.Null, HINSTANCE.Null, null);
+		HINSTANCE instance = PInvoke.GetModuleHandle(null);
+		wndClass.hInstance = instance;
+		fixed (char* className = TrayIconWindowClassName)
+		{
+			wndClass.lpszClassName = className;
+#if UWP_CORE_WINDOW
+			CoreWindowNative.RegisterClass(in wndClass);
+#else
+			PInvoke.RegisterClass(&wndClass);
+#endif
+			_hWnd = PInvoke.CreateWindowEx(
+				WINDOW_EX_STYLE.WS_EX_LEFT, className,
+				null, WINDOW_STYLE.WS_OVERLAPPED, X: 0, Y: 0, nWidth: 1, nHeight: 1, HWND.Null, HMENU.Null, instance, null);
+			if (_hWnd.IsNull)
+			{
+				throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to create the tray icon callback window.");
+			}
+		}
 	}
 
 	/// <summary>
@@ -240,9 +273,10 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// If the tray icon has not yet been created in the shell, this method creates it. If it
 	/// already exists, this method updates its current state.
 	/// </remarks>
+	/// <exception cref="InvalidOperationException">The notification-area icon could not be registered with the shell.</exception>
 	public void Show()
 	{
-		ObjectDisposedException.ThrowIf(_disposed, this);
+		ThrowIfDisposed();
 		_IsVisible = true;
 		if (_created)
 		{
@@ -263,7 +297,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// </exception>
 	public void SetIcon(string iconPath)
 	{
-		ObjectDisposedException.ThrowIf(_disposed, this);
+		ThrowIfDisposed();
 		HICON newIcon = LoadIconFromPath(iconPath);
 		DeleteCurrentIcon();
 		IconPath = iconPath;
@@ -279,7 +313,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// retains ownership of the original.</param>
 	public void SetIcon(nint hIcon)
 	{
-		ObjectDisposedException.ThrowIf(_disposed, this);
+		ThrowIfDisposed();
 		HICON newIcon = PInvoke.CopyIcon((HICON)hIcon);
 		if (newIcon.IsNull)
 		{
@@ -317,18 +351,29 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		_IsVisible = false;
 	}
 
+	private void ThrowIfDisposed()
+	{
+		if (_disposed)
+		{
+			throw new ObjectDisposedException(GetType().FullName);
+		}
+	}
+
 	private void EnsureCreated()
 	{
 		if (!_created)
 		{
 			NOTIFYICONDATAW data = GetNotifyIconData();
 			PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_DELETE, &data);
-			if (PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, &data))
+			if (!PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, &data))
 			{
-				data.Anonymous.uVersion = 4u;
-				PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_SETVERSION, &data);
-				_created = true;
+				_IsVisible = false;
+				throw new InvalidOperationException($"Shell_NotifyIcon(NIM_ADD) failed for callback window 0x{(nint)_hWnd.Value:X}.");
 			}
+
+			data.Anonymous.uVersion = 4u;
+			PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_SETVERSION, &data);
+			_created = true;
 		}
 	}
 
@@ -358,7 +403,12 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		data.uCallbackMessage = WM_UNIQUE_MESSAGE;
 		data.hIcon = _hIcon;
 		data.guidItem = Id;
-		data.szTip = Tooltip ?? string.Empty;
+		string tooltip = Tooltip ?? string.Empty;
+		char* tip = (char*)&data.szTip;
+		for (int index = 0; index < Math.Min(tooltip.Length, 127); index++)
+		{
+			tip[index] = tooltip[index];
+		}
 		data.dwState = _IsVisible ? 0U : NOTIFY_ICON_STATE.NIS_HIDDEN;
 		data.uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_MESSAGE | NOTIFY_ICON_DATA_FLAGS.NIF_ICON | NOTIFY_ICON_DATA_FLAGS.NIF_TIP | NOTIFY_ICON_DATA_FLAGS.NIF_STATE | NOTIFY_ICON_DATA_FLAGS.NIF_GUID | NOTIFY_ICON_DATA_FLAGS.NIF_SHOWTIP;
 
@@ -372,9 +422,13 @@ public unsafe partial class SystemTrayIcon : IDisposable
 			throw new FileNotFoundException($"Icon file not found: {iconPath}", iconPath);
 		}
 
-		HICON hIcon = (HICON)(void*)PInvoke.LoadImage(
-			HINSTANCE.Null, (PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in iconPath.GetPinnableReference())),
-			GDI_IMAGE_TYPE.IMAGE_ICON, cx: 0, cy: 0, IMAGE_FLAGS.LR_LOADFROMFILE | IMAGE_FLAGS.LR_DEFAULTSIZE);
+		HICON hIcon;
+		fixed (char* path = iconPath)
+		{
+			hIcon = (HICON)(void*)PInvoke.LoadImage(
+				HINSTANCE.Null, path, GDI_IMAGE_TYPE.IMAGE_ICON, cx: 0, cy: 0,
+				IMAGE_FLAGS.LR_LOADFROMFILE | IMAGE_FLAGS.LR_DEFAULTSIZE);
+		}
 		if (hIcon.IsNull)
 		{
 			throw new ArgumentOutOfRangeException(nameof(iconPath), $"LoadImage failed with 0x{Marshal.GetLastWin32Error():X8}");
@@ -410,7 +464,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		{
 			case WM_UNIQUE_MESSAGE:
 				{
-					switch ((uint)LOWORD(lParam.Value))
+					switch ((uint)unchecked((ushort)lParam.Value))
 					{
 						case PInvoke.WM_LBUTTONUP:
 							{

@@ -10,8 +10,19 @@ namespace DesktopFlyouts;
 /// Maps a screen-space physical flyout region into a monitor-sized host's local physical and
 /// XAML device-independent coordinates.
 /// </summary>
-internal readonly record struct DesktopFlyoutHostLayout(Rectangle HostBounds, Rectangle RelativePhysicalRegion, DesktopFlyoutDipRegion DipRegion)
+internal readonly struct DesktopFlyoutHostLayout
 {
+	internal DesktopFlyoutHostLayout(Rectangle hostBounds, Rectangle relativePhysicalRegion, DesktopFlyoutDipRegion dipRegion)
+	{
+		HostBounds = hostBounds;
+		RelativePhysicalRegion = relativePhysicalRegion;
+		DipRegion = dipRegion;
+	}
+
+	internal Rectangle HostBounds { get; }
+	internal Rectangle RelativePhysicalRegion { get; }
+	internal DesktopFlyoutDipRegion DipRegion { get; }
+
 	public static DesktopFlyoutHostLayout Create(Rectangle monitorBounds, Rectangle screenRegion, double rasterizationScale)
 	{
 		if (monitorBounds.Width <= 0 || monitorBounds.Height <= 0)

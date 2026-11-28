@@ -1,7 +1,9 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
+#if !UWP_CORE_WINDOW
 using CommunityToolkit.WinUI;
+#endif
 
 #if UWP
 using Windows.UI.Xaml;
@@ -15,6 +17,7 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyoutIslandsPanel
 {
+#if !UWP_CORE_WINDOW
 	/// <summary>
 	/// Gets or sets the fallback orientation used when the panel is not hosted by a <see cref="DesktopFlyout"/>.
 	/// </summary>
@@ -26,6 +29,7 @@ public partial class DesktopFlyoutIslandsPanel
 	/// </summary>
 	[GeneratedDependencyProperty(DefaultValue = 0D)]
 	public partial double Spacing { get; set; }
+#endif
 
 	partial void OnOrientationPropertyChanged(DependencyPropertyChangedEventArgs e)
 	{

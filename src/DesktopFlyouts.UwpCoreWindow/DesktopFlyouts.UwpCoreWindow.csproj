@@ -1,0 +1,56 @@
+<Project>
+	<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+	<PropertyGroup>
+		<TargetFramework>net46</TargetFramework>
+		<TargetPlatformMinVersion>10.0.10240.0</TargetPlatformMinVersion>
+		<UwpCoreWindowHost>true</UwpCoreWindowHost>
+		<DefineConstants>$(DefineConstants);UWP;UWP_CORE_WINDOW</DefineConstants>
+		<Platforms>x64</Platforms>
+		<PlatformTarget>x64</PlatformTarget>
+		<PublishAot>false</PublishAot>
+		<AotCompatible>false</AotCompatible>
+		<DisableRuntimeMarshalling>false</DisableRuntimeMarshalling>
+		<CsWin32RunAsBuildTask>false</CsWin32RunAsBuildTask>
+		<DefaultXamlRuntime>UAP</DefaultXamlRuntime>
+		<WindowsSdkPath Condition="'$(WindowsSdkPath)' == ''">$(MSBuildProgramFiles32)\Windows Kits\10\</WindowsSdkPath>
+		<PlatformXmlDir>$(WindowsSdkPath)Platforms\UAP\$(TargetWindowsVersion)\</PlatformXmlDir>
+		<PriIndexNameOverridden>true</PriIndexNameOverridden>
+		<XAMLFingerprint>false</XAMLFingerprint>
+		<EnableTypeInfoReflection>false</EnableTypeInfoReflection>
+		<EnableXBindDiagnostics>false</EnableXBindDiagnostics>
+		<DisableXamlRootsLogGeneration>true</DisableXamlRootsLogGeneration>
+		<!-- The tray interop uses blittable types and does not use the optional System.Memory helpers. -->
+		<NoWarn>$(NoWarn);PInvoke009</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Content Include="$(OutputPath)Themes\Generic.xbf">
+			<Link>Themes\Generic.xbf</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>False</Visible>
+		</Content>
+		<Page Include="Themes\Generic.xaml" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+		<PackageReference Include="System.Numerics.Vectors" />
+		<Reference Include="System.Drawing" />
+		<Reference Include="System.Runtime.WindowsRuntime">
+			<HintPath>$(MSBuildFrameworkToolsPath)System.Runtime.WindowsRuntime.dll</HintPath>
+		</Reference>
+		<Reference Include="System.Runtime.WindowsRuntime.UI.Xaml">
+			<HintPath>$(MSBuildFrameworkToolsPath)System.Runtime.WindowsRuntime.UI.Xaml.dll</HintPath>
+		</Reference>
+		<Reference Include="Windows">
+			<HintPath>$(WindowsSdkPath)UnionMetadata\$(TargetWindowsVersion)\Windows.winmd</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
+
+	<Import Project="..\DesktopFlyouts.Shared\DesktopFlyouts.Shared.projitems" Label="Shared" />
+	<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+	<Import Project="$(WindowsSdkPath)bin\$(TargetWindowsVersion)\XamlCompiler\Microsoft.Windows.UI.Xaml.Common.targets" />
+
+</Project>

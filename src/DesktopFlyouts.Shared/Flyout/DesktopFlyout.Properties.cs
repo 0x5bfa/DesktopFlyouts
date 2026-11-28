@@ -1,7 +1,9 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
+#if !UWP_CORE_WINDOW
 using CommunityToolkit.WinUI;
+#endif
 using System;
 using System.Collections;
 
@@ -17,6 +19,7 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
+#if !UWP_CORE_WINDOW
 	/// <summary>
 	/// Gets whether the flyout is currently open.
 	/// </summary>
@@ -119,6 +122,7 @@ public partial class DesktopFlyout
 	/// <summary>Gets or sets sizing alignment; Stretch fills an automatic height.</summary>
 	[GeneratedDependencyProperty(DefaultValue = VerticalAlignment.Top)]
 	public partial VerticalAlignment VerticalAlignment { get; set; }
+#endif
 
 	partial void OnActivationModePropertyChanged(DependencyPropertyChangedEventArgs e)
 	{

@@ -75,22 +75,22 @@ internal static partial class WindowHelpers
 		return edge switch
 		{
 			TaskbarEdge.Top => new Rectangle(
-				Math.Clamp(centerX, taskbarBounds.Left, Math.Max(taskbarBounds.Left, taskbarBounds.Right - 1)),
+				Math.Max(taskbarBounds.Left, Math.Min(Math.Max(taskbarBounds.Left, taskbarBounds.Right - 1), centerX)),
 				taskbarBounds.Bottom,
 				0,
 				0),
 			TaskbarEdge.Left => new Rectangle(
 				taskbarBounds.Right,
-				Math.Clamp(centerY, taskbarBounds.Top, Math.Max(taskbarBounds.Top, taskbarBounds.Bottom - 1)),
+				Math.Max(taskbarBounds.Top, Math.Min(Math.Max(taskbarBounds.Top, taskbarBounds.Bottom - 1), centerY)),
 				0,
 				0),
 			TaskbarEdge.Right => new Rectangle(
 				taskbarBounds.Left,
-				Math.Clamp(centerY, taskbarBounds.Top, Math.Max(taskbarBounds.Top, taskbarBounds.Bottom - 1)),
+				Math.Max(taskbarBounds.Top, Math.Min(Math.Max(taskbarBounds.Top, taskbarBounds.Bottom - 1), centerY)),
 				0,
 				0),
 			_ => new Rectangle(
-				Math.Clamp(centerX, taskbarBounds.Left, Math.Max(taskbarBounds.Left, taskbarBounds.Right - 1)),
+				Math.Max(taskbarBounds.Left, Math.Min(Math.Max(taskbarBounds.Left, taskbarBounds.Right - 1), centerX)),
 				taskbarBounds.Top,
 				0,
 				0),

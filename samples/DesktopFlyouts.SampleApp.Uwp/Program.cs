@@ -7,12 +7,12 @@ using Windows.Win32.System.WinRT;
 
 namespace DesktopFlyouts;
 
-	public class Program
+public class Program
+{
+	[STAThread]
+	static void Main()
 	{
-		[STAThread]
-		static void Main()
-		{
-			PInvoke.RoInitialize(RO_INIT_TYPE.RO_INIT_SINGLETHREADED);
-			_ = new App();
-		}
+		PInvoke.RoInitialize(RO_INIT_TYPE.RO_INIT_SINGLETHREADED);
+		_ = new App();
 	}
+}

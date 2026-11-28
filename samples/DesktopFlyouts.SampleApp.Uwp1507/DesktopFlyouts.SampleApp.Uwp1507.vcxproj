@@ -1,0 +1,92 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <ItemGroup Label="ProjectConfigurations">
+        <ProjectConfiguration Include="Debug|x64">
+            <Configuration>Debug</Configuration>
+            <Platform>x64</Platform>
+        </ProjectConfiguration>
+        <ProjectConfiguration Include="Release|x64">
+            <Configuration>Release</Configuration>
+            <Platform>x64</Platform>
+        </ProjectConfiguration>
+    </ItemGroup>
+    <PropertyGroup Label="Globals">
+        <ProjectGuid>{113DC62E-DCF9-4898-A7B7-008152214515}</ProjectGuid>
+        <ApplicationType>Windows Store</ApplicationType>
+        <ApplicationTypeRevision>10.0</ApplicationTypeRevision>
+        <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+        <WindowsTargetPlatformMinVersion>10.0.10240.0</WindowsTargetPlatformMinVersion>
+    </PropertyGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+    <PropertyGroup Label="Configuration">
+        <ConfigurationType>Application</ConfigurationType>
+        <PlatformToolset>v145</PlatformToolset>
+        <WindowsAppContainer>true</WindowsAppContainer>
+        <!-- The 1507 probe links the CRT statically and uses Win32 interop alongside WinRT. -->
+        <UseCrtSDKReference>false</UseCrtSDKReference>
+        <_NoWinAPIFamilyApp>true</_NoWinAPIFamilyApp>
+    </PropertyGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+    <PropertyGroup Label="RemoteDebugging">
+        <DebuggerFlavor>UWPRemoteDebugger</DebuggerFlavor>
+        <DebuggerMachineName>10.100.40.0:4026</DebuggerMachineName>
+        <DebuggerRequireAuthentication>True</DebuggerRequireAuthentication>
+        <DebuggerType>NativeOnly</DebuggerType>
+        <DebuggerLaunchApplication>true</DebuggerLaunchApplication>
+        <RemoteDeploymentType>CopyToDevice</RemoteDeploymentType>
+    </PropertyGroup>
+    <PropertyGroup>
+        <OutDir>$(MSBuildProjectDirectory)\$(Platform)\$(Configuration)\</OutDir>
+        <ProbeAssets>$(MSBuildProjectDirectory)\..\DesktopFlyouts.SampleApp.Uwp\Assets</ProbeAssets>
+        <GenerateAppxPackageOnBuild>false</GenerateAppxPackageOnBuild>
+        <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    </PropertyGroup>
+    <ItemDefinitionGroup>
+        <ClCompile>
+            <LanguageStandard>stdcpp20</LanguageStandard>
+            <CompileAsWinRT>false</CompileAsWinRT>
+            <ForcedUsingFiles></ForcedUsingFiles>
+            <PrecompiledHeader>NotUsing</PrecompiledHeader>
+            <PreprocessorDefinitions>UNICODE;_UNICODE;WIN32_LEAN_AND_MEAN;NOMINMAX;WINVER=0x0A00;_WIN32_WINNT=0x0A00;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+            <AdditionalIncludeDirectories>$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\cppwinrt;..\..\src\DesktopFlyouts.Uwp1507;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+            <ExceptionHandling>Sync</ExceptionHandling>
+            <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+            <WarningLevel>Level4</WarningLevel>
+        </ClCompile>
+        <Link>
+            <SubSystem>Windows</SubSystem>
+            <GenerateWindowsMetadata>false</GenerateWindowsMetadata>
+            <AdditionalLibraryDirectories>$(VCToolsInstallDir)lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+            <AdditionalDependencies>windowsapp.lib;dwmapi.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+        </Link>
+    </ItemDefinitionGroup>
+    <ItemGroup>
+        <ClCompile Include="App.cpp" />
+        <ClCompile Include="..\..\src\DesktopFlyouts.Uwp1507\TrayFlyoutView.cpp" />
+        <ClInclude Include="..\..\src\DesktopFlyouts.Uwp1507\TrayFlyoutView.h" />
+        <AppxManifest Include="AppxManifest.xml" />
+        <Image Include="..\DesktopFlyouts.SampleApp.Uwp\Assets\Square150x150Logo.scale-100.png">
+            <Link>Assets\Square150x150Logo.scale-100.png</Link>
+            <DeploymentContent>true</DeploymentContent>
+        </Image>
+        <Image Include="..\DesktopFlyouts.SampleApp.Uwp\Assets\Square44x44Logo.scale-100.png">
+            <Link>Assets\Square44x44Logo.scale-100.png</Link>
+            <DeploymentContent>true</DeploymentContent>
+        </Image>
+        <Image Include="..\DesktopFlyouts.SampleApp.Uwp\Assets\StoreLogo.scale-100.png">
+            <Link>Assets\StoreLogo.scale-100.png</Link>
+            <DeploymentContent>true</DeploymentContent>
+        </Image>
+    </ItemGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+    <Target Name="Pack1507" DependsOnTargets="Build">
+        <PropertyGroup>
+            <Pack1507Layout>$(IntDir)AppxLayout</Pack1507Layout>
+            <MakeAppx>$(WindowsSdkDir)bin\$(WindowsTargetPlatformVersion)\x64\makeappx.exe</MakeAppx>
+        </PropertyGroup>
+        <MakeDir Directories="$(Pack1507Layout)\Assets" />
+        <Copy SourceFiles="$(TargetPath);AppxManifest.xml" DestinationFolder="$(Pack1507Layout)" />
+        <Copy SourceFiles="$(ProbeAssets)\Square150x150Logo.scale-100.png;$(ProbeAssets)\Square44x44Logo.scale-100.png;$(ProbeAssets)\StoreLogo.scale-100.png"
+              DestinationFiles="$(Pack1507Layout)\Assets\Square150x150Logo.png;$(Pack1507Layout)\Assets\Square44x44Logo.png;$(Pack1507Layout)\Assets\StoreLogo.png" />
+        <Exec Command="&quot;$(MakeAppx)&quot; pack /d &quot;$(Pack1507Layout)&quot; /p &quot;$(OutDir)$(TargetName).appx&quot; /o" />
+    </Target>
+</Project>

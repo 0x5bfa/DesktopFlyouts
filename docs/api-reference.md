@@ -10,9 +10,32 @@ examples, see the [usage guide](README.md). Release history is in the [changelog
 - [DesktopFlyoutPosition](#desktopflyoutposition)
 - [DesktopMenuFlyout](#desktopmenuflyout)
 - [SystemTrayIcon](#systemtrayicon)
+- [XamlApplication](#xamlapplication)
 - [Event arguments](#event-arguments)
 - [Enumerations](#enumerations)
 - [Template and hosting types](#template-and-hosting-types)
+
+## XamlApplication
+
+`DesktopFlyouts.XamlApplication` is available in the `DesktopFlyouts.UwpCoreWindow` project for
+x64 .NET Framework 4.6 desktop applications. It initializes WinRT and system XAML on the calling
+STA, invokes the application initializer, creates the hosted CoreWindow, and owns their lifetime.
+The application class owns its `DesktopFlyout` and tray icon. Create the flyout and its XAML
+content on the calling STA after `Start` returns. Dispose the returned scope after its message
+loop exits and before leaving the STA.
+
+The CoreWindow host sizes its popup to the flyout's resolved bounds, which also define the
+DWM blur area when desktop transparency is enabled. During a slide, the DWM blur area
+follows the visible portion of those bounds.
+
+| Member | Behavior |
+| --- | --- |
+| `static XamlApplication? Current { get; }` | Gets the active application scope. It is `null` before startup and after disposal. |
+| `static XamlApplication Start(Func<Application> createApplication)` | Initializes WinRT and system XAML on the calling STA, invokes the factory during XAML startup, and creates the CoreWindow host. The scope retains the factory's application instance. |
+| `static XamlApplication Start(Action initializeApplication)` | Starts the host with an initializer that constructs the application, then obtains the application from `Application.Current`. |
+| `void Run()` | Pumps Win32 messages on the owning STA until it receives `WM_QUIT`, including while the flyout is hidden. |
+| `void Exit()` | Ends the hosted message loop on the owning STA. |
+| `void Dispose()` | Disposes the application when it implements `IDisposable`, releases the hosted HWND and XAML view, then uninitializes WinRT. Dispose after `Run` returns on the owning STA. |
 
 ## Conventions and availability
 
@@ -24,6 +47,9 @@ The WinUI package requires Windows 10 version 1809 (build 17763) or later. The U
 requires Windows 10 version 1903 (build 18362) or later. Both packages support Windows x86,
 x64, and ARM64 through RID-specific implementations.
 The Uno assembly is AnyCPU; its supported Linux architectures depend on the Uno/native runtime.
+The separate `DesktopFlyouts.UwpCoreWindow` source project targets x64 .NET Framework 4.6 and
+Windows 10 builds 10240 through 17763. It provides the `DesktopFlyout` API using one application-
+owned CoreWindow host; create one `DesktopFlyout` per `XamlApplication` scope.
 
 XAML types such as `Control`, `GridLength`, `MenuFlyout`, and `CornerRadius` come from the target's
 XAML framework: `Microsoft.UI.Xaml` for WinUI and Uno, or `Windows.UI.Xaml` for UWP.
@@ -368,7 +394,7 @@ public void SetIcon(nint hIcon);
 
 | Method | Return / behavior |
 | --- | --- |
-| `Show()` | Sets `IsVisible` to `true`, registers the icon if necessary, and synchronizes its state. Uno registration can complete after D-Bus initialization. |
+| `Show()` | Sets `IsVisible` to `true`, registers the icon if necessary, and synchronizes its state. On Windows, throws `Win32Exception` if callback-window creation fails and `InvalidOperationException` if shell registration fails. Uno registration can complete after D-Bus initialization. |
 | `Destroy()` | Removes the shell registration and sets `IsVisible` to `false`. Can be called repeatedly on a live instance; `Show()` can register it again. Does not dispose the instance. |
 | `TryGetBounds(out bounds)` | On Windows, returns `true` with the physical screen rectangle only if the visible, registered icon has valid shell geometry. Otherwise returns `false` with `Rectangle.Empty`. Uno always returns `false` and an empty rectangle. |
 | `SetIcon(iconPath)` | Replaces the owned icon from a file and updates it. Windows uses the same file checks as the path constructor. |

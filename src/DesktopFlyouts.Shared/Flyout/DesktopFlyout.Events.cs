@@ -10,6 +10,7 @@ using Windows.UI.ViewManagement;
 #if UWP
 using Windows.Devices.Input;
 using Windows.UI.Core;
+using Windows.System;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
@@ -21,6 +22,7 @@ using Microsoft.UI.Xaml.Media;
 #endif
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.System;
 using Microsoft.UI.Xaml.Input;
 #endif
 
@@ -42,7 +44,7 @@ public partial class DesktopFlyout
 		RestoreFocusSuppression();
 		_isSwipeDismissDragging = false;
 		_pressPointerId = null;
-		ReleaseSwipeDismissMouseCapture();
+		ReleaseSwipeDismissPointerCapture();
 		_isPointerOverFlyout = false;
 		_hasFlyoutKeyboardFocus = false;
 		DetachRootHandlers();
@@ -53,6 +55,7 @@ public partial class DesktopFlyout
 			return;
 		}
 
+		RootGrid.KeyDown += RootGrid_KeyDown;
 		RootGrid.GettingFocus += RootGrid_GettingFocus;
 		RootGrid.GotFocus += RootGrid_FocusChanged;
 		RootGrid.LostFocus += RootGrid_FocusChanged;
@@ -80,6 +83,15 @@ public partial class DesktopFlyout
 		UpdateOpenFlyoutLayout();
 	}
 
+	private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
+	{
+		if (e.Key == VirtualKey.Escape)
+		{
+			e.Handled = true;
+			Hide();
+		}
+	}
+
 	private void Presenter_LayoutInvalidated(object? sender, EventArgs e)
 	{
 		if (!_isUpdatingOpenFlyoutLayout)
@@ -99,7 +111,7 @@ public partial class DesktopFlyout
 			IsSwipeDismissInProgress ||
 			_isUpdatingOpenFlyoutLayout ||
 			RootGrid is null ||
-			_host?.DesktopWindowXamlSource is null)
+			_host?.IsReady != true)
 		{
 			return;
 		}
@@ -110,7 +122,6 @@ public partial class DesktopFlyout
 		{
 			RefreshPlacement();
 #if !HAS_UNO
-			UpdateHostBounds(false);
 			PrepareHostContainerLayout();
 #endif
 			MeasureFlyoutLayout();
@@ -133,7 +144,7 @@ public partial class DesktopFlyout
 
 	private void OpenCompositionAnimation_Completed(object? sender, EventArgs e)
 	{
-		if (sender is not CompositionAnimationOperation animation || !ReferenceEquals(_transitionAnimation, animation))
+		if (sender is not IFlyoutAnimation animation || !ReferenceEquals(_transitionAnimation, animation))
 		{
 			return;
 		}
@@ -149,7 +160,7 @@ public partial class DesktopFlyout
 
 	private void CloseCompositionAnimation_Completed(object? sender, EventArgs e)
 	{
-		if (sender is not CompositionAnimationOperation animation || !ReferenceEquals(_transitionAnimation, animation))
+		if (sender is not IFlyoutAnimation animation || !ReferenceEquals(_transitionAnimation, animation))
 		{
 			return;
 		}
@@ -234,29 +245,85 @@ public partial class DesktopFlyout
 		StopAutoCloseTimer();
 #if !HAS_UNO
 		// Keep receiving mouse input across the native window region while preserving its source.
+#if UWP_CORE_WINDOW
+		_coreWindowSwipeStartPoint = GetCoreWindowSwipePoint(e);
+		if (element.CapturePointer(e.Pointer))
+#else
 		if (isMouse && element.CapturePointer(e.Pointer))
+#endif
 		{
-			_swipeDismissMouseCapture = (element, e.Pointer);
+			_swipeDismissPointerCapture = new(element, e.Pointer);
 		}
 #endif
 	}
 
+#if UWP_CORE_WINDOW
+	private void HostContainer_PointerMoved(object sender, PointerRoutedEventArgs e)
+	{
+		if (_pressPointerId != e.Pointer.PointerId)
+		{
+			return;
+		}
+
+		var point = GetCoreWindowSwipePoint(e);
+		var dx = point.X - _coreWindowSwipeStartPoint.X;
+		var dy = point.Y - _coreWindowSwipeStartPoint.Y;
+		var translation = IsVerticalDirection ? dy : dx;
+		var crossAxis = IsVerticalDirection ? dx : dy;
+		if (!_isSwipeDismissDragging)
+		{
+			if (Math.Abs(translation) < 4 || Math.Abs(translation) < Math.Abs(crossAxis) * 1.2)
+			{
+				return;
+			}
+
+			_isSwipeDismissDragging = true;
+		}
+
+		UpdateSwipeDismiss(translation);
+		e.Handled = true;
+	}
+
+	private Windows.Foundation.Point GetCoreWindowSwipePoint(PointerRoutedEventArgs e)
+	{
+		// The child HWND moves during a swipe. Measure pointer movement in screen space.
+		var point = e.GetCurrentPoint(_hostContainer).Position;
+		var origin = ((CoreWindowHostWindow)_host!).ContentOrigin;
+		var scale = GetLayoutScale();
+		return new(point.X + origin.X / scale, point.Y + origin.Y / scale);
+	}
+#endif
+
 	private void HostContainer_PointerReleased(object sender, PointerRoutedEventArgs e)
 	{
+#if UWP_CORE_WINDOW
+		if (_pressPointerId == e.Pointer.PointerId && _isSwipeDismissDragging)
+		{
+			FinishSwipeDismiss();
+			e.Handled = true;
+		}
+#endif
 		EndFlyoutPress(e.Pointer.PointerId);
+#if UWP_CORE_WINDOW
+		ReleaseSwipeDismissPointerCapture();
+#endif
 	}
 
 	private void HostContainer_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
 	{
 #if !HAS_UNO
-		if (_swipeDismissMouseCapture is { } capture && e.Pointer.PointerId == capture.Pointer.PointerId &&
+		if (_swipeDismissPointerCapture is { } capture && e.Pointer.PointerId == capture.Pointer.PointerId &&
 			ReferenceEquals(e.OriginalSource, capture.Element))
 		{
-			_swipeDismissMouseCapture = null;
+			_swipeDismissPointerCapture = null;
+#if UWP_CORE_WINDOW
+			CancelSwipeDismiss();
+#else
 			if (e.GetCurrentPoint(_hostContainer).Properties.IsLeftButtonPressed)
 			{
 				CancelSwipeDismiss();
 			}
+#endif
 		}
 #endif
 		EndFlyoutPress(e.Pointer.PointerId);
@@ -266,7 +333,7 @@ public partial class DesktopFlyout
 	{
 		if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
 		{
-			ReleaseSwipeDismissMouseCapture();
+			ReleaseSwipeDismissPointerCapture();
 			_isPointerOverFlyout = false;
 			if (IsSwipeToDismissEnabled)
 			{
@@ -291,7 +358,14 @@ public partial class DesktopFlyout
 
 	private void RootGrid_PointerExited(object sender, PointerRoutedEventArgs e)
 	{
+#if UWP_CORE_WINDOW
+		if (_swipeDismissPointerCapture is null)
+		{
+			EndFlyoutPress(e.Pointer.PointerId);
+		}
+#else
 		EndFlyoutPress(e.Pointer.PointerId);
+#endif
 		if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
 		{
 			_isPointerOverFlyout = false;
@@ -304,8 +378,12 @@ public partial class DesktopFlyout
 
 	private void RootGrid_FocusChanged(object sender, RoutedEventArgs e)
 	{
-		var hasKeyboardFocus = RootGrid?.XamlRoot is { } xamlRoot &&
-			FocusManager.GetFocusedElement(xamlRoot) is Control { FocusState: FocusState.Keyboard } focusedControl &&
+#if UWP_CORE_WINDOW
+		var focusedElement = FocusManager.GetFocusedElement();
+#else
+		var focusedElement = RootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+#endif
+		var hasKeyboardFocus = focusedElement is Control { FocusState: FocusState.Keyboard } focusedControl &&
 			IsFlyoutElement(focusedControl);
 		if (_hasFlyoutKeyboardFocus == hasKeyboardFocus)
 		{
@@ -319,6 +397,7 @@ public partial class DesktopFlyout
 		}
 	}
 
+#if !UWP_CORE_WINDOW
 	private void HostContainer_ManipulationStarting(object sender, ManipulationStartingRoutedEventArgs e)
 	{
 		if (ReferenceEquals(e.Container, _hostContainer) &&
@@ -378,33 +457,38 @@ public partial class DesktopFlyout
 
 		// Some hosts end the manipulation before delivering PointerCanceled.
 		var gesture = _swipeDismissGesture;
-		void FinishSwipeDismiss()
+		void FinishGesture()
 		{
-			if (!_isSwipeDismissDragging || _swipeDismissGesture != gesture)
+			if (_isSwipeDismissDragging && _swipeDismissGesture == gesture)
 			{
-				return;
-			}
-
-			_isSwipeDismissDragging = false;
-			if (GetSwipeDismissDistance() >= GetResolvedSwipeDismissThreshold())
-			{
-				Hide(CloseTransition.Swipe);
-			}
-			else
-			{
-				AnimateSwipeDismissRestore();
+				FinishSwipeDismiss();
 			}
 		}
 #if UWP
-		_ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, FinishSwipeDismiss);
+		_ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, FinishGesture);
 #elif WASDK
-		DispatcherQueue.TryEnqueue(FinishSwipeDismiss);
+		DispatcherQueue.TryEnqueue(FinishGesture);
 #endif
+	}
+
+#endif
+
+	private void FinishSwipeDismiss()
+	{
+		_isSwipeDismissDragging = false;
+		if (GetSwipeDismissDistance() >= GetResolvedSwipeDismissThreshold())
+		{
+			Hide(CloseTransition.Swipe);
+		}
+		else
+		{
+			AnimateSwipeDismissRestore();
+		}
 	}
 
 	private void SwipeDismissRestoreAnimation_Completed(object? sender, EventArgs e)
 	{
-		if (sender is not CompositionAnimationOperation animation || !ReferenceEquals(_swipeDismissRestoreAnimation, animation))
+		if (sender is not IFlyoutAnimation animation || !ReferenceEquals(_swipeDismissRestoreAnimation, animation))
 		{
 			return;
 		}
@@ -477,7 +561,7 @@ public partial class DesktopFlyout
 	}
 #endif
 
-#if (UWP || WASDK) && !HAS_UNO
+#if (UWP || WASDK) && !HAS_UNO && !UWP_CORE_WINDOW
 	private void UISettings_AnimationsEnabledChanged(UISettings sender, UISettingsAnimationsEnabledChangedEventArgs args)
 	{
 		void UpdateSystemAnimationsEnabled()

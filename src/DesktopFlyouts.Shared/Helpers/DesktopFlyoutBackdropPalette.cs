@@ -6,9 +6,21 @@ using Windows.UI;
 
 namespace DesktopFlyouts;
 
-internal readonly record struct DesktopFlyoutBackdropPalette(
-	Color TintColor, Color FallbackColor, double TintOpacity, double LuminosityOpacity)
+internal readonly struct DesktopFlyoutBackdropPalette
 {
+	internal DesktopFlyoutBackdropPalette(Color tintColor, Color fallbackColor, double tintOpacity, double luminosityOpacity)
+	{
+		TintColor = tintColor;
+		FallbackColor = fallbackColor;
+		TintOpacity = tintOpacity;
+		LuminosityOpacity = luminosityOpacity;
+	}
+
+	internal Color TintColor { get; }
+	internal Color FallbackColor { get; }
+	internal double TintOpacity { get; }
+	internal double LuminosityOpacity { get; }
+
 	internal static DesktopFlyoutBackdropPalette ForTheme(bool useLightTheme, Color? accentColor)
 	{
 		if (accentColor is Color accent)

@@ -7,14 +7,17 @@
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Graphics;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Hosting;
 using Uno.UI.NativeElementHosting;
 using static DesktopFlyouts.X11PInvoke;
 
 namespace DesktopFlyouts;
 
-internal partial class XamlIslandHostWindow : IDisposable
+internal partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 {
 	private readonly Window _window;
 	private readonly nint _display, _x11Window;
@@ -31,6 +34,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 	internal object? DesktopWindowXamlSource { get; private set; }
 
 	internal bool IsInitialized => DesktopWindowXamlSource is not null;
+	public bool IsReady => !_disposed && IsInitialized;
 
 	internal Rect WindowSize
 	{
@@ -47,7 +51,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 		}
 	}
 
-	internal double XamlIslandRasterizationScale
+	public double XamlIslandRasterizationScale
 	{
 		get => 1.0D;
 	}
@@ -55,7 +59,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 	private EventHandler? _windowInactivated;
 	private bool _windowVisible;
 
-	internal event EventHandler? WindowInactivated
+	public event EventHandler? WindowInactivated
 	{
 		add
 		{
@@ -74,7 +78,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 			}
 		}
 	}
-	internal event EventHandler? SystemSettingsChanged;
+	public event EventHandler? SystemSettingsChanged;
 
 	private readonly List<nint> managedWindows;
 
@@ -188,18 +192,18 @@ internal partial class XamlIslandHostWindow : IDisposable
 		XChangeProperty(_display, window, _netWmWindowTypeAtom, XA_ATOM, 32, PropertyMode.Replace, typeBytes, 1);
 	}
 
-	internal void SetContent(object content)
+	public void SetContent(UIElement content)
 	{
-		_window.Content = content as UIElement;
+		_window.Content = content;
 	}
 
-	internal void PreserveActivationState()
+	public void PreserveActivationState()
 	{
 		// On X11, activation state preservation is handled at the window manager level.
 		// This is a no-op for now; the flyout window will activate normally.
 	}
 
-	internal void RestoreActivationState()
+	public void RestoreActivationState()
 	{
 		// On X11, restore activation by raising the window.
 		if (_display is 0 || _x11Window is 0)
@@ -211,7 +215,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 		XFlush(_display);
 	}
 
-	internal void MoveAndResize(RectInt32 rect, bool activate = true)
+	public void MoveAndResize(RectInt32 rect, bool activate = true)
 	{
 		if (_display is 0 || _x11Window is 0)
 		{
@@ -255,7 +259,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 		XSync(_display, false);
 	}
 
-	internal void Maximize(System.Drawing.Rectangle workArea, bool activate = true)
+	public void Maximize(System.Drawing.Rectangle workArea, bool activate = true)
 	{
 		if (_display is 0 || _x11Window is 0)
 		{
@@ -293,7 +297,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 		XSync(_display, false);
 	}
 
-	internal void SetHWndRectRegion(RectInt32 rect)
+	public void SetHWndRectRegion(RectInt32 rect)
 	{
 		if (_display is 0 || _x11Window is 0)
 		{
@@ -326,11 +330,11 @@ internal partial class XamlIslandHostWindow : IDisposable
 		XFlush(_display);
 	}
 
-	internal ValueTask UpdateWindowVisibility(bool isVisible, bool activate = true)
+	public Task UpdateWindowVisibility(bool isVisible, bool activate = true)
 	{
 		if (_display is 0 || _x11Window is 0)
 		{
-			return default;
+			return Task.CompletedTask;
 		}
 
 		_windowVisible = isVisible;
@@ -407,13 +411,13 @@ internal partial class XamlIslandHostWindow : IDisposable
 			}
 
 			XFlush(_display);
-			return default;
+			return Task.CompletedTask;
 		}
 	}
 
 	private bool _opacityRestoring;
 
-	private async ValueTask RestoreOpacityAfterDelay()
+	private async Task RestoreOpacityAfterDelay()
 	{
 		if (_opacityRestoring)
 		{
@@ -474,7 +478,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 		return false;
 	}
 
-	internal void SetActivationMode(DesktopFlyoutActivationMode activationMode)
+	public void SetActivationMode(DesktopFlyoutActivationMode activationMode)
 	{
 		_activationMode = activationMode;
 
@@ -492,7 +496,7 @@ internal partial class XamlIslandHostWindow : IDisposable
 		XFlush(_display);
 	}
 
-	internal bool NavigateFocus(object reason)
+	public bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
 	{
 		// On X11, focus navigation is handled by the window manager.
 		// Attempt to set input focus to the flyout window.
@@ -504,6 +508,11 @@ internal partial class XamlIslandHostWindow : IDisposable
 		XSetInputFocus(_display, _x11Window, 1 /* RevertToParent */, 0 /* CurrentTime */);
 		XFlush(_display);
 		return true;
+	}
+
+	public bool TryPreTranslateMessage(nint message)
+	{
+		return false;
 	}
 
 	private void SetWindowOpacity(nint window, uint opacity)

@@ -5,6 +5,14 @@ using System.Drawing;
 
 namespace DesktopFlyouts;
 
-internal readonly record struct DesktopFlyoutPositionResult(
-	Rectangle Bounds,
-	DesktopFlyoutPopupDirection TransitionDirection);
+internal readonly struct DesktopFlyoutPositionResult
+{
+	internal DesktopFlyoutPositionResult(Rectangle bounds, DesktopFlyoutPopupDirection transitionDirection)
+	{
+		Bounds = bounds;
+		TransitionDirection = transitionDirection;
+	}
+
+	internal Rectangle Bounds { get; }
+	internal DesktopFlyoutPopupDirection TransitionDirection { get; }
+}
