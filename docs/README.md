@@ -167,6 +167,25 @@ Dispatch later operations to the owning XAML thread when calling from another th
 sample combines the executable, MSIX manifest, and tray assets in
 `samples/DesktopFlyouts.SampleApp.Uwp`.
 
+## Sample apps
+
+The WinUI, UWP, and Uno / X11 sample apps include interactive desktop scenarios with local
+demo data. Choose a sample, then use **Toggle open** to preview its work-area placement.
+
+- **Start Menu** opens at the bottom left. Search the pinned apps and recent files, then select
+  a result to preview its content.
+- **Control Center** includes toggles, sliders, and a network picker. Its settings let you
+  experiment with sizing, activation, and dismissal.
+- **Notification Center** groups messages by app, with individual dismissal and **Clear all**.
+- **App Notification** previews a backup result. Select **Success**, **Warning**, or **Error**
+  while it is open, and use **View details** to expand the result. The default preview enters
+  from the right at the top right. Position and animation direction take effect on the next open.
+- **Desktop Switch Indicator** cycles through demo desktop names and closes automatically
+  without taking keyboard focus.
+- **Transfer Queue** renders one island per transfer. Keep the flyout open while using
+  **Add transfer** and **Clear completed** in the sample window to see the collection update.
+  The demo queue holds up to four transfers.
+
 ## DesktopFlyout
 
 `DesktopFlyout : DependencyObject, IDisposable` is a nonvisual flyout definition and controller.
@@ -213,7 +232,7 @@ The templates define content only; do not put another `DesktopFlyoutIsland` at a
 </desktop:DesktopFlyout>
 ```
 
-Here `ViewModel.Sections` and `Section.Title` belong to the application. The Data templates example
+Here `ViewModel.Sections` and `Section.Title` belong to the application. The Transfer Queue example
 in each sample includes a complete compiled-binding example. Sources are connected directly;
 supported collection-change notifications update the visible items without a snapshot copy.
 Direct `Islands` mutation is prohibited while `IslandsSource` is non-null. Setting it to null

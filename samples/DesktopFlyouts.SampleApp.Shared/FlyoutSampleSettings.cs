@@ -2,12 +2,11 @@
 // Licensed under the MIT license.
 
 using System;
-using Windows.UI.Xaml;
 
-namespace DesktopFlyouts;
+namespace DesktopFlyouts.SampleApp.Shared;
 
 // Only plain values cross XAML threads; XAML layout and dependency properties stay on the owner.
-internal sealed record FlyoutSettings(
+internal sealed record FlyoutSampleSettings(
 	bool IsLightDismissEnabled = true,
 	bool IsSwipeToDismissEnabled = false,
 	double SwipeDismissThreshold = 80,
@@ -20,7 +19,8 @@ internal sealed record FlyoutSettings(
 	{
 		flyout.IsLightDismissEnabled = IsLightDismissEnabled;
 		flyout.IsSwipeToDismissEnabled = IsSwipeToDismissEnabled;
-		flyout.SwipeDismissThreshold = SwipeDismissThreshold;
+		flyout.SwipeDismissThreshold = double.IsFinite(SwipeDismissThreshold) && SwipeDismissThreshold > 0
+			? SwipeDismissThreshold : 80;
 		flyout.ActivationMode = ActivationMode;
 		flyout.AutoCloseDelay = double.IsFinite(AutoCloseDelaySeconds) && AutoCloseDelaySeconds > 0
 			? TimeSpan.FromSeconds(AutoCloseDelaySeconds) : TimeSpan.Zero;
@@ -28,8 +28,5 @@ internal sealed record FlyoutSettings(
 		flyout.Height = ToLength(Height);
 	}
 
-    private static double ToLength(double value)
-    {
-        return double.IsFinite(value) && value > 0 ? value : double.NaN;
-    }
+	private static double ToLength(double value) => double.IsFinite(value) && value > 0 ? value : double.NaN;
 }

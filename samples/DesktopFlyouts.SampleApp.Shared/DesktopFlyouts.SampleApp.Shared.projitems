@@ -11,5 +11,8 @@
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutSampleKind.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)SampleIslandData.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FlyoutSampleConfiguration.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FlyoutSampleSettings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RootViewModel.cs" />
   </ItemGroup>
 </Project>

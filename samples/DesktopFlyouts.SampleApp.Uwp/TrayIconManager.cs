@@ -18,6 +18,7 @@ internal sealed class TrayIconManager
 	private SampleFlyoutWindow<DesktopMenuFlyout>? _menu;
 	private DesktopFlyoutSampleKind _selectedExample;
 	private Task _operations = Task.CompletedTask;
+	private int _notificationSeverity;
 	private bool _closing;
 
 	private TrayIconManager() { }
@@ -32,7 +33,7 @@ internal sealed class TrayIconManager
 		QueueOperation(async () => _menu = await SampleFlyoutWindow<DesktopMenuFlyout>.CreateAsync(() => new MainDesktopMenuFlyout()));
 	}
 
-	internal void SwitchFlyout(DesktopFlyoutSampleKind example, FlyoutSettings settings)
+	internal void SwitchFlyout(DesktopFlyoutSampleKind example, FlyoutSampleSettings settings)
 	{
 		QueueOperation(async () =>
 		{
@@ -67,7 +68,7 @@ internal sealed class TrayIconManager
 		});
 	}
 
-	internal void UpdateSettings(FlyoutSettings settings)
+	internal void UpdateSettings(FlyoutSampleSettings settings)
 	{
 		QueueOperation(async () =>
 		{
@@ -113,7 +114,15 @@ internal sealed class TrayIconManager
 			? DesktopFlyoutPosition.ForTrayIcon(SystemTrayIcon)
 			: DesktopFlyoutPosition.ForAnchor(
 				new System.Drawing.Rectangle(e.Point, System.Drawing.Size.Empty), DesktopFlyoutAnchorSide.Above);
-		ToggleFlyout(position);
+		QueueOperation(async () =>
+		{
+			if (_flyout is not null)
+			{
+				var requestedPosition = _selectedExample == DesktopFlyoutSampleKind.StartMenu
+					? FlyoutSampleConfiguration.For(_selectedExample).CreatePosition() : position;
+				await _flyout.InvokeAsync(flyout => Toggle(flyout, requestedPosition));
+			}
+		});
 	}
 
 	private void TrayIcon_RightClicked(object? sender, MouseEventReceivedEventArgs e)
@@ -193,11 +202,11 @@ internal sealed class TrayIconManager
 		}
 	}
 
-	private static DesktopFlyout CreateFlyout(DesktopFlyoutSampleKind example)
+	private DesktopFlyout CreateFlyout(DesktopFlyoutSampleKind example)
 	{
 		DesktopFlyout content = example switch
 		{
-			DesktopFlyoutSampleKind.AppNotification => new AppNotification(),
+			DesktopFlyoutSampleKind.AppNotification => new AppNotification(_notificationSeverity),
 			DesktopFlyoutSampleKind.DesktopSwitchIndicator => new DesktopSwitchIndicator(),
 			DesktopFlyoutSampleKind.NotificationCenter => new NotificationCenter(),
 			DesktopFlyoutSampleKind.StartMenu => new StartMenu(),
@@ -206,7 +215,7 @@ internal sealed class TrayIconManager
 			_ => new ControlCenter(),
 		};
 
-		content.IsLightDismissEnabled = example is not (DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter);
+		content.IsLightDismissEnabled = example is not (DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.DataTemplate or DesktopFlyoutSampleKind.DesktopSwitchIndicator);
 		content.ActivationMode = example switch
 		{
 			DesktopFlyoutSampleKind.AppNotification => DesktopFlyoutActivationMode.NoActivateOnOpen,
@@ -216,4 +225,27 @@ internal sealed class TrayIconManager
 		content.IsSwipeToDismissEnabled = example is DesktopFlyoutSampleKind.AppNotification;
 		content.AutoCloseDelay = example is DesktopFlyoutSampleKind.DesktopSwitchIndicator ? TimeSpan.FromSeconds(1.5) : TimeSpan.Zero;
 		return content;	}
+
+	internal void SetNotificationSeverity(int severity)
+	{
+		QueueOperation(async () =>
+		{
+			_notificationSeverity = severity;
+			if (_flyout is not null && _selectedExample == DesktopFlyoutSampleKind.AppNotification)
+			{
+				await _flyout.InvokeAsync(flyout => ((AppNotification)flyout).SetSeverity(severity));
+			}
+		});
+	}
+
+	internal void UpdateTransferQueue(bool clearCompleted)
+	{
+		QueueOperation(async () =>
+		{
+			if (_flyout is not null && _selectedExample == DesktopFlyoutSampleKind.DataTemplate)
+			{
+				await _flyout.InvokeAsync(flyout => ((DataTemplateFlyout)flyout).UpdateQueue(clearCompleted));
+			}
+		});
+	}
 }

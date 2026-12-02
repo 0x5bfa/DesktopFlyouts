@@ -133,10 +133,35 @@
                             Grid.Column="1"
                             Width="150"
                             HorizontalAlignment="Left"
+                            IsEnabled="{x:Bind ViewModel.CanEditPosition, Mode=OneWay}"
                             ItemsSource="{x:Bind ViewModel.FlyoutPositions.Values}"
                             SelectedIndex="{x:Bind ViewModel.SelectedPositionIndex, Mode=TwoWay}" />
                     </Grid>
                 </Border>
+
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    Header="Animation direction"
+                    IsEnabled="{x:Bind ViewModel.CanEditDirection, Mode=OneWay}"
+                    ItemsSource="{x:Bind ViewModel.PopupDirections}"
+                    SelectedIndex="{x:Bind ViewModel.SelectedDirectionIndex, Mode=TwoWay}" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    Header="Notification severity"
+                    IsEnabled="{x:Bind ViewModel.CanEditSeverity, Mode=OneWay}"
+                    ItemsSource="{x:Bind ViewModel.NotificationSeverities}"
+                    SelectedIndex="{x:Bind ViewModel.SelectedSeverityIndex, Mode=TwoWay}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button
+                        Command="{x:Bind ViewModel.AddTransferCommand}"
+                        Content="Add transfer"
+                        IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}"
+                        ToolTipService.ToolTip="The demo queue holds up to four transfers." />
+                    <Button
+                        Command="{x:Bind ViewModel.ClearCompletedTransfersCommand}"
+                        Content="Clear completed"
+                        IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}" />
+                </StackPanel>
 
                 <Border
                     Padding="16,12"

@@ -14,8 +14,9 @@ internal partial class TrayIconManager : IDisposable
 	internal SystemTrayIcon? SystemTrayIcon { get; set; }
 	internal DesktopFlyout? Flyout { get; set; }
 	internal DesktopMenuFlyout? DesktopMenuFlyout { get; set; }
-	internal DesktopFlyoutSampleKind SelectedFlyoutExample { get; private set; }
+	internal DesktopFlyoutSampleKind SelectedFlyoutExample { get; private set; } = DesktopFlyoutSampleKind.StartMenu;
 
+	private int _notificationSeverity;
 	private bool _disposed;
 
 	private TrayIconManager() { }
@@ -31,7 +32,7 @@ internal partial class TrayIconManager : IDisposable
 		SystemTrayIcon.RightClicked += SystemTrayIcon_RightClicked;
 	}
 
-	internal void SwitchFlyout(DesktopFlyoutSampleKind example)
+	internal void SwitchFlyout(DesktopFlyoutSampleKind example, FlyoutSampleSettings settings)
 	{
 		if (_disposed || (Flyout is not null && SelectedFlyoutExample == example))
 		{
@@ -40,17 +41,29 @@ internal partial class TrayIconManager : IDisposable
 
 		var oldFlyout = Flyout;
 		var newFlyout = CreateFlyout(example);
+		if (newFlyout is ControlCenter)
+		{
+			settings.Apply(newFlyout);
+		}
 
 		Flyout = newFlyout;
 		SelectedFlyoutExample = example;
 		oldFlyout?.Dispose();
 	}
 
-	private static DesktopFlyout CreateFlyout(DesktopFlyoutSampleKind example)
+	internal void UpdateSettings(FlyoutSampleSettings settings)
+	{
+		if (Flyout is ControlCenter controlCenter)
+		{
+			settings.Apply(controlCenter);
+		}
+	}
+
+	private DesktopFlyout CreateFlyout(DesktopFlyoutSampleKind example)
 	{
 		DesktopFlyout content = example switch
 		{
-			DesktopFlyoutSampleKind.AppNotification => new AppNotification(),
+			DesktopFlyoutSampleKind.AppNotification => new AppNotification(_notificationSeverity),
 			DesktopFlyoutSampleKind.DesktopSwitchIndicator => new DesktopSwitchIndicator(),
 			DesktopFlyoutSampleKind.NotificationCenter => new NotificationCenter(),
 			DesktopFlyoutSampleKind.StartMenu => new StartMenu(),
@@ -59,7 +72,7 @@ internal partial class TrayIconManager : IDisposable
 			_ => new ControlCenter(),
 		};
 
-		content.IsLightDismissEnabled = example is not (DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter);
+		content.IsLightDismissEnabled = example is not (DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.DataTemplate or DesktopFlyoutSampleKind.DesktopSwitchIndicator);
 		content.ActivationMode = example switch
 		{
 			DesktopFlyoutSampleKind.AppNotification => DesktopFlyoutActivationMode.NoActivateOnOpen,
@@ -104,6 +117,10 @@ internal partial class TrayIconManager : IDisposable
 			DesktopFlyoutTransitionState.Closing)
 		{
 			Flyout.Hide();
+		}
+		else if (SelectedFlyoutExample == DesktopFlyoutSampleKind.StartMenu)
+		{
+			Flyout.Show(FlyoutSampleConfiguration.For(SelectedFlyoutExample).CreatePosition());
 		}
 		else if (SystemTrayIcon?.TryGetBounds(out _) == true)
 		{
@@ -151,5 +168,22 @@ internal partial class TrayIconManager : IDisposable
 		DesktopMenuFlyout = null;
 
 		GC.SuppressFinalize(this);
+	}
+
+	internal void SetNotificationSeverity(int severity)
+	{
+		_notificationSeverity = severity;
+		if (Flyout is AppNotification notification)
+		{
+			notification.SetSeverity(severity);
+		}
+	}
+
+	internal void UpdateTransferQueue(bool clearCompleted)
+	{
+		if (Flyout is DataTemplateFlyout queue)
+		{
+			queue.UpdateQueue(clearCompleted);
+		}
 	}
 }

@@ -5,7 +5,7 @@
     xmlns:data="using:DesktopFlyouts.SampleApp.Shared"
     xmlns:local="using:DesktopFlyouts"
     Width="360"
-    MaxHeight="640">
+    MaxHeight="520">
     <local:DesktopFlyout.IslandsSource>
         <data:SampleIslandDataSource />
     </local:DesktopFlyout.IslandsSource>
@@ -13,7 +13,11 @@
         <DataTemplate x:DataType="data:SampleIslandData">
             <StackPanel Padding="16" Spacing="8">
                 <TextBlock FontWeight="SemiBold" Text="{x:Bind Title}" />
-                <TextBlock Text="{x:Bind Detail}" TextWrapping="Wrap" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind Detail}"
+                    TextWrapping="Wrap" />
+                <ProgressBar AutomationProperties.Name="{x:Bind Title}" Value="{x:Bind Progress}" />
             </StackPanel>
         </DataTemplate>
     </local:DesktopFlyout.IslandTemplate>

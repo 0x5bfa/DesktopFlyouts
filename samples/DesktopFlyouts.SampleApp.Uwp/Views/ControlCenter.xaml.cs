@@ -7,23 +7,27 @@ namespace DesktopFlyouts;
 
 public sealed partial class ControlCenter : DesktopFlyout
 {
-	public ControlCenter()
+	public ControlCenter() => InitializeComponent();
+
+	private void Wifi_Click(object sender, RoutedEventArgs e)
 	{
-		InitializeComponent();
+		QuickSettings.Visibility = Visibility.Collapsed;
+		Networks.Visibility = Visibility.Visible;
+		NetworkPicker.Focus(FocusState.Programmatic);
 	}
 
-	private void CollapseFirstIslandButton_Click(object sender, RoutedEventArgs e)
+	private void Back_Click(object sender, RoutedEventArgs e) => ShowControls();
+
+	private void Network_Click(object sender, RoutedEventArgs e)
 	{
-		FirstIsland.Visibility = Visibility.Collapsed;
+		WifiButton.Content = $"Wi-Fi · {NetworkPicker.SelectedItem}";
+		ShowControls();
 	}
 
-	private void CollapseSecondIslandButton_Click(object sender, RoutedEventArgs e)
+	private void ShowControls()
 	{
-		SecondIsland.Visibility = Visibility.Collapsed;
-	}
-
-	private void CollapseThirdIslandButton_Click(object sender, RoutedEventArgs e)
-	{
-		ThirdIsland.Visibility = Visibility.Collapsed;
+		Networks.Visibility = Visibility.Collapsed;
+		QuickSettings.Visibility = Visibility.Visible;
+		WifiButton.Focus(FocusState.Programmatic);
 	}
 }
