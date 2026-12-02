@@ -9,8 +9,10 @@
   `FlyoutOverlayBackgroundBrush`, `FlyoutSeparatorPrimaryBackgroundBrush`,
   `FlyoutSeparatorSecondaryBackgroundBrush`, `DesktopFlyoutIslandBorderBrush`, and
   `DesktopFlyoutIslandBorderThickness` to the keys listed in the
-  [API reference](docs/api-reference.md#theme-resources). Remove direct merges of
-  `ms-appx:///DesktopFlyout.xaml`; the library styles now live in `Themes/Generic.xaml`.
+  [API reference](docs/api-reference.md#theme-resources). Remove direct merges of the old
+  `DesktopFlyout.xaml` dictionary. Merge `<df:DesktopFlyoutsResources />` into
+  `Application.Resources` after `XamlControlsResources` when application XAML uses these keys.
+  Presenter styles live in `Themes/Generic.xaml`.
 - **Breaking change:** The UWP package now declares Windows 10 version 1903 (build 18362) as
   its minimum, matching the system XAML hosting APIs it uses. Set the app project's minimum
   OS version and the package manifest's `MinVersion` to `10.0.18362.0` or later. The WinUI

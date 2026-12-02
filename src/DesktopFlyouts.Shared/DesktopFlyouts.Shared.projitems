@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutIsland.Properties.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutsResources.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutBackdropKind.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutActivationMode.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutWorkAreaPosition.cs" />

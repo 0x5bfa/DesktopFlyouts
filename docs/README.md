@@ -260,11 +260,13 @@ backdrop selection, and outer margin overrides are not part of the public flyout
 
 Applications control content inside each frame, including its padding and colors. Content is clipped
 to the frame's interior. The library defines shared surface, overlay, separator, card, and item state
-resources in each flavor's `Themes/Generic.xaml`. Applications can override these keys in their own
-theme dictionaries; see the [theme resource reference](api-reference.md#theme-resources) for the full
-list. WinUI and UWP use Desktop Acrylic with the same tint and solid fallback colors. WinUI uses the
-solid fallback until its Acrylic controller attaches and whenever the controller is unavailable. UWP
-applies Acrylic through its Composition brush. Uno uses the shared solid theme background.
+resources in each flavor's `Themes/Generic.xaml`. To reference them from application XAML, merge
+`<df:DesktopFlyoutsResources />` after `XamlControlsResources`; the public dictionary class hides the
+resource URI. See the [theme resource reference](api-reference.md#theme-resources) for the complete
+example and key list. WinUI and UWP use Desktop Acrylic with the same tint and solid fallback colors.
+WinUI uses the solid fallback until its Acrylic controller attaches and whenever the controller is
+unavailable. UWP applies Acrylic through its Composition brush. Uno uses the shared solid theme
+background.
 
 ### Closing and transitions
 

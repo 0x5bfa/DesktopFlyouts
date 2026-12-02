@@ -43,10 +43,32 @@ XAML framework: `Microsoft.UI.Xaml` for WinUI and Uno, or `Windows.UI.Xaml` for 
 
 ## Theme resources
 
-All three packages provide the following theme-aware resources through `ThemeResource`; applications
-can override them in their own theme dictionaries. The library's island template uses the surface
-background and border resources by default. Windows applies its Acrylic material over that surface;
-Uno uses the solid theme background.
+All three packages expose `DesktopFlyoutsResources : ResourceDictionary` for application XAML.
+Merge it after `XamlControlsResources`; the class resolves the packaged resource dictionary for the
+current flavor, so applications do not need to know its URI.
+
+```xml
+<Application
+    x:Class="MyApp.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:df="using:DesktopFlyouts">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <df:DesktopFlyoutsResources />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
+```
+
+Each flavor's `Generic.xaml` also loads these resources for the library's own templates.
+
+Applications can override these keys in their own theme dictionaries. The island template uses the
+surface background and border resources by default. Windows applies its Acrylic material over that
+surface; Uno uses the solid theme background.
 
 | Resource key | Type | Default (dark) | Light | High contrast |
 | --- | --- | --- | --- | --- |

@@ -4,56 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:DesktopFlyouts">
 
-    <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Key="Default">
-            <SolidColorBrush x:Key="DesktopFlyoutSurfaceBackgroundBrush" Color="#FF202020" />
-            <SolidColorBrush x:Key="DesktopFlyoutSurfaceBorderBrush" Color="{ThemeResource SurfaceStrokeColorDefault}" />
-            <Thickness x:Key="DesktopFlyoutSurfaceBorderThickness">1,1,1,1</Thickness>
-            <SolidColorBrush x:Key="DesktopFlyoutOverlayBackgroundBrush" Color="#09FFFFFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutSeparatorPrimaryBrush" Color="#15FFFFFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutSeparatorSecondaryBrush" Color="#18000000" />
-            <x:Double x:Key="DesktopFlyoutSeparatorThickness">1</x:Double>
-            <GridLength x:Key="DesktopFlyoutSeparatorRowHeight">1</GridLength>
-            <SolidColorBrush x:Key="DesktopFlyoutCardBackgroundBrush" Color="#0DFFFFFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutCardBorderBrush" Color="{ThemeResource SurfaceStrokeColorDefault}" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundPointerOverBrush" Color="#15FFFFFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundPressedBrush" Color="#24FFFFFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundSelectedBrush" Color="#FF60CDFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemForegroundSelectedBrush" Color="#FF000000" />
-        </ResourceDictionary>
-        <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="DesktopFlyoutSurfaceBackgroundBrush" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="DesktopFlyoutSurfaceBorderBrush" Color="{ThemeResource SurfaceStrokeColorDefault}" />
-            <Thickness x:Key="DesktopFlyoutSurfaceBorderThickness">1,1,1,1</Thickness>
-            <SolidColorBrush x:Key="DesktopFlyoutOverlayBackgroundBrush" Color="#40FFFFFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutSeparatorPrimaryBrush" Color="#0F000000" />
-            <SolidColorBrush x:Key="DesktopFlyoutSeparatorSecondaryBrush" Color="#10000000" />
-            <x:Double x:Key="DesktopFlyoutSeparatorThickness">1</x:Double>
-            <GridLength x:Key="DesktopFlyoutSeparatorRowHeight">1</GridLength>
-            <SolidColorBrush x:Key="DesktopFlyoutCardBackgroundBrush" Color="#B3FFFFFF" />
-            <SolidColorBrush x:Key="DesktopFlyoutCardBorderBrush" Color="{ThemeResource SurfaceStrokeColorDefault}" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundPointerOverBrush" Color="#0F000000" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundPressedBrush" Color="#1A000000" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundSelectedBrush" Color="#FF0078D4" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemForegroundSelectedBrush" Color="#FFFFFFFF" />
-        </ResourceDictionary>
-        <ResourceDictionary x:Key="HighContrast">
-            <SolidColorBrush x:Key="DesktopFlyoutSurfaceBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutSurfaceBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-            <Thickness x:Key="DesktopFlyoutSurfaceBorderThickness">2,2,2,2</Thickness>
-            <SolidColorBrush x:Key="DesktopFlyoutOverlayBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutSeparatorPrimaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutSeparatorSecondaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-            <x:Double x:Key="DesktopFlyoutSeparatorThickness">2</x:Double>
-            <GridLength x:Key="DesktopFlyoutSeparatorRowHeight">2</GridLength>
-            <SolidColorBrush x:Key="DesktopFlyoutCardBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutCardBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundPointerOverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemBackgroundSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
-            <SolidColorBrush x:Key="DesktopFlyoutItemForegroundSelectedBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
-        </ResourceDictionary>
-    </ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///DesktopFlyouts.Uwp/Themes/DesktopFlyoutResources.xaml" />
+    </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="DesktopFlyoutPresenterStyle" TargetType="local:DesktopFlyoutPresenter">
         <Setter Property="IsTabStop" Value="False" />
