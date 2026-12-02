@@ -118,7 +118,7 @@ internal sealed class TrayIconManager
 		{
 			if (_flyout is not null)
 			{
-				var requestedPosition = _selectedExample == DesktopFlyoutSampleKind.StartMenu
+				var requestedPosition = _selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
 					? FlyoutSampleConfiguration.For(_selectedExample).CreatePosition() : position;
 				await _flyout.InvokeAsync(flyout => Toggle(flyout, requestedPosition));
 			}
@@ -219,7 +219,8 @@ internal sealed class TrayIconManager
 		content.ActivationMode = example switch
 		{
 			DesktopFlyoutSampleKind.AppNotification => DesktopFlyoutActivationMode.NoActivateOnOpen,
-			DesktopFlyoutSampleKind.DesktopSwitchIndicator => DesktopFlyoutActivationMode.NeverActivate,
+			// Avoid the NeverActivate input hooks for this sample on UWP.
+			DesktopFlyoutSampleKind.DesktopSwitchIndicator => DesktopFlyoutActivationMode.NoActivateOnOpen,
 			_ => DesktopFlyoutActivationMode.Activate,
 		};
 		content.IsSwipeToDismissEnabled = example is DesktopFlyoutSampleKind.AppNotification;

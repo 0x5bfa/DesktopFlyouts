@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:DesktopFlyouts"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:wctcontrols="using:CommunityToolkit.WinUI.Controls"
     mc:Ignorable="d">
     <UserControl.DataContext>
         <local:RootViewModel x:Name="ViewModel" />
@@ -21,49 +22,19 @@
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="Tray settings" />
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Icon path" />
-                        <TextBox
-                            Grid.Column="1"
-                            Width="300"
-                            HorizontalAlignment="Left"
-                            PlaceholderText="Enter path to the icon"
-                            Text="{x:Bind ViewModel.IconPath, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Icon path">
+                    <TextBox
+                        Width="300"
+                        PlaceholderText="Enter path to the icon"
+                        Text="{x:Bind ViewModel.IconPath, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Tooltip" />
-                        <TextBox
-                            Grid.Column="1"
-                            Width="300"
-                            HorizontalAlignment="Left"
-                            PlaceholderText="Enter the tooltip text"
-                            Text="{x:Bind ViewModel.TooltipText, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Tooltip">
+                    <TextBox
+                        Width="300"
+                        PlaceholderText="Enter the tooltip text"
+                        Text="{x:Bind ViewModel.TooltipText, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
             </StackPanel>
 
             <StackPanel Spacing="4">
@@ -72,239 +43,108 @@
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="Flyout settings" />
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Flyout example" />
-                        <ComboBox
-                            Grid.Column="1"
-                            Width="208"
-                            HorizontalAlignment="Left"
-                            ItemsSource="{x:Bind ViewModel.FlyoutExamples.Values}"
-                            SelectedIndex="{x:Bind ViewModel.SelectedFlyoutExampleIndex, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Flyout example">
+                    <ComboBox
+                        Width="208"
+                        ItemsSource="{x:Bind ViewModel.FlyoutExamples.Values}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedFlyoutExampleIndex, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Flyout state" />
+                <wctcontrols:SettingsCard Header="Flyout state">
+                    <Button
+                        Width="150"
+                        Command="{x:Bind ViewModel.ToggleFlyoutOpenCommand}"
+                        Content="Toggle open" />
+                </wctcontrols:SettingsCard>
+
+                <wctcontrols:SettingsCard Header="Position request">
+                    <ComboBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.CanEditPosition, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.FlyoutPositions.Values}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedPositionIndex, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
+
+                <wctcontrols:SettingsCard Header="Animation direction">
+                    <ComboBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.CanEditDirection, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.PopupDirections}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedDirectionIndex, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
+                <wctcontrols:SettingsCard Header="Notification severity">
+                    <ComboBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.CanEditSeverity, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.NotificationSeverities}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedSeverityIndex, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
+                <wctcontrols:SettingsCard Header="Transfer queue">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button
-                            Grid.Column="1"
-                            Width="150"
-                            HorizontalAlignment="Left"
-                            Command="{x:Bind ViewModel.ToggleFlyoutOpenCommand}"
-                            Content="Toggle open" />
-                    </Grid>
-                </Border>
+                            Command="{x:Bind ViewModel.AddTransferCommand}"
+                            Content="Add transfer"
+                            IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}"
+                            ToolTipService.ToolTip="The demo queue holds up to four transfers." />
+                        <Button
+                            Command="{x:Bind ViewModel.ClearCompletedTransfersCommand}"
+                            Content="Clear completed"
+                            IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}" />
+                    </StackPanel>
+                </wctcontrols:SettingsCard>
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Position request" />
-                        <ComboBox
-                            Grid.Column="1"
-                            Width="150"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{x:Bind ViewModel.CanEditPosition, Mode=OneWay}"
-                            ItemsSource="{x:Bind ViewModel.FlyoutPositions.Values}"
-                            SelectedIndex="{x:Bind ViewModel.SelectedPositionIndex, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Flyout width">
+                    <NumberBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
+                        Minimum="0"
+                        PlaceholderText="Auto"
+                        SmallChange="16"
+                        SpinButtonPlacementMode="Inline"
+                        Value="{x:Bind ViewModel.FlyoutWidthValue, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    Header="Animation direction"
-                    IsEnabled="{x:Bind ViewModel.CanEditDirection, Mode=OneWay}"
-                    ItemsSource="{x:Bind ViewModel.PopupDirections}"
-                    SelectedIndex="{x:Bind ViewModel.SelectedDirectionIndex, Mode=TwoWay}" />
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    Header="Notification severity"
-                    IsEnabled="{x:Bind ViewModel.CanEditSeverity, Mode=OneWay}"
-                    ItemsSource="{x:Bind ViewModel.NotificationSeverities}"
-                    SelectedIndex="{x:Bind ViewModel.SelectedSeverityIndex, Mode=TwoWay}" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button
-                        Command="{x:Bind ViewModel.AddTransferCommand}"
-                        Content="Add transfer"
-                        IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}"
-                        ToolTipService.ToolTip="The demo queue holds up to four transfers." />
-                    <Button
-                        Command="{x:Bind ViewModel.ClearCompletedTransfersCommand}"
-                        Content="Clear completed"
-                        IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}" />
-                </StackPanel>
+                <wctcontrols:SettingsCard Header="Flyout height">
+                    <NumberBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
+                        Minimum="0"
+                        PlaceholderText="Auto"
+                        SmallChange="16"
+                        SpinButtonPlacementMode="Inline"
+                        Value="{x:Bind ViewModel.FlyoutHeightValue, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Flyout width" />
-                        <NumberBox
-                            Grid.Column="1"
-                            Width="150"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                            Minimum="0"
-                            PlaceholderText="Auto"
-                            SmallChange="16"
-                            SpinButtonPlacementMode="Inline"
-                            Value="{x:Bind ViewModel.FlyoutWidthValue, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Light dismiss">
+                    <ToggleSwitch
+                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
+                        IsOn="{x:Bind ViewModel.IsLightDismissEnabled, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Flyout height" />
-                        <NumberBox
-                            Grid.Column="1"
-                            Width="150"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                            Minimum="0"
-                            PlaceholderText="Auto"
-                            SmallChange="16"
-                            SpinButtonPlacementMode="Inline"
-                            Value="{x:Bind ViewModel.FlyoutHeightValue, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Swipe to dismiss">
+                    <ToggleSwitch
+                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
+                        IsOn="{x:Bind ViewModel.IsSwipeToDismissEnabled, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Light dismiss" />
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                            IsOn="{x:Bind ViewModel.IsLightDismissEnabled, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Activation mode">
+                    <ComboBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.ActivationModes.Values}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedActivationModeIndex, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Swipe to dismiss" />
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                            IsOn="{x:Bind ViewModel.IsSwipeToDismissEnabled, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Activation mode" />
-                        <ComboBox
-                            Grid.Column="1"
-                            Width="150"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                            ItemsSource="{x:Bind ViewModel.ActivationModes.Values}"
-                            SelectedIndex="{x:Bind ViewModel.SelectedActivationModeIndex, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-
-                <Border
-                    Padding="16,12"
-                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BodyTextBlockStyle}"
-                            Text="Auto close delay" />
-                        <NumberBox
-                            Grid.Column="1"
-                            Width="150"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                            Minimum="0"
-                            PlaceholderText="Off"
-                            SmallChange="0.5"
-                            SpinButtonPlacementMode="Inline"
-                            Value="{x:Bind ViewModel.AutoCloseDelaySecondsValue, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <wctcontrols:SettingsCard Header="Auto close delay">
+                    <NumberBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
+                        Minimum="0"
+                        PlaceholderText="Off"
+                        SmallChange="0.5"
+                        SpinButtonPlacementMode="Inline"
+                        Value="{x:Bind ViewModel.AutoCloseDelaySecondsValue, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
 
 
             </StackPanel>

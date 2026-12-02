@@ -119,7 +119,7 @@ internal partial class TrayIconManager : IDisposable
 		{
 			Flyout.Hide();
 		}
-		else if (SelectedFlyoutExample == DesktopFlyoutSampleKind.StartMenu)
+		else if (SelectedFlyoutExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets)
 		{
 			Flyout.Show(FlyoutSampleConfiguration.For(SelectedFlyoutExample).CreatePosition());
 		}

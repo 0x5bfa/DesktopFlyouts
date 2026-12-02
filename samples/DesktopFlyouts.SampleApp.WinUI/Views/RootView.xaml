@@ -60,28 +60,32 @@
                         SelectedIndex="{x:Bind ViewModel.SelectedPositionIndex, Mode=TwoWay}" />
                 </wctcontrols:SettingsCard>
 
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    Header="Animation direction"
-                    IsEnabled="{x:Bind ViewModel.CanEditDirection, Mode=OneWay}"
-                    ItemsSource="{x:Bind ViewModel.PopupDirections}"
-                    SelectedIndex="{x:Bind ViewModel.SelectedDirectionIndex, Mode=TwoWay}" />
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    Header="Notification severity"
-                    IsEnabled="{x:Bind ViewModel.CanEditSeverity, Mode=OneWay}"
-                    ItemsSource="{x:Bind ViewModel.NotificationSeverities}"
-                    SelectedIndex="{x:Bind ViewModel.SelectedSeverityIndex, Mode=TwoWay}" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button
-                        Command="{x:Bind ViewModel.AddTransferCommand}"
-                        Content="Add transfer"
-                        IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}" />
-                    <Button
-                        Command="{x:Bind ViewModel.ClearCompletedTransfersCommand}"
-                        Content="Clear completed"
-                        IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}" />
-                </StackPanel>
+                <wctcontrols:SettingsCard Header="Animation direction">
+                    <ComboBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.CanEditDirection, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.PopupDirections}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedDirectionIndex, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
+                <wctcontrols:SettingsCard Header="Notification severity">
+                    <ComboBox
+                        Width="150"
+                        IsEnabled="{x:Bind ViewModel.CanEditSeverity, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.NotificationSeverities}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedSeverityIndex, Mode=TwoWay}" />
+                </wctcontrols:SettingsCard>
+                <wctcontrols:SettingsCard Header="Transfer queue">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            Command="{x:Bind ViewModel.AddTransferCommand}"
+                            Content="Add transfer"
+                            IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}" />
+                        <Button
+                            Command="{x:Bind ViewModel.ClearCompletedTransfersCommand}"
+                            Content="Clear completed"
+                            IsEnabled="{x:Bind ViewModel.IsTransferQueueSelected, Mode=OneWay}" />
+                    </StackPanel>
+                </wctcontrols:SettingsCard>
                 <wctcontrols:SettingsCard Header="Flyout width">
                     <NumberBox
                         x:Name="FlyoutWidthNumberBox"

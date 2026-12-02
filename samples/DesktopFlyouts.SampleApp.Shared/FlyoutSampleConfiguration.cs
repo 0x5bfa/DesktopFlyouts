@@ -13,11 +13,14 @@ internal sealed record FlyoutSampleConfiguration(
 {
 	internal static FlyoutSampleConfiguration For(DesktopFlyoutSampleKind kind) => kind switch
 	{
-		DesktopFlyoutSampleKind.StartMenu => new(DesktopFlyoutWorkAreaPosition.BottomLeft),
+		DesktopFlyoutSampleKind.StartMenu => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
 		DesktopFlyoutSampleKind.ControlCenter => new(CanEditPosition: true, CanEditBehavior: true),
 		DesktopFlyoutSampleKind.AppNotification => new(
 			DesktopFlyoutWorkAreaPosition.TopRight, DesktopFlyoutPopupDirection.RightToLeft,
 			CanEditPosition: true, CanEditDirection: true, CanEditSeverity: true),
+		DesktopFlyoutSampleKind.NotificationCenter => new(Direction: DesktopFlyoutPopupDirection.RightToLeft),
+		DesktopFlyoutSampleKind.Widgets => new(
+			DesktopFlyoutWorkAreaPosition.BottomLeft, DesktopFlyoutPopupDirection.LeftToRight),
 		DesktopFlyoutSampleKind.DesktopSwitchIndicator => new(DesktopFlyoutWorkAreaPosition.TopCenter),
 		_ => new(),
 	};

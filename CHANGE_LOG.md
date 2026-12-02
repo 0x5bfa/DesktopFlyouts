@@ -4,6 +4,10 @@
 
 ### Sample apps
 
+- Restore the Start Menu visuals and center it at the bottom, update the Notification Center and
+  Widgets placements, and use a non-activating opening mode for the UWP Desktop Switch Indicator to avoid its
+  `NeverActivate` input hooks.
+
 - Add interactive Start Menu, Control Center, Notification Center, App Notification, and Transfer
   Queue examples, and show desktop names in the Desktop Switch Indicator.
 - Use per-sample configuration for preview placement and editable settings.

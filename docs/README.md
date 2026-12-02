@@ -172,16 +172,17 @@ sample combines the executable, MSIX manifest, and tray assets in
 The WinUI, UWP, and Uno / X11 sample apps include interactive desktop scenarios with local
 demo data. Choose a sample, then use **Toggle open** to preview its work-area placement.
 
-- **Start Menu** opens at the bottom left. Search the pinned apps and recent files, then select
-  a result to preview its content.
+- **Start Menu** opens at the bottom center with pinned and recommended sections.
 - **Control Center** includes toggles, sliders, and a network picker. Its settings let you
   experiment with sizing, activation, and dismissal.
-- **Notification Center** groups messages by app, with individual dismissal and **Clear all**.
+- **Notification Center** enters from the right and groups messages by app, with individual
+  dismissal and **Clear all**.
+- **Widgets** opens at the bottom left and enters from the left.
 - **App Notification** previews a backup result. Select **Success**, **Warning**, or **Error**
   while it is open, and use **View details** to expand the result. The default preview enters
   from the right at the top right. Position and animation direction take effect on the next open.
 - **Desktop Switch Indicator** cycles through demo desktop names and closes automatically
-  without taking keyboard focus.
+  without keeping keyboard focus. The UWP sample uses `NoActivateOnOpen`.
 - **Transfer Queue** renders one island per transfer. Keep the flyout open while using
   **Add transfer** and **Clear completed** in the sample window to see the collection update.
   The demo queue holds up to four transfers.
