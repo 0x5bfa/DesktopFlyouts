@@ -4,6 +4,7 @@ This reference describes the public library APIs in the current source tree. For
 examples, see the [usage guide](README.md). Release history is in the [changelog](../CHANGE_LOG.md).
 
 - [Conventions and availability](#conventions-and-availability)
+- [Theme resources](#theme-resources)
 - [DesktopFlyout](#desktopflyout)
 - [DesktopFlyoutIsland](#desktopflyoutisland)
 - [DesktopFlyoutPosition](#desktopflyoutposition)
@@ -39,6 +40,20 @@ XAML framework: `Microsoft.UI.Xaml` for WinUI and Uno, or `Windows.UI.Xaml` for 
   nonvisual and have only their explicitly declared configuration. SDK-generated bootstrap types such as Uno's
   `GlobalStaticResources` and `WindowExtensions` are outside this library API reference.
 - Construct, show, hide, and dispose flyouts on their owning UI thread. Tray events may require dispatching.
+
+## Theme resources
+
+All three packages provide the following theme-aware brushes for flyout content through
+`ThemeResource`; applications do not need to define them. Applications can override the keys in
+their own theme dictionaries.
+
+| Resource key | Default (dark) | Light | High contrast |
+| --- | --- | --- | --- |
+| `FlyoutOverlayBackgroundBrush` | `#09FFFFFF` | `#40FFFFFF` | `SystemColorWindowColor` |
+| `FlyoutSeparatorPrimaryBackgroundBrush` | `#15FFFFFF` | `#0F000000` | `SystemColorWindowTextColor` |
+| `FlyoutSeparatorSecondaryBackgroundBrush` | `#18000000` | `#10000000` | `SystemColorWindowTextColor` |
+
+For example, use them in island content with `Background="{ThemeResource FlyoutOverlayBackgroundBrush}"`.
 
 ## DesktopFlyout
 

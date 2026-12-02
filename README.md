@@ -1,9 +1,11 @@
 <h1 align="center">Desktop Flyouts</h1>
-<p align="center">WinUI library for showing desktop flyouts from tray icons or programmatically.</p>
+<p align="center">WinUI library for showing desktop flyouts easily from tray icons or programmatically.</p>
 
 ## Supported builds
 
-| Project | OS | .NET target |
+The Desktop Flyouts packages provide the maximum backward compatibility:
+
+| Platform | OS target | .NET target |
 | --- | --- | --- |
 | [![DesktopFlyouts.WinUI on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.WinUI?label=DesktopFlyouts.WinUI)](https://www.nuget.org/packages/DesktopFlyouts.WinUI) | Windows 10 1809 (17763) or later | .NET 10 |
 | [![DesktopFlyouts.Uwp on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.Uwp?label=DesktopFlyouts.Uwp)](https://www.nuget.org/packages/DesktopFlyouts.Uwp) | All Windows 10 and 11 builds | .NET 10 |

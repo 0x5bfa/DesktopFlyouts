@@ -18,6 +18,8 @@
   `ms-appx:///DesktopFlyout.xaml`.
 - Share acrylic color and opacity settings across WinUI and UWP. Keep WinUI island backgrounds
   opaque when the acrylic controller cannot render the material on its target.
+- Expose theme-aware flyout overlay and separator brushes from all library flavors. Use system
+  window and text colors for the high-contrast theme.
 
 ## [4.0.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.0.0)
 
