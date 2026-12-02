@@ -50,18 +50,18 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="1" />
+                    <RowDefinition Height="{ThemeResource DesktopFlyoutSeparatorRowHeight}" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="1" />
+                    <RowDefinition Height="{ThemeResource DesktopFlyoutSeparatorRowHeight}" />
                     <RowDefinition Height="46" />
                 </Grid.RowDefinitions>
 
                 <Border
                     Grid.RowSpan="3"
-                    Background="{ThemeResource FlyoutOverlayBackgroundBrush}"
+                    Background="{ThemeResource DesktopFlyoutOverlayBackgroundBrush}"
                     CornerRadius="8,8,0,0" />
-                <Border Grid.Row="1" Background="{ThemeResource FlyoutSeparatorPrimaryBackgroundBrush}" />
-                <Border Grid.Row="3" Background="{ThemeResource FlyoutSeparatorSecondaryBackgroundBrush}" />
+                <Border Grid.Row="1" Background="{ThemeResource DesktopFlyoutSeparatorPrimaryBrush}" />
+                <Border Grid.Row="3" Background="{ThemeResource DesktopFlyoutSeparatorSecondaryBrush}" />
 
                 <StackPanel Padding="16">
                     <TextBlock

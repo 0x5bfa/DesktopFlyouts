@@ -26,20 +26,20 @@
                 </Grid.RowDefinitions>
                 <Grid
                     Padding="18,0"
-                    BorderBrush="{ThemeResource FlyoutSeparatorSecondaryBackgroundBrush}"
+                    BorderBrush="{ThemeResource DesktopFlyoutSeparatorSecondaryBrush}"
                     BorderThickness="0,0,0,1">
                     <TextBlock VerticalAlignment="Center" Text="A" />
                 </Grid>
                 <CalendarView
                     Grid.Row="1"
-                    Background="{ThemeResource FlyoutOverlayBackgroundBrush}"
+                    Background="{ThemeResource DesktopFlyoutOverlayBackgroundBrush}"
                     BorderThickness="0"
                     CornerRadius="0" />
                 <Grid
                     Grid.Row="2"
                     Padding="18,0"
-                    Background="{ThemeResource FlyoutOverlayBackgroundBrush}"
-                    BorderBrush="{ThemeResource FlyoutSeparatorSecondaryBackgroundBrush}"
+                    Background="{ThemeResource DesktopFlyoutOverlayBackgroundBrush}"
+                    BorderBrush="{ThemeResource DesktopFlyoutSeparatorSecondaryBrush}"
                     BorderThickness="0,1,0,0">
                     <TextBlock VerticalAlignment="Center" Text="A" />
                 </Grid>

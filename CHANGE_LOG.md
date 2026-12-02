@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Breaking changes and migration
+
+- **Breaking change:** Rename the exposed flyout theme resources to the `DesktopFlyout` prefix.
+  Update app resource overrides and `ThemeResource` references from
+  `FlyoutOverlayBackgroundBrush`, `FlyoutSeparatorPrimaryBackgroundBrush`,
+  `FlyoutSeparatorSecondaryBackgroundBrush`, `DesktopFlyoutIslandBorderBrush`, and
+  `DesktopFlyoutIslandBorderThickness` to the keys listed in the
+  [API reference](docs/api-reference.md#theme-resources). Remove direct merges of
+  `ms-appx:///DesktopFlyout.xaml`; the library styles now live in `Themes/Generic.xaml`.
 - **Breaking change:** The UWP package now declares Windows 10 version 1903 (build 18362) as
   its minimum, matching the system XAML hosting APIs it uses. Set the app project's minimum
   OS version and the package manifest's `MinVersion` to `10.0.18362.0` or later. The WinUI
@@ -14,12 +23,12 @@
 - Keep `DesktopMenuFlyout.IsOpen` aligned with the Windows menu and reopen after native close
   completes. On Uno / X11, rapid show requests use the latest screen point.
 - Include the compiled flyout templates in the UWP NuGet package so apps can load the default styles.
-- On Uno, update any direct references to the flyout resource dictionary to
-  `ms-appx:///DesktopFlyout.xaml`.
+- Merge presenter styles and shared theme resources into each flavor's `Themes/Generic.xaml`.
 - Share acrylic color and opacity settings across WinUI and UWP. Keep WinUI island backgrounds
   opaque when the acrylic controller cannot render the material on its target.
-- Expose theme-aware flyout overlay and separator brushes from all library flavors. Use system
-  window and text colors for the high-contrast theme.
+- Expose standardized theme-aware surface, overlay, separator, card, and item-state resources from
+  all library flavors. Apply the surface background and border resources to islands by default, with
+  system window and text colors in the high-contrast theme.
 
 ## [4.0.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.0.0)
 

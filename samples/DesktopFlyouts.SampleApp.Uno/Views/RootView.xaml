@@ -23,7 +23,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -45,7 +45,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -74,7 +74,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -96,7 +96,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -118,7 +118,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -140,7 +140,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -166,7 +166,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -192,7 +192,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -213,7 +213,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -234,7 +234,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -257,7 +257,7 @@
 
                 <Border
                     Padding="16,12"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                     CornerRadius="8">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>

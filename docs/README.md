@@ -252,17 +252,19 @@ reopening it. Changes during opening are applied after the transition.
 
 ### Consistent outer appearance
 
-The library owns the background material, 1-DIP border, 8-DIP corner radius, shadow, 12-DIP island
-spacing, a 12-DIP shadow margin outside the presenter, and a 12-DIP visible screen-edge gap. The
-islands panel adds no outer inset. Presenter styles, container styles, custom frame templates, backdrop selection,
-and outer margin overrides are not part of the public flyout API.
+The template uses an 8-DIP corner radius, a platform shadow, 12-DIP island spacing, a 12-DIP shadow
+margin outside the presenter, and a 12-DIP visible screen-edge gap. The surface background and
+border use shared theme resources; the border is 1 DIP normally and 2 DIP in high contrast. The
+islands panel adds no outer inset. Presenter styles, container styles, custom frame templates,
+backdrop selection, and outer margin overrides are not part of the public flyout API.
 
-Applications control the content inside each frame, including its padding and colors. Content is
-clipped to the frame's interior. The outer chrome uses a private resource dictionary and fixed
-policy rather than application-overridable frame resources. WinUI and UWP use Desktop Acrylic
-with the same tint and solid fallback colors. WinUI uses the solid fallback until its Acrylic
-controller attaches and whenever the controller is unavailable. UWP applies Acrylic through
-its Composition brush. Uno uses a theme-appropriate solid background.
+Applications control content inside each frame, including its padding and colors. Content is clipped
+to the frame's interior. The library defines shared surface, overlay, separator, card, and item state
+resources in each flavor's `Themes/Generic.xaml`. Applications can override these keys in their own
+theme dictionaries; see the [theme resource reference](api-reference.md#theme-resources) for the full
+list. WinUI and UWP use Desktop Acrylic with the same tint and solid fallback colors. WinUI uses the
+solid fallback until its Acrylic controller attaches and whenever the controller is unavailable. UWP
+applies Acrylic through its Composition brush. Uno uses the shared solid theme background.
 
 ### Closing and transitions
 

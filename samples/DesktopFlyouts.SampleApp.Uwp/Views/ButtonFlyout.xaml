@@ -29,26 +29,26 @@
                     <Border
                         Width="18"
                         Height="18"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <Border
                         Grid.Column="1"
                         Width="100"
                         Height="18"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <Border
                         Grid.Column="2"
                         Width="18"
                         Height="18"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <Border
                         Grid.Column="3"
                         Width="18"
                         Height="18"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                 </Grid>
                 <Grid Grid.Row="1" ColumnSpacing="16">
@@ -64,14 +64,14 @@
                         Grid.RowSpan="2"
                         Width="44"
                         Height="44"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="20" />
                     <Border
                         Grid.Column="1"
                         Width="100"
                         Height="18"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <Border
                         Grid.Row="1"
@@ -79,7 +79,7 @@
                         Width="230"
                         Height="18"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                 </Grid>
             </Grid>

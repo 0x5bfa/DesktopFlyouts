@@ -18,7 +18,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Background="{ThemeResource FlyoutOverlayBackgroundBrush}">
+                <Grid Background="{ThemeResource DesktopFlyoutOverlayBackgroundBrush}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -29,7 +29,7 @@
                     <Border
                         Height="28"
                         Margin="36"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <Border
                         Grid.Row="1"
@@ -37,7 +37,7 @@
                         Height="18"
                         Margin="64,8,64,20"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <Border
                         Grid.Row="1"
@@ -45,7 +45,7 @@
                         Height="18"
                         Margin="64,8,64,20"
                         HorizontalAlignment="Right"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <wctcontrols:UniformGrid
                         Grid.Row="2"
@@ -55,204 +55,204 @@
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="60"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                     </wctcontrols:UniformGrid>
@@ -262,7 +262,7 @@
                         Height="18"
                         Margin="64,0,64,20"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <Border
                         Grid.Row="3"
@@ -270,7 +270,7 @@
                         Height="18"
                         Margin="64,0,64,20"
                         HorizontalAlignment="Right"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
                     <wctcontrols:UniformGrid
                         Grid.Row="4"
@@ -284,12 +284,12 @@
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="180"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel
@@ -299,12 +299,12 @@
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="180"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel
@@ -314,12 +314,12 @@
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="180"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel
@@ -329,12 +329,12 @@
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="180"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel
@@ -344,12 +344,12 @@
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="180"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                         <StackPanel
@@ -359,12 +359,12 @@
                             <Border
                                 Width="36"
                                 Height="36"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="180"
                                 Height="18"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                     </wctcontrols:UniformGrid>
@@ -373,21 +373,21 @@
                     Grid.Row="1"
                     Height="64"
                     Padding="64,0"
-                    BorderBrush="{ThemeResource FlyoutSeparatorSecondaryBackgroundBrush}"
+                    BorderBrush="{ThemeResource DesktopFlyoutSeparatorSecondaryBrush}"
                     BorderThickness="0,1,0,0">
 
                     <Border
                         Width="180"
                         Height="18"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
 
                     <Border
                         Width="24"
                         Height="24"
                         HorizontalAlignment="Right"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
 
                 </Grid>
@@ -402,7 +402,7 @@
                 </Grid.RowDefinitions>
                 <Grid
                     Padding="32"
-                    Background="{ThemeResource FlyoutOverlayBackgroundBrush}"
+                    Background="{ThemeResource DesktopFlyoutOverlayBackgroundBrush}"
                     RowSpacing="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -415,12 +415,12 @@
                         <Border
                             Width="36"
                             Height="64"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                             CornerRadius="{StaticResource OverlayCornerRadius}" />
                         <Border
                             Width="64"
                             Height="18"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                             CornerRadius="{StaticResource OverlayCornerRadius}" />
                         <StackPanel
                             HorizontalAlignment="Center"
@@ -429,17 +429,17 @@
                             <Border
                                 Width="20"
                                 Height="20"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="20"
                                 Height="20"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                             <Border
                                 Width="36"
                                 Height="20"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                                 CornerRadius="{StaticResource OverlayCornerRadius}" />
                         </StackPanel>
                     </StackPanel>
@@ -449,7 +449,7 @@
                         Width="60"
                         Height="18"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
 
                 </Grid>
@@ -458,7 +458,7 @@
                     Grid.Row="1"
                     Height="64"
                     Padding="16,0"
-                    BorderBrush="{ThemeResource FlyoutSeparatorSecondaryBackgroundBrush}"
+                    BorderBrush="{ThemeResource DesktopFlyoutSeparatorSecondaryBrush}"
                     BorderThickness="0,1,0,0"
                     ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
@@ -469,7 +469,7 @@
                         Width="130"
                         Height="32"
                         HorizontalAlignment="Left"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
 
                     <Border
@@ -477,7 +477,7 @@
                         Width="36"
                         Height="32"
                         HorizontalAlignment="Right"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{ThemeResource DesktopFlyoutCardBackgroundBrush}"
                         CornerRadius="{StaticResource OverlayCornerRadius}" />
 
                 </Grid>
