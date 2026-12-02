@@ -116,15 +116,11 @@
                 </wctcontrols:SettingsCard>
 
                 <wctcontrols:SettingsCard Header="Light dismiss">
-                    <ToggleSwitch
-                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                        IsOn="{x:Bind ViewModel.IsLightDismissEnabled, Mode=TwoWay}" />
+                    <ToggleSwitch IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsLightDismissEnabled, Mode=TwoWay}" />
                 </wctcontrols:SettingsCard>
 
                 <wctcontrols:SettingsCard Header="Swipe to dismiss">
-                    <ToggleSwitch
-                        IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}"
-                        IsOn="{x:Bind ViewModel.IsSwipeToDismissEnabled, Mode=TwoWay}" />
+                    <ToggleSwitch IsEnabled="{x:Bind ViewModel.IsModifiable, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsSwipeToDismissEnabled, Mode=TwoWay}" />
                 </wctcontrols:SettingsCard>
 
                 <wctcontrols:SettingsCard Header="Activation mode">

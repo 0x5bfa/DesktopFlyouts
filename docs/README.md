@@ -181,7 +181,7 @@ demo data. Choose a sample, then use **Toggle open** to preview its work-area pl
 - **App Notification** previews a backup result. Select **Success**, **Warning**, or **Error**
   while it is open, and use **View details** to expand the result. The default preview enters
   from the right at the top right. Position and animation direction take effect on the next open.
-- **Desktop Switch Indicator** cycles through demo desktop names and closes automatically
+- **Desktop Switch Indicator** cycles through demo desktop names at the bottom center and closes automatically
   without keeping keyboard focus. The UWP sample uses `NoActivateOnOpen`.
 - **Transfer Queue** renders one island per transfer. Keep the flyout open while using
   **Add transfer** and **Clear completed** in the sample window to see the collection update.

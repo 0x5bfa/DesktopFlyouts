@@ -21,7 +21,7 @@ internal sealed record FlyoutSampleConfiguration(
 		DesktopFlyoutSampleKind.NotificationCenter => new(Direction: DesktopFlyoutPopupDirection.RightToLeft),
 		DesktopFlyoutSampleKind.Widgets => new(
 			DesktopFlyoutWorkAreaPosition.BottomLeft, DesktopFlyoutPopupDirection.LeftToRight),
-		DesktopFlyoutSampleKind.DesktopSwitchIndicator => new(DesktopFlyoutWorkAreaPosition.TopCenter),
+		DesktopFlyoutSampleKind.DesktopSwitchIndicator => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
 		_ => new(),
 	};
 

@@ -118,7 +118,8 @@ internal sealed class TrayIconManager
 		{
 			if (_flyout is not null)
 			{
-				var requestedPosition = _selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
+				var requestedPosition = _selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.DesktopSwitchIndicator
+					or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
 					? FlyoutSampleConfiguration.For(_selectedExample).CreatePosition() : position;
 				await _flyout.InvokeAsync(flyout => Toggle(flyout, requestedPosition));
 			}

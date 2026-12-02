@@ -5,7 +5,7 @@ namespace DesktopFlyouts;
 
 public sealed partial class DesktopSwitchIndicator : DesktopFlyout
 {
-	private static readonly string[] Names = ["Design", "Development", "Personal"];
+	private static readonly string[] Names = ["Desktop 1", "Desktop 2", "Desktop 3"];
 	private int _nextDesktop;
 
 	public DesktopSwitchIndicator()
@@ -15,7 +15,7 @@ public sealed partial class DesktopSwitchIndicator : DesktopFlyout
 		{
 			if (TransitionState == DesktopFlyoutTransitionState.Opening)
 			{
-				DesktopName.Text = Names[_nextDesktop];
+				DesktopNameTextBlock.Text = Names[_nextDesktop];
 				_nextDesktop = (_nextDesktop + 1) % Names.Length;
 			}
 		};
