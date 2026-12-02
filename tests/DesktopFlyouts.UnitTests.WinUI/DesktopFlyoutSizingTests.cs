@@ -28,8 +28,12 @@ public sealed partial class DesktopFlyoutSizingTests
 		Assert.IsFalse(typeof(UIElement).IsAssignableFrom(typeof(DesktopFlyoutIsland)));
 		Assert.IsNull(typeof(DesktopFlyout).GetField("_host", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(flyout));
 		foreach (var type in new[] { typeof(DesktopFlyout), typeof(DesktopFlyoutIsland) })
+		{
 			foreach (var name in new[] { "Style", "Template", "Background", "BorderBrush", "BorderThickness", "CornerRadius", "Margin", "Shadow", "FlyoutPresenterStyle", "IslandContainerStyle", "PlacementMargin" })
+			{
 				Assert.IsNull(type.GetProperty(name), $"Unexpected public chrome property: {type.Name}.{name}");
+			}
+		}
 	}
 
 	[UITestMethod]
@@ -166,15 +170,34 @@ public sealed partial class DesktopFlyoutSizingTests
 			Assert.AreEqual(new Thickness(1), chrome.BorderThickness);
 			Assert.AreEqual(new CornerRadius(8), chrome.CornerRadius);
 			Assert.IsNotNull(chrome.BorderBrush);
-			if (!new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast) Assert.IsNotNull(chrome.Shadow);
+			if (!new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
+			{
+				Assert.IsNotNull(chrome.Shadow);
+			}
+
 			Assert.AreEqual(new Thickness(0), container.Margin);
 			Assert.AreEqual(240, container.ActualWidth, 1);
 			Assert.AreEqual(240, Presenter(flyout).ActualWidth, 1);
 		}
 		finally
 		{
-			if (hadValue) resources[key] = previous!; else resources.Remove(key);
-			if (hadGridStyle) resources[typeof(Grid)] = previousGridStyle!; else resources.Remove(typeof(Grid));
+			if (hadValue)
+			{
+				resources[key] = previous!;
+			}
+			else
+			{
+				resources.Remove(key);
+			}
+
+			if (hadGridStyle)
+			{
+				resources[typeof(Grid)] = previousGridStyle!;
+			}
+			else
+			{
+				resources.Remove(typeof(Grid));
+			}
 		}
 	}
 
@@ -236,7 +259,11 @@ public sealed partial class DesktopFlyoutSizingTests
 		flyout.MaxHeight = 180;
 		flyout.IslandTemplate = Template("overflow");
 		var source = new StringCollection();
-		for (var index = 0; index < 50; index++) source.Add($"Item {index}");
+		for (var index = 0; index < 50; index++)
+		{
+			source.Add($"Item {index}");
+		}
+
 		flyout.IslandsSource = source;
 		await Open(flyout);
 		var presenter = Presenter(flyout);
@@ -307,10 +334,24 @@ public sealed partial class DesktopFlyoutSizingTests
 
 	private static T? Find<T>(DependencyObject? element) where T : DependencyObject
 	{
-		if (element is null) return null;
-		if (element is T found) return found;
+		if (element is null)
+		{
+			return null;
+		}
+
+		if (element is T found)
+		{
+			return found;
+		}
+
 		for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
-			if (Find<T>(VisualTreeHelper.GetChild(element, i)) is T child) return child;
+		{
+			if (Find<T>(VisualTreeHelper.GetChild(element, i)) is T child)
+			{
+				return child;
+			}
+		}
+
 		return null;
 	}
 

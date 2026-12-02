@@ -50,7 +50,9 @@ public partial class DesktopFlyoutIslandsPanel : Panel
 		var spacingTotal = GetSpacingTotal(items.Count, spacing);
 		var availableLength = GetLength(availableSize, isVertical);
 		if (GetOwnerFlyout() is DesktopFlyout owner)
+		{
 			availableLength = Math.Min(availableLength, owner.Presenter.GetMainAxisBudget(isVertical));
+		}
 		// The host layout reserves shadow space outside the presenter.
 		var availableCross = Math.Max(0D, GetCrossLength(availableSize, isVertical));
 		var hasFiniteLength = !double.IsInfinity(availableLength);
@@ -249,7 +251,11 @@ public partial class DesktopFlyoutIslandsPanel : Panel
 
 	private double GetResolvedSpacing()
 	{
-		if (GetOwnerFlyout() is not null) return DesktopFlyoutChromeMetrics.IslandSpacing;
+		if (GetOwnerFlyout() is not null)
+		{
+			return DesktopFlyoutChromeMetrics.IslandSpacing;
+		}
+
 		return double.IsNaN(Spacing) || double.IsInfinity(Spacing)
 			? 0D
 			: Math.Max(0D, Spacing);

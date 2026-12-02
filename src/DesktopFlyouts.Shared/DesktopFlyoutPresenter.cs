@@ -104,14 +104,26 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 		ItemTemplate = Owner.IslandTemplate;
 		ItemTemplateSelector = Owner.IslandTemplateSelector;
 		var source = Owner.IslandsSource ?? Owner.Islands;
-		if (!ReferenceEquals(ItemsSource, source)) ItemsSource = source;
-		foreach (var container in _containers) container.RefreshContent();
+		if (!ReferenceEquals(ItemsSource, source))
+		{
+			ItemsSource = source;
+		}
+
+		foreach (var container in _containers)
+		{
+			container.RefreshContent();
+		}
+
 		InvalidateLayout();
 	}
 
 	internal void SetViewportLimit(Size size)
 	{
-		if (_viewportLimit == size) return;
+		if (_viewportLimit == size)
+		{
+			return;
+		}
+
 		_viewportLimit = size;
 		ApplyConfiguration();
 	}
@@ -139,24 +151,36 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 			return;
 		}
 		for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+		{
 			InvalidatePanels(VisualTreeHelper.GetChild(element, index));
+		}
 	}
 
 	internal void UpdateFlyoutTheme(bool forceBackdropUpdate = false)
 	{
 		RequestedTheme = GeneralHelpers.IsTaskbarLight() ? ElementTheme.Light : ElementTheme.Dark;
-		foreach (var container in _containers) container.UpdateChrome(forceBackdropUpdate);
+		foreach (var container in _containers)
+		{
+			container.UpdateChrome(forceBackdropUpdate);
+		}
 	}
 
 	internal void ReleasePresentationResources()
 	{
-		foreach (var container in _containers) container.ClearOwnerBackdrop();
+		foreach (var container in _containers)
+		{
+			container.ClearOwnerBackdrop();
+		}
 	}
 
 	internal void ClearItems()
 	{
 		ItemsSource = null;
-		foreach (var container in _containers) container.ClearItem();
+		foreach (var container in _containers)
+		{
+			container.ClearItem();
+		}
+
 		_containers.Clear();
 	}
 

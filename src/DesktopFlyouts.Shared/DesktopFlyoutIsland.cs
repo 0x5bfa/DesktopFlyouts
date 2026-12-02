@@ -24,12 +24,18 @@ public partial class DesktopFlyoutIsland : DependencyObject
 	internal void Attach(DesktopFlyoutIslandPresenter container)
 	{
 		if (_container is not null && !ReferenceEquals(_container, container))
+		{
 			throw new InvalidOperationException("An island definition cannot be displayed in multiple containers simultaneously.");
+		}
+
 		_container = container;
 	}
 
 	internal void Detach(DesktopFlyoutIslandPresenter container)
 	{
-		if (ReferenceEquals(_container, container)) _container = null;
+		if (ReferenceEquals(_container, container))
+		{
+			_container = null;
+		}
 	}
 }

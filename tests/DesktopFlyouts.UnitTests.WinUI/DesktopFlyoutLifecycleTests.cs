@@ -94,7 +94,10 @@ public sealed class DesktopFlyoutLifecycleTests
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		Assert.IsFalse(typeof(FrameworkElement).IsAssignableFrom(typeof(DesktopFlyout)));
 		foreach (var name in new[] { "Style", "Template", "Background", "BorderBrush", "Margin", "FlyoutPresenterStyle", "IslandContainerStyle", "BackdropKind" })
+		{
 			Assert.IsNull(typeof(DesktopFlyout).GetProperty(name));
+		}
+
 		var presenter = GetPresenter(flyout);
 		Assert.IsFalse(presenter.GetType().IsPublic);
 		Assert.IsFalse(presenter.ContainerFromIndex(0).GetType().IsPublic);

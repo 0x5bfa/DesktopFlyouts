@@ -210,7 +210,11 @@ public partial class DesktopFlyout
 
 	private void OnConfigurationChanged()
 	{
-		if (_disposed) return;
+		if (_disposed)
+		{
+			return;
+		}
+
 		Presenter.ApplyConfiguration();
 		Presenter_LayoutInvalidated(this, EventArgs.Empty);
 	}

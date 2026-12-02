@@ -51,7 +51,10 @@ public sealed class DesktopFlyoutCollectionInteropTests
 		}
 		finally
 		{
-			if (pointer != 0) Marshal.Release(pointer);
+			if (pointer != 0)
+			{
+				Marshal.Release(pointer);
+			}
 		}
 	}
 }

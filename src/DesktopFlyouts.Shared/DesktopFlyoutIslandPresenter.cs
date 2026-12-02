@@ -187,7 +187,9 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		}
 #elif UWP
 		if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != GeneralHelpers.IsTaskbarColorPrevalenceEnabled())
+		{
 			_root.Background = new DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind.DesktopAcrylic, light, GeneralHelpers.IsTaskbarColorPrevalenceEnabled(), _owner.IsHostBackdropBrushEnabled);
+		}
 #else
 		// Theme resources supply Uno's default surface background.
 #endif
@@ -218,15 +220,24 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	internal void ClearOwnerBackdrop()
 	{
 #if WASDK && !HAS_UNO
-		if (_backdrop?.SystemBackdrop is DesktopFlyoutSystemBackdrop backdrop) backdrop.ClearFrom(_backdrop);
+		if (_backdrop?.SystemBackdrop is DesktopFlyoutSystemBackdrop backdrop)
+		{
+			backdrop.ClearFrom(_backdrop);
+		}
 #elif UWP
-		if (_root?.Background is DesktopFlyoutBackdropBrush) _root.Background = null;
+		if (_root?.Background is DesktopFlyoutBackdropBrush)
+		{
+			_root.Background = null;
+		}
 #endif
 	}
 
 	private void UpdateContentClip()
 	{
-		if (_contentPresenter is null || !_hasItem) return;
+		if (_contentPresenter is null || !_hasItem)
+		{
+			return;
+		}
 #if !HAS_UNO
 		var visual = ElementCompositionPreview.GetElementVisual(_contentPresenter);
 		_clipGeometry ??= visual.Compositor.CreateRoundedRectangleGeometry();
@@ -247,7 +258,10 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	{
 #if !HAS_UNO
 		if (_contentPresenter is not null && _contentClip is not null)
+		{
 			ElementCompositionPreview.GetElementVisual(_contentPresenter).Clip = null;
+		}
+
 		_contentClip?.Dispose();
 		_clipGeometry?.Dispose();
 		_contentClip = null;

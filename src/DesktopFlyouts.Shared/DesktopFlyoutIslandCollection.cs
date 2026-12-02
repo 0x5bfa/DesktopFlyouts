@@ -14,7 +14,9 @@ internal sealed partial class DesktopFlyoutIslandCollection(DesktopFlyout owner)
 	private void CheckWritable()
 	{
 		if (owner.IslandsSource is not null)
+		{
 			throw new InvalidOperationException("Islands cannot be modified while IslandsSource is set.");
+		}
 	}
 	protected override void InsertItem(int index, object item) { CheckWritable(); base.InsertItem(index, item); }
 	protected override void SetItem(int index, object item) { CheckWritable(); base.SetItem(index, item); }
