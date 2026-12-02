@@ -1,101 +1,31 @@
 <h1 align="center">Desktop Flyouts</h1>
 <p align="center">WinUI library for showing desktop flyouts from tray icons or programmatically.</p>
 
-https://github.com/user-attachments/assets/52f15ecf-6a91-491b-bf62-25294afc85d7
+## Supported builds
 
-## Installing the package
+| Project | OS | .NET target |
+| --- | --- | --- |
+| [![DesktopFlyouts.WinUI on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.WinUI?label=DesktopFlyouts.WinUI)](https://www.nuget.org/packages/DesktopFlyouts.WinUI) | Windows 10 1809 (17763) or later | .NET 10 |
+| [![DesktopFlyouts.Uwp on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.Uwp?label=DesktopFlyouts.Uwp)](https://www.nuget.org/packages/DesktopFlyouts.Uwp) | All Windows 10 and 11 builds | .NET 10 |
+| [![DesktopFlyouts.Uno on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.Uno?label=DesktopFlyouts.Uno)](https://www.nuget.org/packages/DesktopFlyouts.Uno) | Linux with X11 only | .NET 10 |
 
-Install the package for your XAML stack with NuGet Package Manager or the .NET CLI.
+The WinUI and UWP packages will automatically selects the appropriate system flyout style as shown below:
 
-### WinUI for UWP (UWP/WinUI2)
-
-<a style="text-decoration:none" href="https://www.nuget.org/packages/DesktopFlyouts.Uwp"><img src="https://img.shields.io/nuget/v/DesktopFlyouts.Uwp" alt="NuGet badge" /></a>
-
-```console
-> dotnet add package DesktopFlyouts.Uwp
-```
-
-### WinUI (WinAppSDK/WinUI3)
-
-<a style="text-decoration:none" href="https://www.nuget.org/packages/DesktopFlyouts.WinUI"><img src="https://img.shields.io/nuget/v/DesktopFlyouts.WinUI" alt="NuGet badge" /></a>
-
-```console
-> dotnet add package DesktopFlyouts.WinUI
-```
-
-### Uno Platform (Linux / X11)
-
-<a style="text-decoration:none" href="https://www.nuget.org/packages/DesktopFlyouts.Uno"><img src="https://img.shields.io/nuget/v/DesktopFlyouts.Uno" alt="NuGet badge" /></a>
-
-```console
-> dotnet add package DesktopFlyouts.Uno
-```
+| Windows 10 | Windows 11 |
+| --- | --- |
+| ![win10 screenshot](docs/win10.png) | ![win11 screenshot](docs/win11.png) |
 
 ## Documentation
 
-- [Usage guide](docs/README.md)
+- [Getting started](docs/README.md)
 - [API reference](docs/api-reference.md)
 - [Changelog](CHANGE_LOG.md)
 
-## Usage
-
-This project provides `DesktopFlyout` for lightweight desktop panels and `DesktopMenuFlyout` for context menu behavior.
-
-### DesktopFlyout
-
-```xml
-<me:DesktopFlyout
-	x:Class="MyApp.MainDesktopFlyout"
-	xmlns:me="using:DesktopFlyouts"
-	Width="360">
-
-	<me:DesktopFlyoutIsland Height="300">
-		<!-- Put elements here -->
-	</me:DesktopFlyoutIsland>
-	<me:DesktopFlyoutIsland Height="300">
-		<!-- Put elements here -->
-	</me:DesktopFlyoutIsland>
-
-</me:DesktopFlyout>
-```
-
-Create and retain the flyout on the UI thread, and dispose it when no longer needed:
-
-```cs
-private readonly MainDesktopFlyout _desktopFlyout = new();
-
-if (_desktopFlyout.TransitionState is not DesktopFlyoutTransitionState.Closed)
-	_desktopFlyout.Hide();
-else
-	_desktopFlyout.Show(DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight));
-```
-
-### DesktopMenuFlyout
-
-```xml
-<me:DesktopMenuFlyout
-	x:Class="..."
-	xmlns:me="using:DesktopFlyouts">
-
-	<MenuFlyoutItem Text="Theme" />
-	<MenuFlyoutItem Text="Language" />
-	<MenuFlyoutItem Text="Settings" />
-
-</me:DesktopMenuFlyout>
-```
-
-```cs
-if (_desktopMenuFlyout.IsOpen)
-	_desktopMenuFlyout.Hide();
-
-_desktopMenuFlyout.Show(e.Point);
-```
-
-## Building from the source
+## Contributing
 
 1. Prerequisites
     - A Windows version supported by your Visual Studio installation. See the
-      [usage guide](docs/README.md#getting-started) for the packages' runtime requirements.
+      [Getting started](docs/README.md#getting-started) for the packages' runtime requirements.
     - Visual Studio with the Windows application build tools for your target
     - .NET 10 SDK or later
 2. Clone the repo
