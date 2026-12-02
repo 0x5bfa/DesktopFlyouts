@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using System;
 using System.IO;
 using Windows.ApplicationModel;
@@ -26,7 +27,14 @@ public partial class App : Application
 			"DesktopFlyouts sample app (WinUI)",
 			new("28DE460A-8BD6-4539-A406-5F685584FD4D")));
 
-		_window = new MainWindow();
+		_window = new Window
+		{
+			Title = "Shell Flyout Sample App",
+			SystemBackdrop = new MicaBackdrop(),
+		};
+		_window.AppWindow.Resize(new(600, 900));
+		_window.ExtendsContentIntoTitleBar = true;
+		_window.Content = new RootView();
 		_window.Closed += (_, _) => TrayIconManager.Default.Dispose();
 		_window.Activate();
 		_window.DispatcherQueue.EnsureSystemDispatcherQueue();

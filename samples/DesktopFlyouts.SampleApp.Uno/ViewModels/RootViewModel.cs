@@ -178,14 +178,12 @@ internal partial class RootViewModel : ObservableObject
 		ActivationModes.Add(DesktopFlyoutActivationMode.NeverActivate, "Never activate");
 		SelectedActivationModeIndex = 0;
 
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.Customizable, "Default");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.Button, "Button");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.IndicatorStyle, "Indicator");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.NotificationCenterStyle, "Notification Center");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.StartMenuStyle, "Start Menu");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.StickySmallStyle, "Sticky small");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.WidgetStyle, "Widget");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.Severity, "Severity");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.ControlCenter, "Control Center");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.AppNotification, "App Notification");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.DesktopSwitchIndicator, "Desktop Switch Indicator");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.NotificationCenter, "Notification Center");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.StartMenu, "Start Menu");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.Widgets, "Widgets");
 		FlyoutExamples.Add(DesktopFlyoutSampleKind.DataTemplate, "Data templates");
 		SelectedFlyoutExampleIndex = 0;
 
@@ -219,7 +217,7 @@ internal partial class RootViewModel : ObservableObject
 
 	private void OnIsLightDismissEnabledChanged(bool value)
 	{
-		if (IsDefaultFlyoutSelected())
+		if (IsControlCenterSelected())
 		{
 			TrayIconManager.Default.Flyout?.IsLightDismissEnabled = value;
 		}
@@ -227,7 +225,7 @@ internal partial class RootViewModel : ObservableObject
 
 	private void OnIsSwipeToDismissEnabledChanged(bool value)
 	{
-		if (IsDefaultFlyoutSelected())
+		if (IsControlCenterSelected())
 		{
 			TrayIconManager.Default.Flyout!.IsSwipeToDismissEnabled = value;
 		}
@@ -235,7 +233,7 @@ internal partial class RootViewModel : ObservableObject
 
 	private void OnSwipeDismissThresholdValueChanged(double value)
 	{
-		if (IsDefaultFlyoutSelected())
+		if (IsControlCenterSelected())
 		{
 			TrayIconManager.Default.Flyout!.SwipeDismissThreshold = value;
 		}
@@ -243,7 +241,7 @@ internal partial class RootViewModel : ObservableObject
 
 	private void OnAutoCloseDelaySecondsValueChanged(double value)
 	{
-		if (IsDefaultFlyoutSelected())
+		if (IsControlCenterSelected())
 		{
 			TrayIconManager.Default.Flyout!.AutoCloseDelay = ToAutoCloseDelay(value);
 		}
@@ -251,7 +249,7 @@ internal partial class RootViewModel : ObservableObject
 
 	private void OnSelectedActivationModeIndexChanged(int value)
 	{
-		if (IsDefaultFlyoutSelected())
+		if (IsControlCenterSelected())
 		{
 			TrayIconManager.Default.Flyout!.ActivationMode = ActivationModes.ElementAt(value).Key;
 		}
@@ -262,10 +260,10 @@ internal partial class RootViewModel : ObservableObject
 		var flyoutKind = FlyoutExamples.ElementAt(value).Key;
 
 		TrayIconManager.Default.SwitchFlyout(flyoutKind);
-		if (flyoutKind is DesktopFlyoutSampleKind.Customizable)
+		if (flyoutKind is DesktopFlyoutSampleKind.ControlCenter)
 		{
 			IsModifiable = true;
-			ApplyDefaultFlyoutSettings();
+			ApplyControlCenterSettings();
 		}
 		else
 		{
@@ -277,7 +275,7 @@ internal partial class RootViewModel : ObservableObject
 
 	private void OnFlyoutWidthValueChanged(double value)
 	{
-		if (IsDefaultFlyoutSelected())
+		if (IsControlCenterSelected())
 		{
 			TrayIconManager.Default.Flyout!.Width = ToLength(value);
 		}
@@ -285,15 +283,15 @@ internal partial class RootViewModel : ObservableObject
 
 	private void OnFlyoutHeightValueChanged(double value)
 	{
-		if (IsDefaultFlyoutSelected())
+		if (IsControlCenterSelected())
 		{
 			TrayIconManager.Default.Flyout!.Height = ToLength(value);
 		}
 	}
 
-	private void ApplyDefaultFlyoutSettings()
+	private void ApplyControlCenterSettings()
 	{
-		if (!IsDefaultFlyoutSelected())
+		if (!IsControlCenterSelected())
 		{
 			return;
 		}
@@ -308,9 +306,9 @@ internal partial class RootViewModel : ObservableObject
 		flyout.SwipeDismissThreshold = SwipeDismissThresholdValue;
 	}
 
-	private static bool IsDefaultFlyoutSelected()
+	private static bool IsControlCenterSelected()
 	{
-		return TrayIconManager.Default.Flyout is CustomizableFlyout;
+		return TrayIconManager.Default.Flyout is ControlCenter;
 	}
 
 	private static double ToLength(double value)

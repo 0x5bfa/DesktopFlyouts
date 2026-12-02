@@ -5,24 +5,11 @@ namespace DesktopFlyouts.SampleApp.Shared;
 
 public enum DesktopFlyoutSampleKind
 {
-	/// <summary>
-	/// The customizable flyout. When selected, the flyout will be shown with all the features enabled and being customizable.
-	/// </summary>
-	Customizable,
-
-	Button,
-
-	IndicatorStyle,
-
-	NotificationCenterStyle,
-
-	StartMenuStyle,
-
-	StickySmallStyle,
-
-	WidgetStyle,
-
-	Severity,
-
+	ControlCenter,
+	AppNotification,
+	DesktopSwitchIndicator,
+	NotificationCenter,
+	StartMenu,
+	Widgets,
 	DataTemplate,
 }

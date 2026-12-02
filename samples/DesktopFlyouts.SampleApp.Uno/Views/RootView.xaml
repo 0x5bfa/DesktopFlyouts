@@ -87,7 +87,7 @@
                             Text="Flyout example" />
                         <ComboBox
                             Grid.Column="1"
-                            Width="150"
+                            Width="208"
                             HorizontalAlignment="Left"
                             ItemsSource="{x:Bind ViewModel.FlyoutExamples.Values}"
                             SelectedIndex="{x:Bind ViewModel.SelectedFlyoutExampleIndex, Mode=TwoWay}" />

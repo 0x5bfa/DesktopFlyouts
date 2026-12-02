@@ -76,14 +76,12 @@ internal partial class RootViewModel : ObservableObject
 		ActivationModes.Add(DesktopFlyoutActivationMode.NeverActivate, "Never activate");
 		SelectedActivationModeIndex = 0;
 
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.Customizable, "Default");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.Button, "Button");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.IndicatorStyle, "Indicator");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.NotificationCenterStyle, "Notification Center");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.StartMenuStyle, "Start Menu");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.StickySmallStyle, "Sticky small");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.WidgetStyle, "Widget");
-		FlyoutExamples.Add(DesktopFlyoutSampleKind.Severity, "Severity");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.ControlCenter, "Control Center");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.AppNotification, "App Notification");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.DesktopSwitchIndicator, "Desktop Switch Indicator");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.NotificationCenter, "Notification Center");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.StartMenu, "Start Menu");
+		FlyoutExamples.Add(DesktopFlyoutSampleKind.Widgets, "Widgets");
 		FlyoutExamples.Add(DesktopFlyoutSampleKind.DataTemplate, "Data templates");
 		SelectedFlyoutExampleIndex = 0;
 
@@ -102,7 +100,7 @@ internal partial class RootViewModel : ObservableObject
 		ToggleFlyoutOpenCommand = new RelayCommand(ExecuteToggleFlyoutOpenCommand);
 		_initializing = false;
 		TrayIconManager.Default.OperationFailed += (_, message) => ShowError(message);
-		TrayIconManager.Default.SwitchFlyout(DesktopFlyoutSampleKind.Customizable, GetSettings());
+		TrayIconManager.Default.SwitchFlyout(DesktopFlyoutSampleKind.ControlCenter, GetSettings());
 	}
 
 	protected override void OnPropertyChanged(PropertyChangedEventArgs e)
@@ -130,7 +128,7 @@ internal partial class RootViewModel : ObservableObject
 					}
 
 					var example = FlyoutExamples.ElementAt(SelectedFlyoutExampleIndex).Key;
-					IsModifiable = example is DesktopFlyoutSampleKind.Customizable;
+					IsModifiable = example is DesktopFlyoutSampleKind.ControlCenter;
 					TrayIconManager.Default.SwitchFlyout(example, GetSettings());
 					break;
 				case nameof(IsLightDismissEnabled):

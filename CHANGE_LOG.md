@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Sample apps
+
+- Rename the WinUI, UWP, and Uno examples to App Notification, Control Center, Desktop Switch
+  Indicator, Notification Center, Start Menu, and Widgets. Remove the Severity and Sticky small
+  examples.
+
 ### Theme resources
 
 - Align flyout default colors with Windows Fluent theme tokens. WinUI and Uno use the token resources

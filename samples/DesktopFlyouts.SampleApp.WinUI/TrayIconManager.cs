@@ -51,26 +51,24 @@ internal partial class TrayIconManager : IDisposable
 	{
 		DesktopFlyout content = example switch
 		{
-			DesktopFlyoutSampleKind.Button => new ButtonFlyout(),
-			DesktopFlyoutSampleKind.IndicatorStyle => new IndicatorStyleFlyout(),
-			DesktopFlyoutSampleKind.NotificationCenterStyle => new NotificationCenterStyleFlyout(),
-			DesktopFlyoutSampleKind.StartMenuStyle => new StartMenuStyleFlyout(),
-			DesktopFlyoutSampleKind.StickySmallStyle => new StickySmallFlyout(),
-			DesktopFlyoutSampleKind.WidgetStyle => new WidgetStyleFlyout(),
-			DesktopFlyoutSampleKind.Severity => new SeverityFlyout(),
+			DesktopFlyoutSampleKind.AppNotification => new AppNotification(),
+			DesktopFlyoutSampleKind.DesktopSwitchIndicator => new DesktopSwitchIndicator(),
+			DesktopFlyoutSampleKind.NotificationCenter => new NotificationCenter(),
+			DesktopFlyoutSampleKind.StartMenu => new StartMenu(),
+			DesktopFlyoutSampleKind.Widgets => new Widgets(),
 			DesktopFlyoutSampleKind.DataTemplate => new DataTemplateFlyout(),
-			_ => new CustomizableFlyout(),
+			_ => new ControlCenter(),
 		};
 
-		content.IsLightDismissEnabled = example is not (DesktopFlyoutSampleKind.Button or DesktopFlyoutSampleKind.NotificationCenterStyle or DesktopFlyoutSampleKind.Severity);
+		content.IsLightDismissEnabled = example is not (DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter);
 		content.ActivationMode = example switch
 		{
-			DesktopFlyoutSampleKind.Button => DesktopFlyoutActivationMode.NoActivateOnOpen,
-			DesktopFlyoutSampleKind.IndicatorStyle => DesktopFlyoutActivationMode.NeverActivate,
+			DesktopFlyoutSampleKind.AppNotification => DesktopFlyoutActivationMode.NoActivateOnOpen,
+			DesktopFlyoutSampleKind.DesktopSwitchIndicator => DesktopFlyoutActivationMode.NeverActivate,
 			_ => DesktopFlyoutActivationMode.Activate,
 		};
-		content.IsSwipeToDismissEnabled = example is DesktopFlyoutSampleKind.Button;
-		content.AutoCloseDelay = example is DesktopFlyoutSampleKind.IndicatorStyle ? TimeSpan.FromSeconds(1.5) : TimeSpan.Zero;
+		content.IsSwipeToDismissEnabled = example is DesktopFlyoutSampleKind.AppNotification;
+		content.AutoCloseDelay = example is DesktopFlyoutSampleKind.DesktopSwitchIndicator ? TimeSpan.FromSeconds(1.5) : TimeSpan.Zero;
 		return content;
 	}
 

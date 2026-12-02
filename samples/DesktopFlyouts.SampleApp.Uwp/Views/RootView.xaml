@@ -51,7 +51,7 @@
                     Text="Flyout settings" />
                 <wctcontrols:SettingsCard Header="Flyout example">
                     <ComboBox
-                        Width="150"
+                        Width="208"
                         ItemsSource="{x:Bind ViewModel.FlyoutExamples.Values}"
                         SelectedIndex="{x:Bind ViewModel.SelectedFlyoutExampleIndex, Mode=TwoWay}" />
                 </wctcontrols:SettingsCard>
