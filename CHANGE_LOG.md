@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Theme resources
+
+- Align flyout default colors with Windows Fluent theme tokens. WinUI and Uno use the token resources
+  available to each target, with local fallbacks matching the same Fluent colors where needed.
+
 ### Breaking changes and migration
 
 - **Breaking change:** Rename the exposed flyout theme resources to the `DesktopFlyout` prefix.

@@ -5,11 +5,11 @@
 
 The Desktop Flyouts packages provide the maximum backward compatibility:
 
-| Platform | OS target | .NET target |
+| Platform | Minimum OS target | .NET target |
 | --- | --- | --- |
-| [![DesktopFlyouts.WinUI on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.WinUI?label=DesktopFlyouts.WinUI)](https://www.nuget.org/packages/DesktopFlyouts.WinUI) | Windows 10 1809 (17763) or later | .NET 10 |
-| [![DesktopFlyouts.Uwp on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.Uwp?label=DesktopFlyouts.Uwp)](https://www.nuget.org/packages/DesktopFlyouts.Uwp) | Windows 10 1507 (10240) or later | .NET 10 |
-| [![DesktopFlyouts.Uno on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.Uno?label=DesktopFlyouts.Uno)](https://www.nuget.org/packages/DesktopFlyouts.Uno) | Linux with X11 only | .NET 10 |
+| [![DesktopFlyouts.WinUI on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.WinUI?label=DesktopFlyouts.WinUI)](https://www.nuget.org/packages/DesktopFlyouts.WinUI) | ![Windows 10](https://img.shields.io/badge/Windows%2010-1809-555555?labelColor=0078D4) | .NET 10 |
+| [![DesktopFlyouts.Uwp on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.Uwp?label=DesktopFlyouts.Uwp)](https://www.nuget.org/packages/DesktopFlyouts.Uwp) | ![Windows](https://img.shields.io/badge/Windows%2010-1507-555555?labelColor=0078D4) | .NET 10 |
+| [![DesktopFlyouts.Uno on NuGet](https://img.shields.io/nuget/v/DesktopFlyouts.Uno?label=DesktopFlyouts.Uno)](https://www.nuget.org/packages/DesktopFlyouts.Uno) | ![Windows](https://img.shields.io/badge/Linux-X11-555555?labelColor=0078D4) | .NET 10 |
 
 The WinUI and UWP packages will automatically selects the appropriate system flyout style as shown below:
 

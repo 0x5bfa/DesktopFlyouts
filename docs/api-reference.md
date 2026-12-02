@@ -66,32 +66,14 @@ current flavor, so applications do not need to know its URI.
 
 Each flavor's `Generic.xaml` also loads these resources for the library's own templates.
 
-Applications can override these keys in their own theme dictionaries. The island template uses the
-surface background and border resources by default. Windows applies its Acrylic material over that
-surface; Uno uses the solid theme background.
+The platform dictionaries are the source of truth for resource names and defaults:
 
-| Resource key | Type | Default (dark) | Light | High contrast |
-| --- | --- | --- | --- | --- |
-| `DesktopFlyoutSurfaceBackgroundBrush` | Brush | `#FF202020` | `#FFF3F3F3` | `SystemColorWindowColor` |
-| `DesktopFlyoutSurfaceBorderBrush` | Brush | `SurfaceStrokeColorDefault` | `SurfaceStrokeColorDefault` | `SystemColorWindowTextColor` |
-| `DesktopFlyoutSurfaceBorderThickness` | Thickness | `1` DIP | `1` DIP | `2` DIP |
-| `DesktopFlyoutOverlayBackgroundBrush` | Brush | `#09FFFFFF` | `#40FFFFFF` | `SystemColorWindowColor` |
-| `DesktopFlyoutSeparatorPrimaryBrush` | Brush | `#15FFFFFF` | `#0F000000` | `SystemColorWindowTextColor` |
-| `DesktopFlyoutSeparatorSecondaryBrush` | Brush | `#18000000` | `#10000000` | `SystemColorWindowTextColor` |
-| `DesktopFlyoutSeparatorThickness` | double | `1` DIP | `1` DIP | `2` DIP |
-| `DesktopFlyoutSeparatorRowHeight` | GridLength | `1` DIP | `1` DIP | `2` DIP |
-| `DesktopFlyoutCardBackgroundBrush` | Brush | `#0DFFFFFF` | `#B3FFFFFF` | `SystemColorWindowColor` |
-| `DesktopFlyoutCardBorderBrush` | Brush | `SurfaceStrokeColorDefault` | `SurfaceStrokeColorDefault` | `SystemColorWindowTextColor` |
-| `DesktopFlyoutItemBackgroundPointerOverBrush` | Brush | `#15FFFFFF` | `#0F000000` | `SystemColorHighlightColor` |
-| `DesktopFlyoutItemBackgroundPressedBrush` | Brush | `#24FFFFFF` | `#1A000000` | `SystemColorHighlightColor` |
-| `DesktopFlyoutItemBackgroundSelectedBrush` | Brush | `#FF60CDFF` | `#FF0078D4` | `SystemColorHighlightColor` |
-| `DesktopFlyoutItemForegroundSelectedBrush` | Brush | `#FF000000` | `#FFFFFFFF` | `SystemColorHighlightTextColor` |
+- [WinUI](../src/DesktopFlyouts.WinUI/Themes/DesktopFlyoutResources.xaml)
+- [UWP](../src/DesktopFlyouts.Uwp/Themes/DesktopFlyoutResources.xaml)
+- [Uno](../src/DesktopFlyouts.Uno/Themes/DesktopFlyoutResources.xaml)
 
-For example, use them in island content with
-`Background="{ThemeResource DesktopFlyoutOverlayBackgroundBrush}"`. Use
-`DesktopFlyoutSeparatorThickness` as a DIP value for size properties, or
-`DesktopFlyoutSeparatorRowHeight` for `RowDefinition.Height`. These resources cover colors and
-thicknesses; the frame corner radius and shadow remain fixed by the library template.
+Applications can override resources in their theme dictionaries. Windows applies Acrylic to the
+island surface; Uno uses its solid theme background.
 
 ## DesktopFlyout
 
