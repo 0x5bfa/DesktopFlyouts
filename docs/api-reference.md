@@ -17,25 +17,15 @@ examples, see the [usage guide](README.md). Release history is in the [changelog
 
 ## XamlApplication
 
-`DesktopFlyouts.XamlApplication` is available in the `DesktopFlyouts.UwpCoreWindow` project for
-x64 .NET Framework 4.6 desktop applications. It initializes WinRT and system XAML on the calling
-STA, invokes the application initializer, creates the hosted CoreWindow, and owns their lifetime.
-The application class owns its `DesktopFlyout` and tray icon. Create the flyout and its XAML
-content on the calling STA after `Start` returns. Dispose the returned scope after its message
-loop exits and before leaving the STA.
-
-The CoreWindow host sizes its popup to the flyout's resolved bounds, which also define the
-DWM blur area when desktop transparency is enabled. During a slide, the DWM blur area
-follows the visible portion of those bounds.
+`DesktopFlyouts.XamlApplication` starts the XamlHostingKit CoreWindow backend in
+`DesktopFlyouts.Uwp`. Call it on an STA and construct the application's XAML `Application`
+in the initialization callback. Create a `DesktopFlyout` and its visual tree in
+`Application.OnLaunched`, once the main window exists. One flyout can use that window at a time.
 
 | Member | Behavior |
 | --- | --- |
-| `static XamlApplication? Current { get; }` | Gets the active application scope. It is `null` before startup and after disposal. |
-| `static XamlApplication Start(Func<Application> createApplication)` | Initializes WinRT and system XAML on the calling STA, invokes the factory during XAML startup, and creates the CoreWindow host. The scope retains the factory's application instance. |
-| `static XamlApplication Start(Action initializeApplication)` | Starts the host with an initializer that constructs the application, then obtains the application from `Application.Current`. |
-| `void Run()` | Pumps Win32 messages on the owning STA until it receives `WM_QUIT`, including while the flyout is hidden. |
-| `void Exit()` | Ends the hosted message loop on the owning STA. |
-| `void Dispose()` | Disposes the application when it implements `IDisposable`, releases the hosted HWND and XAML view, then uninitializes WinRT. Dispose after `Run` returns on the owning STA. |
+| `static void Start(ApplicationInitializationCallback initializeApplication)` | Initializes hosted System XAML on the calling STA and runs the XamlHostingKit message loop until its windows close. |
+| `static void Exit()` | Posts a close request to the hosted main HWND on the calling STA. Dispose the application's flyout and tray icon before calling it. |
 
 ## Conventions and availability
 
@@ -44,12 +34,10 @@ Types are in `DesktopFlyouts` unless another namespace is specified. **WinUI** m
 on Linux / X11. Members are available in all three unless marked otherwise.
 
 The WinUI package requires Windows 10 version 1809 (build 17763) or later. The UWP package
-requires Windows 10 version 1903 (build 18362) or later. Both packages support Windows x86,
-x64, and ARM64 through RID-specific implementations.
-The Uno assembly is AnyCPU; its supported Linux architectures depend on the Uno/native runtime.
-The separate `DesktopFlyouts.UwpCoreWindow` source project targets x64 .NET Framework 4.6 and
-Windows 10 builds 10240 through 17763. It provides the `DesktopFlyout` API using one application-
-owned CoreWindow host; create one `DesktopFlyout` per `XamlApplication` scope.
+contains the CoreWindow backend for Windows 10, starting with version 1507 (build 10240),
+and desktop XAML Islands for Windows 11. The app must satisfy the deployment requirements of its
+.NET and XAML runtimes. Both packages include Windows x86, x64, and ARM64 assets. The Uno assembly
+is AnyCPU; its supported Linux architectures depend on the Uno/native runtime.
 
 XAML types such as `Control`, `GridLength`, `MenuFlyout`, and `CornerRadius` come from the target's
 XAML framework: `Microsoft.UI.Xaml` for WinUI and Uno, or `Windows.UI.Xaml` for UWP.

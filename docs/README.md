@@ -17,36 +17,25 @@ Release history and migration notes are in the [changelog](../CHANGE_LOG.md).
 
 ## Hosted CoreWindow on older Windows
 
-`DesktopFlyouts.UwpCoreWindow` is a C# source project for unpackaged x64 desktop
-applications on .NET Framework 4.6. Its hosted system XAML backend targets
-Windows 10 builds 10240 through 17763. Call `XamlApplication.Start` on an STA
-to initialize WinRT and system XAML, construct the application, and create its
-CoreWindow host. Return the `App` instance from the factory so the scope keeps
-it alive. After `XamlApplication.Start` returns, create the flyout and its XAML
-content on the host's STA. The sample does this in `App.Start`, which also
-registers its `SystemTrayIcon`:
+The .NET 10 `DesktopFlyouts.Uwp` package provides a [XamlHostingKit](https://github.com/COM-plicated/XamlHostingKit)
+CoreWindow backend for desktop apps targeting Windows 10. On the application's STA, call
+`XamlApplication.Start(_ => new App())` from `Main` to start System XAML and run its message loop.
+Create the `DesktopFlyout`, its content, and any tray icon in `App.OnLaunched`, after the window is ready.
 
-```csharp
-using System;
-using System.Drawing;
+Add the flyout's content to `Islands`. A tray click can call
+`flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray))`. Dispose the flyout and tray icon before
+calling `XamlApplication.Exit()` to close the hosted application. The XamlHostingKit main window can host
+one `DesktopFlyout` at a time. The CoreWindow path uses System XAML controls and has a
+separate template for older Windows builds. `DesktopMenuFlyout` uses the XAML Islands backend.
 
-App? app = null;
-using var application = XamlApplication.Start(() => app = new App());
-app!.Start();
-application.Run();
-```
+When desktop transparency is enabled, DWM blur follows the visible portion of the flyout
+during its slide. A flyout anchored to the taskbar sits flush against its edge.
 
-Create one `DesktopFlyout` for the application and add its content to
-`_flyout.Islands`. Show it with
-`_flyout.Show(DesktopFlyoutPosition.ForTrayIcon(_tray))`, and hide it with
-`_flyout.Hide()`. The tray exit handler calls `XamlApplication.Current?.Exit()`.
-The CoreWindow popup follows the resolved flyout bounds. When desktop
-transparency is enabled, DWM blur follows the visible part of the popup during
-open, close, and swipe to dismiss.
-A flyout anchored to a tray icon on the taskbar sits flush against the taskbar edge.
-
-The sample uses the Windows SDK XAML compiler and retains its Win32 entry point. See the
-[C# sample instructions](development.md#run-the-c-corewindow-sample) and the
+On 1507, use an unpackaged self-contained app. Set `ProjectPriFileName` to `resources.pri`
+in the app project so XamlHostingKit can load the compiled XAML beside the executable.
+Test on your minimum Windows build because .NET 10 support and native dependencies vary by
+Windows release.
+See the [UWP sample instructions](development.md#run-the-uwp-sample) and the
 [XamlApplication API](api-reference.md#xamlapplication).
 
 ## Getting started
@@ -56,7 +45,7 @@ Install the package that matches your XAML stack:
 | Package | Target | Minimum Windows version |
 | --- | --- | --- |
 | `DesktopFlyouts.WinUI` | Windows App SDK / WinUI 3 desktop XAML island hosting | Windows 10, version 1809 (build 17763) |
-| `DesktopFlyouts.Uwp` | UWP / WinUI 2 desktop XAML island hosting | Windows 10, version 1903 (build 18362) |
+| `DesktopFlyouts.Uwp` | System XAML via XamlHostingKit on Windows 10 or desktop XAML Islands on Windows 11 | Windows 10, version 1507 (build 10240) for CoreWindow |
 | `DesktopFlyouts.Uno` | Uno Platform on Linux / X11 | N/A |
 
 For Windows apps, set `TargetPlatformMinVersion` in the app project and `MinVersion` in the
@@ -512,12 +501,6 @@ _menu.Show(new System.Drawing.Point(e.Point.X, e.Point.Y - 32));
 ```
 
 ## SystemTrayIcon
-
-The `DesktopFlyouts.SampleApp.UwpCoreWindow` sample creates its `SystemTrayIcon`
-and `DesktopFlyout` in `App`. The icon's left-click handler shows the flyout at
-the icon bounds; its right-click handler exits through
-`XamlApplication.Current`. `XamlApplication` disposes an `App` that implements
-`IDisposable`, then releases the CoreWindow host and WinRT apartment.
 
 `SystemTrayIcon` is optional; flyout controls also work without a tray icon. Windows uses the Win32
 notification area; Uno on Linux uses D-Bus StatusNotifierItem.

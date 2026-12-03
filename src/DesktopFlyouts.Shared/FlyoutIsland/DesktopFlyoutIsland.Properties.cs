@@ -1,9 +1,7 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
-#if !UWP_CORE_WINDOW
 using CommunityToolkit.WinUI;
-#endif
 
 #if UWP
 using Windows.UI.Xaml;
@@ -15,7 +13,6 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyoutIsland
 {
-#if !UWP_CORE_WINDOW
 	/// <summary>Gets or sets the UI element or data displayed inside the fixed chrome.</summary>
 	[GeneratedDependencyProperty]
 	public partial object? Content { get; set; }
@@ -41,7 +38,6 @@ public partial class DesktopFlyoutIsland
 	/// <value>The height used when the owner flyout arranges islands vertically. The default is <see cref="GridLength.Auto"/>.</value>
 	[GeneratedDependencyProperty(DefaultValueCallback = nameof(GetDefaultIslandLength))]
 	public partial GridLength Height { get; set; }
-#endif
 
 	partial void OnContentPropertyChanged(DependencyPropertyChangedEventArgs e)
 	{

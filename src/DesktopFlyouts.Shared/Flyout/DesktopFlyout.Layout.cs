@@ -4,11 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-#if UWP_CORE_WINDOW
-using RectInt32 = DesktopFlyouts.CoreWindowRect;
-#else
 using Windows.Graphics;
-#endif
 
 #if UWP
 using Windows.UI.Core;
@@ -25,11 +21,7 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
-#if UWP_CORE_WINDOW
-	private const double HostShadowMargin = 0;
-#else
-	private const double HostShadowMargin = DesktopFlyoutChromeMetrics.ShadowMargin;
-#endif
+	private double HostShadowMargin => UsesCoreWindow ? 0 : DesktopFlyoutChromeMetrics.ShadowMargin;
 	private DesktopFlyoutPosition? _position;
 	private DesktopFlyoutPosition? _requestedPosition;
 	private Rectangle? _lastTrayIconBounds;
@@ -44,9 +36,7 @@ public partial class DesktopFlyout
 	private bool _layoutUpdatePending;
 	private bool _placeAgainstAnchor;
 #if !HAS_UNO
-#if !UWP_CORE_WINDOW
 	private Rectangle _hostBounds;
-#endif
 	private TaskbarFlyoutVisibilityLease? _taskbarFlyoutVisibilityLease;
 	private TaskbarOverflowFlyoutMonitor? _taskbarOverflowFlyoutMonitor;
 	private TaskbarLayoutMonitor? _taskbarLayoutMonitor;
@@ -100,8 +90,8 @@ public partial class DesktopFlyout
 			return _activePopupDirection;
 		}
 
-#if !HAS_UNO && !UWP_CORE_WINDOW
-		UpdateHostBounds(activateHost);
+#if !HAS_UNO
+		if (!UsesCoreWindow) UpdateHostBounds(activateHost);
 #endif
 		var scale = GetLayoutScale();
 		var frame = _hostContainer.DesiredSize;
@@ -114,35 +104,36 @@ public partial class DesktopFlyout
 			workArea,
 			new Size(regionWidth, regionHeight));
 		var visualBounds = resolvedPosition.Bounds;
-#if UWP_CORE_WINDOW
-		// DWM applies blur to the HWND bounds on older Windows, even with a window region.
-		var bounds = visualBounds;
-#else
 #if !HAS_UNO
 		var monitor = _hostBounds;
 #else
 		var monitor = _monitorReferenceBounds;
 #endif
-		var bounds = DesktopFlyoutChromeMetrics.IncludeShadow(visualBounds, monitor, scale);
-#endif
+		// DWM applies blur to the entire parent HWND in CoreWindow mode.
+		var bounds = UsesCoreWindow ? visualBounds : DesktopFlyoutChromeMetrics.IncludeShadow(visualBounds, monitor, scale);
 		_hostContainer.SetShadowInsets(new((visualBounds.Left - bounds.Left) / scale, (visualBounds.Top - bounds.Top) / scale,
 			(bounds.Right - visualBounds.Right) / scale, (bounds.Bottom - visualBounds.Bottom) / scale));
 
-#if UWP_CORE_WINDOW
-		var region = new RectInt32 { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
-		_host.MoveAndResize(region, activateHost);
-		_hostContainer.Width = bounds.Width / scale;
-		_hostContainer.Height = bounds.Height / scale;
-		_hostContainer.Arrange(new(0, 0, _hostContainer.Width, _hostContainer.Height));
-		_hostContainer.UpdateLayout();
-#elif !HAS_UNO
+#if UWP
+		if (UsesCoreWindow)
+		{
+			var region = new RectInt32 { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
+			_host.MoveAndResize(region, activateHost);
+			_hostContainer.Width = bounds.Width / scale;
+			_hostContainer.Height = bounds.Height / scale;
+			_hostContainer.Arrange(new(0, 0, _hostContainer.Width, _hostContainer.Height));
+			_hostContainer.UpdateLayout();
+			return resolvedPosition.TransitionDirection;
+		}
+#endif
+#if !HAS_UNO
 		// Apply position and size in one XAML layout without resizing the native viewport.
 		var hostLayout = DesktopFlyoutHostLayout.Create(_hostBounds, bounds, scale);
 		_hostContainer.Width = hostLayout.DipRegion.Width;
 		_hostContainer.Height = hostLayout.DipRegion.Height;
 		Canvas.SetLeft(_hostContainer, hostLayout.DipRegion.X);
 		Canvas.SetTop(_hostContainer, hostLayout.DipRegion.Y);
-		_hostCanvas.UpdateLayout();
+		_hostCanvas!.UpdateLayout();
 		_host.SetHWndRectRegion(new RectInt32
 		{
 			X = hostLayout.RelativePhysicalRegion.X,
@@ -215,11 +206,11 @@ public partial class DesktopFlyout
 
 	private double GetLayoutScale()
 	{
-#if UWP_CORE_WINDOW
-		return _lastLayoutScale > 0 ? _lastLayoutScale : 1.0D;
-#else
+		if (UsesCoreWindow)
+		{
+			return _lastLayoutScale > 0 ? _lastLayoutScale : 1.0D;
+		}
 		return _host?.XamlIslandRasterizationScale ?? 1.0D;
-#endif
 	}
 
 	private Rectangle GetVisualWorkArea(double scale)
@@ -239,7 +230,6 @@ public partial class DesktopFlyout
 	}
 
 #if !HAS_UNO
-#if !UWP_CORE_WINDOW
 	private void UpdateHostBounds(bool activate)
 	{
 		var bounds = WindowHelpers.TryGetMonitorScreenRect(_monitorReferenceBounds, out var monitorBounds)
@@ -253,13 +243,10 @@ public partial class DesktopFlyout
 		_host?.Maximize(bounds, activate);
 		_hostBounds = bounds;
 	}
-#endif
 
 	private void PrepareHostContainerLayout(bool activate = false)
 	{
-#if !UWP_CORE_WINDOW
-		UpdateHostBounds(activate);
-#endif
+		if (!UsesCoreWindow) UpdateHostBounds(activate);
 		_hostContainer.Width = double.NaN;
 		_hostContainer.Height = double.NaN;
 	}
@@ -275,10 +262,15 @@ public partial class DesktopFlyout
 			return;
 		}
 
-#if UWP_CORE_WINDOW
-		_taskbarOverflowFlyoutMonitor = TaskbarOverflowFlyoutMonitor.TryCreate(
-			anchorBounds, ((CoreWindowHostWindow)_host!).TryPost, OnTaskbarOverflowFlyoutClosed);
-#elif UWP
+#if UWP
+		if (_host is CoreWindowHostWindow coreHost)
+		{
+			_taskbarOverflowFlyoutMonitor = TaskbarOverflowFlyoutMonitor.TryCreate(
+				anchorBounds, coreHost.TryPost, OnTaskbarOverflowFlyoutClosed);
+			return;
+		}
+#endif
+#if UWP
 		_taskbarOverflowFlyoutMonitor = TaskbarOverflowFlyoutMonitor.TryCreate(
 			anchorBounds,
 			action =>
@@ -335,15 +327,22 @@ public partial class DesktopFlyout
 	{
 		StopEnvironmentMonitoring();
 #if !HAS_UNO
-#if UWP_CORE_WINDOW
-		_taskbarLayoutMonitor = TaskbarLayoutMonitor.TryCreate(_barWindows,
-			((CoreWindowHostWindow)_host!).TryPost, InvalidatePlacement);
-#elif UWP
-		_taskbarLayoutMonitor = TaskbarLayoutMonitor.TryCreate(_barWindows, action =>
+#if UWP
+		if (_host is CoreWindowHostWindow coreHost)
 		{
-			_ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () => action());
-			return true;
-		}, InvalidatePlacement);
+			_taskbarLayoutMonitor = TaskbarLayoutMonitor.TryCreate(_barWindows,
+				coreHost.TryPost, InvalidatePlacement);
+		}
+		else
+#endif
+#if UWP
+		{
+			_taskbarLayoutMonitor = TaskbarLayoutMonitor.TryCreate(_barWindows, action =>
+			{
+				_ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () => action());
+				return true;
+			}, InvalidatePlacement);
+		}
 #elif WASDK
 		_taskbarLayoutMonitor = TaskbarLayoutMonitor.TryCreate(_barWindows,
 			action => DispatcherQueue.TryEnqueue(() => action()), InvalidatePlacement);
@@ -435,11 +434,13 @@ public partial class DesktopFlyout
 		}
 #endif
 		var placeAgainstAnchor = overflowBounds is not null;
-#if UWP_CORE_WINDOW
-		placeAgainstAnchor |= trayBounds.HasValue && taskbarEdge.HasValue;
-		var scale = CoreWindowHostWindow.GetMonitorScale(monitorBounds);
-#else
 		var scale = _host.XamlIslandRasterizationScale;
+#if UWP
+		if (UsesCoreWindow)
+		{
+			placeAgainstAnchor |= trayBounds.HasValue && taskbarEdge.HasValue;
+			scale = CoreWindowHostWindow.GetMonitorScale(monitorBounds);
+		}
 #endif
 		var changed = _activeWorkArea != workArea || _monitorReferenceBounds != monitorBounds
 			|| _position?.Anchor != position.Anchor || _position?.AnchorSide != position.AnchorSide

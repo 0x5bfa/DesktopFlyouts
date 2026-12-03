@@ -31,11 +31,18 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 
 	internal DesktopFlyoutPresenter(DesktopFlyout owner)
 	{
-#if UWP_CORE_WINDOW
-		Style = CoreWindowFlyoutStyles.CreatePresenterStyle();
-#else
-		DefaultStyleKey = typeof(DesktopFlyoutPresenter);
+#if UWP
+		if (owner.UsesCoreWindow)
+		{
+			Style = (Style)XamlApplication.FlyoutResources["DesktopFlyoutPresenterStyle"];
+		}
 #endif
+#if UWP
+		else
+#endif
+		{
+			DefaultStyleKey = typeof(DesktopFlyoutPresenter);
+		}
 		Owner = owner;
 
 		ApplyConfiguration();

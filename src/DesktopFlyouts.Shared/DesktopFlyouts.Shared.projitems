@@ -8,7 +8,7 @@
   <PropertyGroup Label="Configuration">
     <Import_RootNamespace>DesktopFlyouts.Shared</Import_RootNamespace>
   </PropertyGroup>
-  <ItemGroup Condition="'$(UwpCoreWindowHost)' != 'true'">
+  <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIsland.Properties.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutsResources.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutBackdropKind.cs" />
@@ -59,57 +59,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)XamlIslandHostWindow.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(UwpCoreWindowHost)' != 'true'">
+  <ItemGroup>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Interop\NativeMethods.json" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Interop\NativeMethods.txt" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(UwpCoreWindowHost)' == 'true'">
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\CoreWindowDependencyProperties.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\CoreWindowFlyoutStyles.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\IDesktopFlyoutHostWindow.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\TaskbarEdge.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutBackdropKind.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutActivationMode.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutWorkAreaPosition.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutPopupDirection.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutPosition.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutAnchorSide.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutAnchorAlignment.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutMonitorSelection.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutHostLayout.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutDipRegion.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Options\DesktopFlyoutTransitionState.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\GeneralHelpers.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\DesktopFlyoutBackdropPalette.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)SystemTrayIcon.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\MouseEventReceivedEventArgs.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\DesktopFlyoutPositionResolver.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\DesktopFlyoutPositionResult.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\DesktopFlyoutChromeMetrics.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\DesktopFlyoutSizeResolver.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\CompositionTransitionHelpers.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Helpers\WindowHelpers.Geometry.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.Overflow.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.Environment.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interop\TaskbarFlyoutVisibilityLease.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interop\TaskbarLayoutMonitor.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interop\TaskbarOverflowFlyoutMonitor.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Interop\WNDPROC.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Events.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Layout.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Transitions.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Interaction.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Properties.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyoutPresenter.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyoutLayoutPanel.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIsland.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIsland.Properties.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIslandCollection.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIslandPresenter.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIslandsPanel.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIslandsPanel.Properties.cs" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="$(MSBuildThisFileDirectory)Flyout\" />

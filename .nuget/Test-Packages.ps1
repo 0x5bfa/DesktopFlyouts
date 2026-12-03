@@ -42,7 +42,7 @@ function Assert-UwpTemplateResources([string] $PriPath, [string] $MakePri) {
         if ($LASTEXITCODE -ne 0) { throw "Failed to inspect UWP resources in $PriPath." }
         [xml] $dump = Get-Content -LiteralPath $dumpPath -Raw
         $embeddedResources = $dump.SelectNodes("//NamedResource[Candidate/@type='EmbeddedData']/@uri")
-        foreach ($template in @('Themes/Generic.xbf', 'DesktopFlyout.xbf')) {
+        foreach ($template in @('Themes/Generic.xbf', 'Themes/CoreWindowFlyout.xbf', 'Themes/DesktopFlyoutResources.xbf')) {
             $resourcePath = "/Files/DesktopFlyouts.Uwp/$template"
             $matchingResource = $embeddedResources | Where-Object { $_.Value.EndsWith($resourcePath, [StringComparison]::Ordinal) }
             if (-not $matchingResource) { throw "Missing embedded $resourcePath in $PriPath." }
@@ -137,6 +137,11 @@ foreach ($libraryFlavor in $Flavor) {
         }
         finally { $zip.Dispose() }
         if ($libraryFlavor -eq 'Uwp') {
+            foreach ($dependency in @('XamlHostingKit.dll', 'XamlHostingKit.Projection.dll')) {
+                if (-not (Test-Path -LiteralPath (Join-Path $targetDir $dependency))) {
+                    throw "Missing $dependency in $targetDir."
+                }
+            }
             Assert-UwpTemplateResources (Join-Path $targetDir 'resources.pri') $sampleProperties.Properties.MakePriExeFullPath
         }
         Write-Host "Verified package consumer: $libraryFlavor win-$architecture"

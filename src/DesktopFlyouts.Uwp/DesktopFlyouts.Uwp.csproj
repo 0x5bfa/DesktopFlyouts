@@ -3,7 +3,9 @@
 	<PropertyGroup>
 
 		<TargetFramework>net10.0-windows$(TargetWindowsVersion)</TargetFramework>
-		<SupportedOSPlatformVersion>10.0.18362.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion>10.0.10240.0</SupportedOSPlatformVersion>
+		<!-- Select the modern XAML compiler for both resource dictionaries. The CoreWindow dictionary uses 1507 APIs. -->
+		<TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
 		<NoWarn>$(NoWarn);CS8305;NU5104;CS1591</NoWarn>
 		<DefineConstants>$(DefineConstants);UWP</DefineConstants>
 
@@ -36,6 +38,7 @@
 	<ItemGroup>
 		<None Include="..\..\.nuget\README.md" Pack="true" PackagePath="" />
 		<None Include="..\..\LICENSE" Pack="true" PackagePath="" />
+		<None Update="DesktopFlyouts.Uwp.targets" Pack="true" PackagePath="buildTransitive/" />
 		<None Include="..\..\.nuget\icon-128.png" Pack="true" PackagePath="" />
 	</ItemGroup>
 
@@ -44,12 +47,14 @@
 		<PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
 		<PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
 		<PackageReference Include="Win2D.uwp" />
+		<PackageReference Include="XamlHostingKit" />
 	</ItemGroup>
 
 	<Import Project="..\DesktopFlyouts.Shared\DesktopFlyouts.Shared.projitems" Label="Shared" />
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="DesktopFlyouts.UnitTests.Uwp" />
+		<AdditionalFiles Include="CoreWindow\NativeMethods.txt" />
 	</ItemGroup>
 
 </Project>

@@ -1,0 +1,5 @@
+DefSubclassProc
+RemoveWindowSubclass
+SetWindowSubclass
+KillTimer
+SetTimer

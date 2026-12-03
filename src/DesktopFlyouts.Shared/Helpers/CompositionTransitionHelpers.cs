@@ -49,12 +49,7 @@ internal interface IFlyoutAnimation : IDisposable
 
 internal sealed class CompositionAnimationOperation : IFlyoutAnimation
 {
-#if UWP_CORE_WINDOW
-	private readonly Visual _target;
-	private readonly string _targetProperty;
-#else
 	private readonly UIElement _target;
-#endif
 	private readonly CompositionAnimation _animation;
 #if HAS_UNO
 	// Uno's Skia compositor does not implement CompositionScopedBatch completion.
@@ -67,13 +62,8 @@ internal sealed class CompositionAnimationOperation : IFlyoutAnimation
 
 	internal CompositionAnimationOperation(UIElement target, string targetProperty, CompositionAnimation animation, TimeSpan duration)
 	{
-#if UWP_CORE_WINDOW
-		_target = ElementCompositionPreview.GetElementVisual(target);
-		_targetProperty = targetProperty;
-#else
 		_target = target;
 		animation.Target = targetProperty;
-#endif
 		_animation = animation;
 #if HAS_UNO
 		_completionTimer = new DispatcherTimer { Interval = duration };
@@ -95,11 +85,7 @@ internal sealed class CompositionAnimationOperation : IFlyoutAnimation
 		}
 
 		_isStarted = true;
-#if UWP_CORE_WINDOW
-		_target.StartAnimation(_targetProperty, _animation);
-#else
 		_target.StartAnimation(_animation);
-#endif
 #if HAS_UNO
 		_completionTimer.Start();
 #else
@@ -140,11 +126,7 @@ internal sealed class CompositionAnimationOperation : IFlyoutAnimation
 #else
 		_batch.Completed -= Batch_Completed;
 #endif
-#if UWP_CORE_WINDOW
-		_target.StopAnimation(_targetProperty);
-#else
 		_target.StopAnimation(_animation);
-#endif
 #if !HAS_UNO
 		_batch.Dispose();
 #endif

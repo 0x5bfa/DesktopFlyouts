@@ -56,12 +56,21 @@ public partial class DesktopFlyout
 		}
 
 		RootGrid.KeyDown += RootGrid_KeyDown;
-		RootGrid.GettingFocus += RootGrid_GettingFocus;
+#if UWP
+		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063))
+#endif
+		{
+			RootGrid.GettingFocus += RootGrid_GettingFocus;
+		}
 		RootGrid.GotFocus += RootGrid_FocusChanged;
 		RootGrid.LostFocus += RootGrid_FocusChanged;
 		RootGrid.PointerEntered += RootGrid_PointerEntered;
 		RootGrid.PointerExited += RootGrid_PointerExited;
-		if (!_isFocusManagerGettingFocusSubscribed)
+		if (!_isFocusManagerGettingFocusSubscribed
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)
+#endif
+		)
 		{
 			FocusManager.GettingFocus += FocusManager_GettingFocus;
 			_isFocusManagerGettingFocusSubscribed = true;
@@ -245,19 +254,20 @@ public partial class DesktopFlyout
 		StopAutoCloseTimer();
 #if !HAS_UNO
 		// Keep receiving mouse input across the native window region while preserving its source.
-#if UWP_CORE_WINDOW
-		_coreWindowSwipeStartPoint = GetCoreWindowSwipePoint(e);
-		if (element.CapturePointer(e.Pointer))
-#else
-		if (isMouse && element.CapturePointer(e.Pointer))
+#if UWP
+		if (UsesCoreWindow)
+		{
+			_coreWindowSwipeStartPoint = GetCoreWindowSwipePoint(e);
+		}
 #endif
+		if ((UsesCoreWindow || isMouse) && element.CapturePointer(e.Pointer))
 		{
 			_swipeDismissPointerCapture = new(element, e.Pointer);
 		}
 #endif
 	}
 
-#if UWP_CORE_WINDOW
+#if UWP
 	private void HostContainer_PointerMoved(object sender, PointerRoutedEventArgs e)
 	{
 		if (_pressPointerId != e.Pointer.PointerId)
@@ -296,17 +306,16 @@ public partial class DesktopFlyout
 
 	private void HostContainer_PointerReleased(object sender, PointerRoutedEventArgs e)
 	{
-#if UWP_CORE_WINDOW
-		if (_pressPointerId == e.Pointer.PointerId && _isSwipeDismissDragging)
+		if (UsesCoreWindow && _pressPointerId == e.Pointer.PointerId && _isSwipeDismissDragging)
 		{
 			FinishSwipeDismiss();
 			e.Handled = true;
 		}
-#endif
 		EndFlyoutPress(e.Pointer.PointerId);
-#if UWP_CORE_WINDOW
-		ReleaseSwipeDismissPointerCapture();
-#endif
+		if (UsesCoreWindow)
+		{
+			ReleaseSwipeDismissPointerCapture();
+		}
 	}
 
 	private void HostContainer_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
@@ -316,14 +325,10 @@ public partial class DesktopFlyout
 			ReferenceEquals(e.OriginalSource, capture.Element))
 		{
 			_swipeDismissPointerCapture = null;
-#if UWP_CORE_WINDOW
-			CancelSwipeDismiss();
-#else
-			if (e.GetCurrentPoint(_hostContainer).Properties.IsLeftButtonPressed)
+			if (UsesCoreWindow || e.GetCurrentPoint(_hostContainer).Properties.IsLeftButtonPressed)
 			{
 				CancelSwipeDismiss();
 			}
-#endif
 		}
 #endif
 		EndFlyoutPress(e.Pointer.PointerId);
@@ -358,8 +363,8 @@ public partial class DesktopFlyout
 
 	private void RootGrid_PointerExited(object sender, PointerRoutedEventArgs e)
 	{
-#if UWP_CORE_WINDOW
-		if (_swipeDismissPointerCapture is null)
+#if !HAS_UNO
+		if (!UsesCoreWindow || _swipeDismissPointerCapture is null)
 		{
 			EndFlyoutPress(e.Pointer.PointerId);
 		}
@@ -378,8 +383,8 @@ public partial class DesktopFlyout
 
 	private void RootGrid_FocusChanged(object sender, RoutedEventArgs e)
 	{
-#if UWP_CORE_WINDOW
-		var focusedElement = FocusManager.GetFocusedElement();
+#if UWP
+		var focusedElement = UsesCoreWindow ? FocusManager.GetFocusedElement() : GetFocusedIslandElement();
 #else
 		var focusedElement = RootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
 #endif
@@ -395,9 +400,12 @@ public partial class DesktopFlyout
 		{
 			RestartAutoCloseTimer();
 		}
+#if UWP
+		object? GetFocusedIslandElement() =>
+			RootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+#endif
 	}
 
-#if !UWP_CORE_WINDOW
 	private void HostContainer_ManipulationStarting(object sender, ManipulationStartingRoutedEventArgs e)
 	{
 		if (ReferenceEquals(e.Container, _hostContainer) &&
@@ -471,7 +479,6 @@ public partial class DesktopFlyout
 #endif
 	}
 
-#endif
 
 	private void FinishSwipeDismiss()
 	{
@@ -561,7 +568,7 @@ public partial class DesktopFlyout
 	}
 #endif
 
-#if (UWP || WASDK) && !HAS_UNO && !UWP_CORE_WINDOW
+#if (UWP || WASDK) && !HAS_UNO
 	private void UISettings_AnimationsEnabledChanged(UISettings sender, UISettingsAnimationsEnabledChangedEventArgs args)
 	{
 		void UpdateSystemAnimationsEnabled()

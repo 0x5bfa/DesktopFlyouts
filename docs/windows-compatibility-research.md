@@ -43,6 +43,14 @@ during remote debugging. The probe source and logs are under
 
 ## Windows 10 build 1507
 
+### Native UWP probe results
+
+On build 10240, the native UWP probe reported a `Loaded` event and a nonzero layout
+size for both the main and secondary XAML views. The secondary view had its own UI
+thread and CoreWindow HWND. Its content had loaded and acquired a layout size before
+the probe requested standalone presentation. Windows accepted the presentation
+request.
+
 ### What sound and network do
 
 The shipping shell splits each flyout into a **tray-side command**, a

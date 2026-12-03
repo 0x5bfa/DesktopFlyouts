@@ -6,7 +6,7 @@ using System.Collections.ObjectModel;
 
 namespace DesktopFlyouts;
 
-#if !HAS_UNO && !UWP_CORE_WINDOW
+#if !HAS_UNO
 [WinRT.GeneratedWinRTExposedType]
 #endif
 internal sealed partial class DesktopFlyoutIslandCollection(DesktopFlyout owner) : ObservableCollection<object>

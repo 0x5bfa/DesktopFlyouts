@@ -3,7 +3,7 @@
 
 using System;
 using System.Numerics;
-#if HAS_UNO || UWP_CORE_WINDOW
+#if UWP
 using Windows.UI;
 #endif
 
@@ -37,7 +37,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	private Grid? _root;
 	private ContentPresenter? _contentPresenter;
 	private bool _hasItem;
-#if !HAS_UNO && !UWP_CORE_WINDOW
+#if !HAS_UNO
 	private CompositionRoundedRectangleGeometry? _clipGeometry;
 	private CompositionGeometricClip? _contentClip;
 	private ThemeShadow? _rootShadow;
@@ -53,11 +53,18 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	internal DesktopFlyoutIslandPresenter(DesktopFlyout owner)
 	{
 		_owner = owner;
-#if UWP_CORE_WINDOW
-		Style = CoreWindowFlyoutStyles.CreateIslandPresenterStyle();
-#else
-		DefaultStyleKey = typeof(DesktopFlyoutIslandPresenter);
+#if UWP
+		if (owner.UsesCoreWindow)
+		{
+			Style = (Style)XamlApplication.FlyoutResources["DesktopFlyoutIslandPresenterStyle"];
+		}
 #endif
+#if UWP
+		else
+#endif
+		{
+			DefaultStyleKey = typeof(DesktopFlyoutIslandPresenter);
+		}
 
 		Loaded += (_, _) => { UpdateChrome(force: true); UpdateContentClip(); };
 		Unloaded += (_, _) => { ClearOwnerBackdrop(); ReleaseClip(); };
@@ -130,8 +137,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		_root.SizeChanged += (_, _) => UpdateContentClip();
 		_contentPresenter.SizeChanged += (_, _) => UpdateContentClip();
 
-#if !HAS_UNO && !UWP_CORE_WINDOW
-		_rootShadow = _root.Shadow as ThemeShadow;
+#if !HAS_UNO
+		if (!_owner.UsesCoreWindow)
+		{
+			_rootShadow = _root.Shadow as ThemeShadow;
+		}
 #endif
 
 #if WASDK && !HAS_UNO
@@ -156,17 +166,19 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		var highContrast = new AccessibilitySettings().HighContrast;
 		if (highContrast)
 		{
-			#if !UWP_CORE_WINDOW
-			_root.Shadow = null;
-			#endif
+			if (!_owner.UsesCoreWindow)
+			{
+				_root.Shadow = null;
+			}
 			var settings = new UISettings();
 			ClearOwnerBackdrop();
 			_root.Background = new SolidColorBrush(settings.GetColorValue(UIColorType.Background));
 			return;
 		}
-		#if !UWP_CORE_WINDOW
-		_root.Shadow ??= _rootShadow;
-		#endif
+		if (!_owner.UsesCoreWindow)
+		{
+			_root.Shadow ??= _rootShadow;
+		}
 #endif
 
 #if WASDK && !HAS_UNO
@@ -193,14 +205,19 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 				_backdrop.SystemBackdrop = _ownedBackdrop;
 			}
 		}
-#elif UWP && !UWP_CORE_WINDOW
-		if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != GeneralHelpers.IsTaskbarColorPrevalenceEnabled())
+#elif UWP
+		if (_owner.UsesCoreWindow)
 		{
-			_root.Background = new DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind.DesktopAcrylic, light, GeneralHelpers.IsTaskbarColorPrevalenceEnabled(), _owner.IsHostBackdropBrushEnabled);
+			byte alpha = _owner.IsHostBackdropBrushEnabled ? (byte)204 : (byte)255;
+			_root.Background = new SolidColorBrush(light ? Color.FromArgb(alpha, 243, 243, 243) : Color.FromArgb(alpha, 32, 32, 32));
 		}
-#elif UWP && UWP_CORE_WINDOW
-		byte alpha = _owner.IsHostBackdropBrushEnabled ? (byte)204 : (byte)255;
-		_root.Background = new SolidColorBrush(light ? Color.FromArgb(alpha, 243, 243, 243) : Color.FromArgb(alpha, 32, 32, 32));
+		else
+		{
+			if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != GeneralHelpers.IsTaskbarColorPrevalenceEnabled())
+			{
+				_root.Background = new DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind.DesktopAcrylic, light, GeneralHelpers.IsTaskbarColorPrevalenceEnabled(), _owner.IsHostBackdropBrushEnabled);
+			}
+		}
 #else
 		// Theme resources supply Uno's default surface background.
 #endif
@@ -235,8 +252,8 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		{
 			backdrop.ClearFrom(_backdrop);
 		}
-#elif UWP && !UWP_CORE_WINDOW
-		if (_root?.Background is DesktopFlyoutBackdropBrush)
+#elif UWP
+		if (!_owner.UsesCoreWindow && _root?.Background is DesktopFlyoutBackdropBrush)
 		{
 			_root.Background = null;
 		}
@@ -249,25 +266,34 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		{
 			return;
 		}
-#if !HAS_UNO && !UWP_CORE_WINDOW
-		var visual = ElementCompositionPreview.GetElementVisual(_contentPresenter);
-		_clipGeometry ??= visual.Compositor.CreateRoundedRectangleGeometry();
-		_contentClip ??= visual.Compositor.CreateGeometricClip(_clipGeometry);
-		_clipGeometry.CornerRadius = new Vector2((float)_contentPresenter.CornerRadius.TopLeft);
-		_clipGeometry.Size = new Vector2(
-			(float)Math.Max(0, Math.Min(_contentPresenter.ActualWidth, (_root?.ActualWidth ?? 0) - 2)),
-			(float)Math.Max(0, Math.Min(_contentPresenter.ActualHeight, (_root?.ActualHeight ?? 0) - 2)));
-		visual.Clip = _contentClip;
-#else
+#if !HAS_UNO
+		if (!_owner.UsesCoreWindow)
+		{
+			var visual = ElementCompositionPreview.GetElementVisual(_contentPresenter);
+			_clipGeometry ??= visual.Compositor.CreateRoundedRectangleGeometry();
+			_contentClip ??= visual.Compositor.CreateGeometricClip(_clipGeometry);
+			_clipGeometry.CornerRadius = new Vector2((float)_contentPresenter.CornerRadius.TopLeft);
+			_clipGeometry.Size = new Vector2(
+				(float)Math.Max(0, Math.Min(_contentPresenter.ActualWidth, (_root?.ActualWidth ?? 0) - 2)),
+				(float)Math.Max(0, Math.Min(_contentPresenter.ActualHeight, (_root?.ActualHeight ?? 0) - 2)));
+			visual.Clip = _contentClip;
+			return;
+		}
+#endif
 		_contentPresenter.Clip = new RectangleGeometry { Rect = new(0, 0,
 			Math.Max(0, Math.Min(_contentPresenter.ActualWidth, (_root?.ActualWidth ?? 0) - 2)),
 			Math.Max(0, Math.Min(_contentPresenter.ActualHeight, (_root?.ActualHeight ?? 0) - 2))) };
-#endif
 	}
 
 	private void ReleaseClip()
 	{
-#if !HAS_UNO && !UWP_CORE_WINDOW
+#if !HAS_UNO
+		if (_owner.UsesCoreWindow)
+		{
+			if (_contentPresenter is not null) _contentPresenter.Clip = null;
+			return;
+		}
+
 		if (_contentPresenter is not null && _contentClip is not null)
 		{
 			ElementCompositionPreview.GetElementVisual(_contentPresenter).Clip = null;

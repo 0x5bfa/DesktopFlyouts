@@ -30,11 +30,10 @@ public partial class DesktopFlyout
 	private SwipeDismissPointerCapture? _swipeDismissPointerCapture;
 #endif
 	private uint? _pressPointerId;
-#if UWP_CORE_WINDOW
+#if UWP
 	private Windows.Foundation.Point _coreWindowSwipeStartPoint;
-#else
-	private int _swipeDismissGesture;
 #endif
+	private int _swipeDismissGesture;
 	private int _restoreActivationTickCount;
 	private readonly List<TabStopState> _suppressedTabStopStates = [];
 	private readonly List<InteractionFocusState> _suppressedInteractionFocusStates = [];
@@ -194,23 +193,25 @@ public partial class DesktopFlyout
 			current = VisualTreeHelper.GetParent(current);
 		}
 
-#if UWP_CORE_WINDOW
-		return false;
-#else
+		if (UsesCoreWindow) return false;
+
 		return element is FrameworkElement frameworkElement &&
 			rootGrid.XamlRoot is not null &&
 			ReferenceEquals(frameworkElement.XamlRoot, rootGrid.XamlRoot);
-#endif
 	}
 
 	private void UpdateSwipeDismissManipulationMode()
 	{
-#if UWP_CORE_WINDOW
-		if (_disposed || !IsSwipeToDismissEnabled || !IsOpen || _isPopupAnimationPlaying)
+#if UWP
+		if (UsesCoreWindow)
 		{
-			ReleaseSwipeDismissPointerCapture();
+			if (_disposed || !IsSwipeToDismissEnabled || !IsOpen || _isPopupAnimationPlaying)
+			{
+				ReleaseSwipeDismissPointerCapture();
+			}
+			return;
 		}
-#else
+#endif
 		var mode = !_disposed && IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying
 			? IsVerticalDirection ? ManipulationModes.TranslateY : ManipulationModes.TranslateX
 			: ManipulationModes.System;
@@ -219,7 +220,6 @@ public partial class DesktopFlyout
 		{
 			ReleaseSwipeDismissPointerCapture();
 		}
-#endif
 	}
 
 	private void ReleaseSwipeDismissPointerCapture()
@@ -374,7 +374,11 @@ public partial class DesktopFlyout
 			control.IsTabStop = false;
 		}
 
-		if (element is FrameworkElement frameworkElement)
+		if (element is FrameworkElement frameworkElement
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393)
+#endif
+		)
 		{
 			_suppressedInteractionFocusStates.Add(new InteractionFocusState(frameworkElement, frameworkElement.AllowFocusOnInteraction));
 			frameworkElement.AllowFocusOnInteraction = false;
@@ -389,9 +393,14 @@ public partial class DesktopFlyout
 
 	private void RestoreFocusSuppression()
 	{
-		foreach (var state in _suppressedInteractionFocusStates)
+#if UWP
+		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393))
+#endif
 		{
-			state.Element.AllowFocusOnInteraction = state.AllowFocusOnInteraction;
+			foreach (var state in _suppressedInteractionFocusStates)
+			{
+				state.Element.AllowFocusOnInteraction = state.AllowFocusOnInteraction;
+			}
 		}
 
 		foreach (var state in _suppressedTabStopStates)

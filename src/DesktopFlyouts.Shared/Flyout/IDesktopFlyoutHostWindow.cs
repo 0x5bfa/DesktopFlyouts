@@ -4,11 +4,7 @@
 using System;
 using System.Drawing;
 using System.Threading.Tasks;
-#if UWP_CORE_WINDOW
-using RectInt32 = DesktopFlyouts.CoreWindowRect;
-#else
 using Windows.Graphics;
-#endif
 
 #if UWP
 using Windows.UI.Xaml;

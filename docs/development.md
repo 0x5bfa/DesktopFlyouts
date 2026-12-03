@@ -5,113 +5,30 @@
 [Windows 10 flyout research](windows-compatibility-research.md) compares API presence and
 volume and network flyout hosting on builds 10240, 17763, and 18362.
 
-### Run the C# CoreWindow sample
+### Run the UWP sample
 
-Set `DesktopFlyouts.SampleApp.UwpCoreWindow` as the startup project in Visual
-Studio and choose `Debug|x64`. Start `msvsmon.exe` with Windows Authentication
-in the guest. Select the **Windows 10 1507** or **Windows 10 1809** launch profile
-and press F5. Visual Studio builds on the host and launches the output on the
-selected VM under the managed .NET Framework debugger.
+Set `DesktopFlyouts.SampleApp.Uwp` as the startup project in Visual Studio. In
+[`Program.Main`](../samples/DesktopFlyouts.SampleApp.Uwp/Program.cs), enable one startup line.
+`RunXamlIslands()` runs the Windows 11 sample. `RunCoreWindow()` starts XamlHostingKit and displays
+a System XAML flyout from a tray icon. Left-click the icon to show the flyout and right-click it
+to exit. Both paths are built in the same project.
 
-The launch profiles use `V:` on both machines to reach the same build output.
-In the Windows session running Visual Studio on the host, run `subst V: D:\`.
-In the Windows session running `msvsmon.exe` on the guest, run
-`net use V: "\\vmware-host\Shared Folders\D" /persistent:yes` to map the
-read-only VMware share. Use the same sign-in and elevation level as the
-corresponding debugger. Recreate the host's `subst` mapping after signing out.
-The EXE, configuration file, library DLL, and compiled `App.xbf`, `Flyout.xbf`, and
-`Themes\Generic.xbf` resources are available
-at `V:\source\DesktopFlyouts\samples\DesktopFlyouts.SampleApp.UwpCoreWindow\bin\x64\Debug\net46`
-after each build.
+For Windows 10 1507 and 1809, choose the corresponding **Unpackaged** profile and x64.
+Deploy the self-contained output with its native DLLs and `resources.pri`. Build or publish with
+Visual Studio MSBuild so that the XAML compiler runs. The packaged sample manifest targets
+Windows 10 build 18362 or later.
 
-Build the sample with Visual Studio MSBuild and the Windows SDK XAML compiler.
-The sample retains its Win32 `Program.Main` entry point. It gives
-`XamlApplication.Start` a factory that returns the `App` instance, calls
-`App.Start` after the CoreWindow host is ready, and runs the returned scope.
-`App.Start` creates the `DesktopFlyout` and its compiled `FlyoutContent` on the
-host's STA, adds the content as an island, and registers the tray icon. Keep the
-XBF files beside the executable when deploying it. Left-click the notification
-icon to show the flyout; right-click it to exit.
-With desktop transparency enabled, the popup applies blur inside the flyout's
-window bounds. During a slide, the host sizes its HWND to the visible portion
-of the flyout and moves the full-size CoreWindow child within it. The single
-sample island fills the configured flyout height.
+For remote debugging, start `msvsmon.exe` with Windows Authentication in the guest.
+On the host, run `subst V: D:\` in the session running Visual Studio. In the guest debugger's
+session, run `net use V: "\\vmware-host\Shared Folders\D" /persistent:yes` to map the same
+repository. Choose the profile and press F5 after making the self-contained output accessible
+to the guest.
 
-### Run the 1507 Win32 popup sample
-
-Set `DesktopFlyouts.SampleApp.UwpCoreWindow1507` as the startup project and choose
-`Debug|x64`. With `msvsmon.exe` running in the 10240 guest, use the
-**Remote Windows Debugger** and set its deployment directory and remote command.
-The solution enables deployment for this configuration. Visual Studio deploys
-the EXE and [`Flyout.xaml`](../samples/DesktopFlyouts.SampleApp.UwpCoreWindow1507/Flyout.xaml)
-to the same guest directory. The sample reads the XAML file beside the EXE at startup.
-For manual testing, the project's `x64/Debug/` folder contains both files.
-
-Open the notification area overflow if the sample icon is hidden. Left-click
-the icon to toggle the popup, click **Dismiss** or press Escape to close it,
-and right-click the icon to exit the sample. With desktop transparency
-enabled, the popup requests DWM blur-behind and draws a translucent system
-XAML background over it. Try it over a patterned window or wallpaper to
-check the effect. During the slide, the popup's outer HWND stays inside
-the monitor work area and clips the full-size XAML child. It reads the slide
-and opacity timings for the 1507 tray storyboards from the active theme.
-The debugger output reports which tracks came from the theme. If a track
-is unavailable, the sample uses its own timing. XAML content fades while
-the DWM backdrop slides.
-
-The debugger output records hosted CoreWindow creation, XAML initialization,
-the background transparency and blur HRESULTs, and `Hosted XAML Loaded`.
-Startup uses the legacy presenter initialization path if CoreWindow hosting
-initialization leaves no XAML application. The error dialog includes the
-HRESULTs from both startup paths so they can be captured without a debugger.
-
-### Build the 1507 native UWP probe
-
-Open `DesktopFlyouts.slnx` and select `Debug|x64` or `Release|x64` to build
-`DesktopFlyouts.SampleApp.Uwp1507`. Install **C++ Universal Windows Platform tools
-(Latest MSVC)** in Visual Studio Installer on the development host. The sample uses the
-v145 C++ toolset and Windows SDK 10.0.26100.0. Its manifest targets build 10240. To build
-the unsigned AppX from a Visual Studio developer shell, run:
+For an unpackaged x64 Native AOT publish, select `RunCoreWindow()` before building:
 
 ```powershell
-msbuild samples/DesktopFlyouts.SampleApp.Uwp1507/DesktopFlyouts.SampleApp.Uwp1507.vcxproj /t:Pack1507 /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Never
+msbuild samples/DesktopFlyouts.SampleApp.Uwp/DesktopFlyouts.SampleApp.Uwp.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:WindowsPackageType=None /p:DesktopFlyoutsPackageVersion= /p:AppxBundle=Never
 ```
-
-The unsigned AppX and its executable are in
-`samples/DesktopFlyouts.SampleApp.Uwp1507/x64/Release/`. Sign the AppX with a certificate
-matching its manifest publisher before installing it in the guest.
-
-In the 1507 guest, check that the main window displays **System XAML in the main view**.
-Select **Create secondary XAML view** to create a `CoreApplicationView`, set the new
-view's `Window.Content` on its dispatcher, and call `Window.Activate()`. The log
-records the main and secondary view IDs, UI thread IDs, CoreWindow HWNDs, `Loaded`
-events, first nonzero layout sizes, and HRESULTs. The same entries go to the debugger.
-
-On build 10240, both views reported `Loaded` and a nonzero layout size. The secondary
-view had its own UI thread and CoreWindow HWND, and both events arrived before
-standalone presentation was requested. The guest subsequently accepted the
-standalone presentation request.
-
-Select **Show prepared view** to try public standalone presentation and verify the
-secondary XAML visually. Windows may defer layout until the view is presented. Use
-**Close secondary view** in that view to repeat the test.
-
-**Run DWM flyout probe** exercises the separate
-[`TrayFlyoutView.cpp`](../src/DesktopFlyouts.Uwp1507/TrayFlyoutView.cpp) path for taskbar-edge
-placement and the build 10240 DWM transition exports. It uses the monitor work area to
-identify a single reserved edge. This probe reports an error if
-Windows wraps the view in a separate application frame. The shell presents its tray
-views through its internal `IViewWrapper`. The debugger output identifies the
-window operation that returned an error and its HRESULT.
-
-### Remote debug the 1507 native UWP sample
-
-Set `DesktopFlyouts.SampleApp.Uwp1507` as the startup project and choose `Debug|x64`.
-The project's native UWP **Remote Machine** configuration points to
-`10.100.40.0:4026` and uses Windows Authentication. With `msvsmon.exe` running and
-development deployment enabled on the 1507 guest, press F5 to deploy and debug
-the sample. Change the endpoint under **Configuration Properties > Debugging** if
-the guest address differs.
 
 ### Local VMware lab
 

@@ -97,9 +97,6 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// <value>The GUID used by the shell to identify this notification icon.</value>
 	public Guid Id { get; }
 
-#if UWP_CORE_WINDOW
-	internal nint CallbackWindow => (nint)_hWnd.Value;
-#endif
 
 	/// <summary>
 	/// Tries to get the tray icon bounds in physical screen pixels.
@@ -198,11 +195,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		fixed (char* className = TrayIconWindowClassName)
 		{
 			wndClass.lpszClassName = className;
-#if UWP_CORE_WINDOW
-			CoreWindowNative.RegisterClass(in wndClass);
-#else
 			PInvoke.RegisterClass(&wndClass);
-#endif
 			_hWnd = PInvoke.CreateWindowEx(
 				WINDOW_EX_STYLE.WS_EX_LEFT, className,
 				null, WINDOW_STYLE.WS_OVERLAPPED, X: 0, Y: 0, nWidth: 1, nHeight: 1, HWND.Null, HMENU.Null, instance, null);
@@ -251,11 +244,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		fixed (char* className = TrayIconWindowClassName)
 		{
 			wndClass.lpszClassName = className;
-#if UWP_CORE_WINDOW
-			CoreWindowNative.RegisterClass(in wndClass);
-#else
 			PInvoke.RegisterClass(&wndClass);
-#endif
 			_hWnd = PInvoke.CreateWindowEx(
 				WINDOW_EX_STYLE.WS_EX_LEFT, className,
 				null, WINDOW_STYLE.WS_OVERLAPPED, X: 0, Y: 0, nWidth: 1, nHeight: 1, HWND.Null, HMENU.Null, instance, null);

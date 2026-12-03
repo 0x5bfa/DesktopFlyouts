@@ -4,6 +4,7 @@
 
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net10.0-windows$(TargetWindowsVersion)</TargetFramework>
+		<SupportedOSPlatformVersion>10.0.10240.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
 		<PublishProfile>win-$(Platform).pubxml</PublishProfile>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
@@ -14,6 +15,8 @@
 		<UseUwp>true</UseUwp>
 		<UseUwpTools>true</UseUwpTools>
 		<DisableEmbeddedXbf>false</DisableEmbeddedXbf>
+		<!-- XamlHostingKit loads resources.pri beside the executable in unpackaged apps. -->
+		<ProjectPriFileName>resources.pri</ProjectPriFileName>
 
 	</PropertyGroup>
 

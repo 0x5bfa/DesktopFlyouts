@@ -4,9 +4,7 @@
 using System;
 using System.Collections.Generic;
 #if !HAS_UNO
-#if !UWP_CORE_WINDOW
 using System.Runtime.Versioning;
-#endif
 #endif
 
 #if UWP
@@ -40,18 +38,21 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 	private const string PART_RootGrid = "PART_RootGrid";
 
 	private IDesktopFlyoutHostWindow? _host;
-#if !HAS_UNO && !UWP_CORE_WINDOW
+#if UWP
+	internal bool UsesCoreWindow { get; } = XamlApplication.UsesCoreWindow;
+#else
+	internal bool UsesCoreWindow => false;
+#endif
+#if !HAS_UNO
 	// Keep the native viewport monitor-sized; only content and the input region change.
-	private readonly Canvas _hostCanvas;
+	private readonly Canvas? _hostCanvas;
 #endif
 #if (UWP || WASDK) && !HAS_UNO
 	private readonly UISettings _uiSettings;
 	private bool _systemAnimationsEnabled;
 
-#if !UWP_CORE_WINDOW
 	[SupportedOSPlatformGuard("windows10.0.19041.0")]
 	private readonly bool _hasAnimationsEnabledChanged;
-#endif
 #endif
 	private bool _disposed;
 
@@ -87,23 +88,32 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_islands = new DesktopFlyoutIslandCollection(this);
 		Presenter = new DesktopFlyoutPresenter(this);
 		_hostContainer = new DesktopFlyoutLayoutPanel(Presenter);
-#if UWP_CORE_WINDOW
-		_hostContainer.PointerMoved += HostContainer_PointerMoved;
-#else
-		_hostContainer.ManipulationStarting += HostContainer_ManipulationStarting;
-		_hostContainer.ManipulationStarted += HostContainer_ManipulationStarted;
-		_hostContainer.ManipulationDelta += HostContainer_ManipulationDelta;
-		_hostContainer.ManipulationCompleted += HostContainer_ManipulationCompleted;
+#if UWP
+		if (UsesCoreWindow)
+		{
+			_hostContainer.PointerMoved += HostContainer_PointerMoved;
+		}
 #endif
+#if UWP
+		else
+#endif
+		{
+			_hostContainer.ManipulationStarting += HostContainer_ManipulationStarting;
+			_hostContainer.ManipulationStarted += HostContainer_ManipulationStarted;
+			_hostContainer.ManipulationDelta += HostContainer_ManipulationDelta;
+			_hostContainer.ManipulationCompleted += HostContainer_ManipulationCompleted;
+		}
 		_hostContainer.PointerPressed += HostContainer_PointerPressed;
 		_hostContainer.PointerReleased += HostContainer_PointerReleased;
 		_hostContainer.PointerCaptureLost += HostContainer_PointerCaptureLost;
 		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
 
-#if !HAS_UNO && !UWP_CORE_WINDOW
-		_hostCanvas = new Canvas();
-		_hostCanvas.Children.Add(_hostContainer);
-
+#if !HAS_UNO
+		if (!UsesCoreWindow)
+		{
+			_hostCanvas = new Canvas();
+			_hostCanvas.Children.Add(_hostContainer);
+		}
 #endif
 		Presenter.TemplateChanged += Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated += Presenter_LayoutInvalidated;
@@ -111,14 +121,12 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 #if (UWP || WASDK) && !HAS_UNO
 		_uiSettings = new UISettings();
 		_systemAnimationsEnabled = _uiSettings.AnimationsEnabled;
-#if !UWP_CORE_WINDOW
 		// The .NET Framework WinRT projection does not expose this event accessor.
 		_hasAnimationsEnabledChanged = ApiInformation.IsEventPresent("Windows.UI.ViewManagement.UISettings", "AnimationsEnabledChanged");
 		if (_hasAnimationsEnabledChanged)
 		{
 			_uiSettings.AnimationsEnabledChanged += UISettings_AnimationsEnabledChanged;
 		}
-#endif
 #endif
 	}
 
@@ -132,22 +140,20 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_hostContainer.AttachContent();
 		try
 		{
-#if UWP_CORE_WINDOW
-			_host = CoreWindowHostWindow.CreateFlyoutHost();
+#if UWP
+			_host = UsesCoreWindow ? CoreWindowHostWindow.CreateFlyoutHost() : new XamlIslandHostWindow();
 #else
 			_host = new XamlIslandHostWindow();
 #endif
-#if !HAS_UNO && !UWP_CORE_WINDOW
-			_host.SetContent(_hostCanvas);
+#if !HAS_UNO
+			_host.SetContent((UIElement?)_hostCanvas ?? _hostContainer);
 #else
 			_host.SetContent(_hostContainer);
 #endif
 		}
 		catch
 		{
-#if !UWP_CORE_WINDOW
 			_host?.Dispose();
-#endif
 			_host = null;
 			_hostContainer.DetachContent();
 			throw;
@@ -167,7 +173,12 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 
 	private void DetachRootHandlers()
 	{
-		RootGrid?.GettingFocus -= RootGrid_GettingFocus;
+#if UWP
+		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063))
+#endif
+		{
+			RootGrid?.GettingFocus -= RootGrid_GettingFocus;
+		}
 		RootGrid?.GotFocus -= RootGrid_FocusChanged;
 		RootGrid?.LostFocus -= RootGrid_FocusChanged;
 		RootGrid?.PointerEntered -= RootGrid_PointerEntered;
@@ -189,9 +200,10 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
 		ReleaseSwipeDismissPointerCapture();
-#if UWP_CORE_WINDOW
-		_ = _host?.UpdateWindowVisibility(false);
-#endif
+		if (UsesCoreWindow)
+		{
+			_ = _host?.UpdateWindowVisibility(false);
+		}
 		SetOpenTransform();
 		_isPopupAnimationPlaying = false;
 		_closeAfterOpen = null;
@@ -210,22 +222,27 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_host?.DisplayAreaChanged -= HostWindow_DisplayAreaChanged;
 #endif
 #if (UWP || WASDK) && !HAS_UNO
-#if !UWP_CORE_WINDOW
 		if (_hasAnimationsEnabledChanged)
 		{
 			_uiSettings.AnimationsEnabledChanged -= UISettings_AnimationsEnabledChanged;
 		}
 #endif
-#endif
 		DetachRootHandlers();
-#if UWP_CORE_WINDOW
-		_hostContainer.PointerMoved -= HostContainer_PointerMoved;
-#else
-		_hostContainer.ManipulationStarting -= HostContainer_ManipulationStarting;
-		_hostContainer.ManipulationStarted -= HostContainer_ManipulationStarted;
-		_hostContainer.ManipulationDelta -= HostContainer_ManipulationDelta;
-		_hostContainer.ManipulationCompleted -= HostContainer_ManipulationCompleted;
+#if UWP
+		if (UsesCoreWindow)
+		{
+			_hostContainer.PointerMoved -= HostContainer_PointerMoved;
+		}
 #endif
+#if UWP
+		else
+#endif
+		{
+			_hostContainer.ManipulationStarting -= HostContainer_ManipulationStarting;
+			_hostContainer.ManipulationStarted -= HostContainer_ManipulationStarted;
+			_hostContainer.ManipulationDelta -= HostContainer_ManipulationDelta;
+			_hostContainer.ManipulationCompleted -= HostContainer_ManipulationCompleted;
+		}
 		_hostContainer.PointerPressed -= HostContainer_PointerPressed;
 		_hostContainer.PointerReleased -= HostContainer_PointerReleased;
 		_hostContainer.PointerCaptureLost -= HostContainer_PointerCaptureLost;
@@ -236,14 +253,16 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_hostContainer.DetachContent();
 		Presenter.ClearItems();
 
-		if (_isFocusManagerGettingFocusSubscribed)
+		if (_isFocusManagerGettingFocusSubscribed
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)
+#endif
+		)
 		{
 			FocusManager.GettingFocus -= FocusManager_GettingFocus;
 			_isFocusManagerGettingFocusSubscribed = false;
 		}
-#if !UWP_CORE_WINDOW
 		_host?.Dispose();
-#endif
 		_host = null;
 		RootGrid = null;
 		IsOpen = false;
