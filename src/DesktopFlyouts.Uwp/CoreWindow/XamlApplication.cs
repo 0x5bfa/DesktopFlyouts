@@ -12,15 +12,9 @@ namespace DesktopFlyouts;
 public static class XamlApplication
 {
 	[ThreadStatic]
-	private static ResourceDictionary? _flyoutResources;
-	[ThreadStatic]
 	private static bool _usesCoreWindow;
 
 	internal static bool UsesCoreWindow => _usesCoreWindow;
-	internal static ResourceDictionary FlyoutResources => _flyoutResources ??= new()
-	{
-		Source = new Uri("ms-appx:///DesktopFlyouts.Uwp/Themes/CoreWindowFlyout.xaml"),
-	};
 
 	/// <summary>Initializes system XAML and runs its message loop on the calling STA.</summary>
 	/// <param name="initializeApplication">Constructs the application's XAML Application instance.</param>
@@ -41,7 +35,6 @@ public static class XamlApplication
 		}
 		finally
 		{
-			_flyoutResources = null;
 			_usesCoreWindow = false;
 		}
 	}

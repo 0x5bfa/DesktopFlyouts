@@ -58,7 +58,7 @@
   [API reference](docs/api-reference.md#theme-resources). Remove direct merges of the old
   `DesktopFlyout.xaml` dictionary. Merge `<df:DesktopFlyoutsResources />` into
   `Application.Resources` after `XamlControlsResources` when application XAML uses these keys.
-  Presenter styles live in `Themes/Generic.xaml`.
+  Presenter styles live in `Themes/DesktopFlyouts.xaml`.
 - **Breaking change:** `DesktopMenuFlyout` now derives from `DependencyObject` and exposes a
   typed `IList<MenuFlyoutItemBase>` as `Items`. Continue declaring XAML menu items directly or
   populate `Items` in code in place of `ItemsSource`. Remove styles and templates targeting
@@ -67,7 +67,9 @@
 - Keep `DesktopMenuFlyout.IsOpen` aligned with the Windows menu and reopen after native close
   completes. On Uno / X11, rapid show requests use the latest screen point.
 - Include the compiled flyout templates in the UWP NuGet package so apps can load the default styles.
-- Merge presenter styles and shared theme resources into each flavor's `Themes/Generic.xaml`.
+- Select explicit Windows 10 or Windows 11 presenter styles by OS build. Uno uses the Linux styles.
+  Load the styles from `Themes/DesktopFlyouts.xaml` and theme resources from
+  `Themes/DesktopFlyouts_ThemeResources.xaml`.
 - Share acrylic color and opacity settings across WinUI and UWP. Keep WinUI island backgrounds
   opaque when the acrylic controller cannot render the material on its target.
 - Expose standardized theme-aware surface, overlay, separator, card, and item-state resources from

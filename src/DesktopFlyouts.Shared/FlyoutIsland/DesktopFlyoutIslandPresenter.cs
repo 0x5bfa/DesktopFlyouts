@@ -53,18 +53,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	internal DesktopFlyoutIslandPresenter(DesktopFlyout owner)
 	{
 		_owner = owner;
-#if UWP
-		if (owner.UsesCoreWindow)
-		{
-			Style = (Style)XamlApplication.FlyoutResources["DesktopFlyoutIslandPresenterStyle"];
-		}
-#endif
-#if UWP
-		else
-#endif
-		{
-			DefaultStyleKey = typeof(DesktopFlyoutIslandPresenter);
-		}
+		Style = DesktopFlyoutsResources.GetPresenterStyle("DesktopFlyoutIslandPresenterStyle");
 
 		Loaded += (_, _) => { UpdateChrome(force: true); UpdateContentClip(); };
 		Unloaded += (_, _) => { ClearOwnerBackdrop(); ReleaseClip(); };

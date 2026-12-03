@@ -5,10 +5,10 @@
     xmlns:local="using:DesktopFlyouts">
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///DesktopFlyouts.Uwp/Themes/DesktopFlyoutResources.xaml" />
+        <ResourceDictionary Source="ms-appx:///DesktopFlyouts.WinUI/Themes/DesktopFlyouts_ThemeResources.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <Style x:Key="DesktopFlyoutPresenterStyle" TargetType="local:DesktopFlyoutPresenter">
+    <Style x:Key="Windows11DesktopFlyoutPresenterStyle" TargetType="local:DesktopFlyoutPresenter">
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="0" />
@@ -31,7 +31,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="DesktopFlyoutIslandPresenterStyle" TargetType="local:DesktopFlyoutIslandPresenter">
+    <Style x:Key="Windows11DesktopFlyoutIslandPresenterStyle" TargetType="local:DesktopFlyoutIslandPresenter">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="IsTabStop" Value="False" />
@@ -48,6 +48,7 @@
                         <Grid.Shadow>
                             <ThemeShadow />
                         </Grid.Shadow>
+                        <SystemBackdropElement x:Name="PART_Backdrop" CornerRadius="7" />
                         <ContentPresenter
                             x:Name="PART_MainContentPresenter"
                             Margin="0"
@@ -67,7 +68,43 @@
         </Setter>
     </Style>
 
-    <Style BasedOn="{StaticResource DesktopFlyoutPresenterStyle}" TargetType="local:DesktopFlyoutPresenter" />
-    <Style BasedOn="{StaticResource DesktopFlyoutIslandPresenterStyle}" TargetType="local:DesktopFlyoutIslandPresenter" />
+    <Style x:Key="Windows10DesktopFlyoutPresenterStyle" BasedOn="{StaticResource Windows11DesktopFlyoutPresenterStyle}" TargetType="local:DesktopFlyoutPresenter" />
+
+    <Style x:Key="Windows10DesktopFlyoutIslandPresenterStyle" TargetType="local:DesktopFlyoutIslandPresenter">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:DesktopFlyoutIslandPresenter">
+                    <Grid
+                        x:Name="PART_RootGrid"
+                        Background="{ThemeResource DesktopFlyoutSurfaceBackgroundBrush}"
+                        BorderBrush="{ThemeResource DesktopFlyoutSurfaceBorderBrush}"
+                        BorderThickness="{ThemeResource DesktopFlyoutSurfaceBorderThickness}"
+                        CornerRadius="0"
+                        Translation="0,0,36">
+                        <Grid.Shadow>
+                            <ThemeShadow />
+                        </Grid.Shadow>
+                        <SystemBackdropElement x:Name="PART_Backdrop" CornerRadius="0" />
+                        <ContentPresenter
+                            x:Name="PART_MainContentPresenter"
+                            Margin="0"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            BorderBrush="Transparent"
+                            BorderThickness="0"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                            CornerRadius="0" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
 </ResourceDictionary>

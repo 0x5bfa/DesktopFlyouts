@@ -78,13 +78,13 @@ current flavor, so applications do not need to know its URI.
 </Application>
 ```
 
-Each flavor's `Generic.xaml` also loads these resources for the library's own templates.
+Each flavor's `DesktopFlyouts.xaml` also loads these resources for the library's own templates.
 
 The platform dictionaries are the source of truth for resource names and defaults:
 
-- [WinUI](../src/DesktopFlyouts.WinUI/Themes/DesktopFlyoutResources.xaml)
-- [UWP](../src/DesktopFlyouts.Uwp/Themes/DesktopFlyoutResources.xaml)
-- [Uno](../src/DesktopFlyouts.Uno/Themes/DesktopFlyoutResources.xaml)
+- [WinUI](../src/DesktopFlyouts.WinUI/Themes/DesktopFlyouts_ThemeResources.xaml)
+- [UWP](../src/DesktopFlyouts.Uwp/Themes/DesktopFlyouts_ThemeResources.xaml)
+- [Uno](../src/DesktopFlyouts.Uno/Themes/DesktopFlyouts_ThemeResources.xaml)
 
 Applications can override resources in their theme dictionaries. Windows applies Acrylic to the
 island surface; Uno uses its solid theme background.

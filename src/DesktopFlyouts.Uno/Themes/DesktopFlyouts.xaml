@@ -6,10 +6,10 @@
     xmlns:local="using:DesktopFlyouts">
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Themes/DesktopFlyoutResources.xaml" />
+        <ResourceDictionary Source="ms-appx:///Themes/DesktopFlyouts_ThemeResources.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <Style x:Key="DesktopFlyoutPresenterStyle" TargetType="local:DesktopFlyoutPresenter">
+    <Style x:Key="LinuxDesktopFlyoutPresenterStyle" TargetType="local:DesktopFlyoutPresenter">
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="0" />
@@ -32,7 +32,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="DesktopFlyoutIslandPresenterStyle" TargetType="local:DesktopFlyoutIslandPresenter">
+    <Style x:Key="LinuxDesktopFlyoutIslandPresenterStyle" TargetType="local:DesktopFlyoutIslandPresenter">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="IsTabStop" Value="False" />
@@ -63,8 +63,5 @@
             </Setter.Value>
         </Setter>
     </Style>
-
-    <Style BasedOn="{StaticResource DesktopFlyoutPresenterStyle}" TargetType="local:DesktopFlyoutPresenter" />
-    <Style BasedOn="{StaticResource DesktopFlyoutIslandPresenterStyle}" TargetType="local:DesktopFlyoutIslandPresenter" />
 
 </ResourceDictionary>
