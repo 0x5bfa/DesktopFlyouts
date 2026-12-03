@@ -1,5 +1,7 @@
 # Development of Desktop Flyouts
 
+See the [architecture decision records](adr/) for design decisions and their rationale.
+
 ## Test on older Windows builds
 
 [Windows 10 flyout research](windows-compatibility-research.md) compares API presence and
