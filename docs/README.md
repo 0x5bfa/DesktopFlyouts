@@ -268,6 +268,9 @@ corresponding alignment set to `Stretch` fills available space subject to min/ma
 <desktop:DesktopFlyout Width="336" VerticalAlignment="Stretch" />
 ```
 
+When the island stacking axis is stretched and the islands leave unused space, the stack
+follows the requested anchor or work-area position along that axis.
+
 An explicit dimension takes precedence over stretching. Requested dimensions and bindings are
 never overwritten during placement. The visible frame fits the work area even if a requested
 or minimum dimension exceeds it. The root island collection does not scroll; content outside the

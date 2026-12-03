@@ -9,6 +9,8 @@
   below the dismissal threshold, and leave interactive controls available. Timed swipe-enabled
   flyouts pause while hovered, keyboard-focused, pressed, or being dragged.
 - Resolve non-finite swipe thresholds to half the flyout's size along the swipe axis.
+- Keep the remaining islands at the anchor or work-area position when items are removed from a
+  stretched flyout.
 
 ### Sample apps
 

@@ -110,7 +110,8 @@ Requested values and bindings are preserved when the viewport is constrained. Mi
 take precedence over maximum constraints, with the available work area as the hard presentation
 limit. The root island collection does not scroll, so content beyond the visible viewport is clipped.
 Rendering and input geometry share the measured layout. Automatic parent dimensions do not become
-stretched merely because a child island uses stars.
+stretched merely because a child island uses stars. On a stretched stacking axis, a stack that
+leaves unused space follows the requested anchor or work-area position along that axis.
 
 | Property | Type | Default | Access / DP | Behavior |
 | --- | --- | --- | --- | --- |

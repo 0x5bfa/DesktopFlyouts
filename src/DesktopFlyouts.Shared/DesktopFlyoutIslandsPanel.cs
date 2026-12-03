@@ -145,7 +145,7 @@ public partial class DesktopFlyoutIslandsPanel : Panel
 		}
 
 		var remainingLength = Math.Max(0D, finalLength - fixedLength - autoLength - spacingTotal);
-		var offset = 0D;
+		var offset = starWeight > 0D ? 0D : GetOwnerFlyout()?.GetIslandStackOffset(isVertical, finalLength, remainingLength) ?? 0D;
 
 		foreach (var item in items)
 		{

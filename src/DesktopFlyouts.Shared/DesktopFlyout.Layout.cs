@@ -50,6 +50,34 @@ public partial class DesktopFlyout
 		: double.IsNaN(Width) && HorizontalAlignment is not HorizontalAlignment.Stretch;
 	}
 
+	private bool IsStretched(bool isVertical)
+	{
+		return isVertical
+			? double.IsNaN(Height) && VerticalAlignment is VerticalAlignment.Stretch
+			: double.IsNaN(Width) && HorizontalAlignment is HorizontalAlignment.Stretch;
+	}
+
+	internal double GetIslandStackOffset(bool isVertical, double viewportLength, double unusedLength)
+	{
+		if (unusedLength <= 0 || _position is null || !IsStretched(isVertical))
+		{
+			return 0;
+		}
+
+		// Place the occupied stack as if it were content-sized along the stacking axis.
+		var scale = _lastLayoutScale;
+		var workArea = GetVisualWorkArea(scale);
+		var request = GetPlacementRequest(scale);
+		var viewportPixels = (int)Math.Ceiling(viewportLength * scale);
+		var stackPixels = (int)Math.Ceiling((viewportLength - unusedLength) * scale);
+		var viewportSize = isVertical ? new Size(1, viewportPixels) : new Size(viewportPixels, 1);
+		var stackSize = isVertical ? new Size(1, stackPixels) : new Size(stackPixels, 1);
+		var viewport = DesktopFlyoutPositionResolver.Resolve(request, workArea, viewportSize).Bounds;
+		var stack = DesktopFlyoutPositionResolver.Resolve(request, workArea, stackSize).Bounds;
+		var offset = isVertical ? stack.Top - viewport.Top : stack.Left - viewport.Left;
+		return Math.Clamp(offset / scale, 0, unusedLength);
+	}
+
 	internal void OnIslandLayoutChanged()
 	{
 		Presenter_LayoutInvalidated(this, EventArgs.Empty);
@@ -71,16 +99,8 @@ public partial class DesktopFlyout
 		var shadow = Math.Ceiling(DesktopFlyoutChromeMetrics.ShadowMargin * scale);
 		var regionWidth = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Width * scale - 2 * shadow), workArea.Width)));
 		var regionHeight = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Height * scale - 2 * shadow), workArea.Height)));
-		var request = _position ?? DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
-		if (request.Anchor is Rectangle anchor && !_isOverflowAnchor)
-		{
-			var gap = (int)Math.Ceiling(DesktopFlyoutChromeMetrics.AnchorGap * scale);
-			anchor.Offset(request.AnchorSide switch { DesktopFlyoutAnchorSide.Left => -gap, DesktopFlyoutAnchorSide.Right => gap, _ => 0 },
-				request.AnchorSide switch { DesktopFlyoutAnchorSide.Above => -gap, DesktopFlyoutAnchorSide.Below => gap, _ => 0 });
-			request = DesktopFlyoutPosition.ForAnchor(anchor, request.AnchorSide, request.AnchorAlignment, request.TransitionDirection);
-		}
 		var resolvedPosition = DesktopFlyoutPositionResolver.Resolve(
-			request,
+			GetPlacementRequest(scale),
 			workArea,
 			new Size(regionWidth, regionHeight));
 		var visualBounds = resolvedPosition.Bounds;
@@ -116,6 +136,19 @@ public partial class DesktopFlyout
 #endif
 
 		return resolvedPosition.TransitionDirection;
+	}
+
+	private DesktopFlyoutPosition GetPlacementRequest(double scale)
+	{
+		var request = _position ?? DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
+		if (request.Anchor is Rectangle anchor && !_isOverflowAnchor)
+		{
+			var gap = (int)Math.Ceiling(DesktopFlyoutChromeMetrics.AnchorGap * scale);
+			anchor.Offset(request.AnchorSide switch { DesktopFlyoutAnchorSide.Left => -gap, DesktopFlyoutAnchorSide.Right => gap, _ => 0 },
+				request.AnchorSide switch { DesktopFlyoutAnchorSide.Above => -gap, DesktopFlyoutAnchorSide.Below => gap, _ => 0 });
+			request = DesktopFlyoutPosition.ForAnchor(anchor, request.AnchorSide, request.AnchorAlignment, request.TransitionDirection);
+		}
+		return request;
 	}
 
 	private void UpdateOpenFlyoutLayout()
@@ -362,6 +395,8 @@ public partial class DesktopFlyout
 		var scale = _host.XamlIslandRasterizationScale;
 		var changed = _activeWorkArea != workArea || _monitorReferenceBounds != monitorBounds
 			|| _position?.Anchor != position.Anchor || _position?.AnchorSide != position.AnchorSide
+			|| _position?.AnchorAlignment != position.AnchorAlignment || _position?.WorkAreaPosition != position.WorkAreaPosition
+			|| _isOverflowAnchor != (overflowBounds is not null)
 			|| _lastLayoutScale != scale;
 		if (apply)
 		{
@@ -372,6 +407,10 @@ public partial class DesktopFlyout
 			_lastLayoutScale = scale;
 			_placementUpdatePending = false;
 			_lastTrayIconBounds = trayBounds;
+			if (changed && IsStretched(IslandsOrientation is Orientation.Vertical))
+			{
+				Presenter.InvalidateLayout();
+			}
 #if !HAS_UNO
 			if (trayBounds is Rectangle currentTray)
 			{

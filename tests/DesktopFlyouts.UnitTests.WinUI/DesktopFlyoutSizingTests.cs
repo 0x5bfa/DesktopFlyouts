@@ -106,6 +106,59 @@ public sealed partial class DesktopFlyoutSizingTests
 	}
 
 	[UITestMethod]
+	[DataRow(DesktopFlyoutAnchorSide.Above)]
+	[DataRow(DesktopFlyoutAnchorSide.Below)]
+	[DataRow(DesktopFlyoutAnchorSide.Left)]
+	[DataRow(DesktopFlyoutAnchorSide.Right)]
+	public async Task Stretched_islands_keep_their_anchor_as_items_are_removed(DesktopFlyoutAnchorSide side)
+	{
+		using var flyout = CreateFlyout();
+		var isVertical = side is DesktopFlyoutAnchorSide.Above or DesktopFlyoutAnchorSide.Below;
+		var anchorAtEnd = side is DesktopFlyoutAnchorSide.Above or DesktopFlyoutAnchorSide.Left;
+		flyout.IslandsOrientation = isVertical ? Orientation.Vertical : Orientation.Horizontal;
+		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(30), Height = new GridLength(40) });
+		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(40), Height = new GridLength(30) });
+
+		var area = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
+		flyout.Show(DesktopFlyoutPosition.ForAnchor(new(area.X + area.Width / 2, area.Y + area.Height / 2, 0, 0), side));
+		await WaitUntil(() => flyout.IsOpen);
+		var presenter = Presenter(flyout);
+		var frame = VisualTreeHelper.GetParent(presenter);
+		var host = (UIElement)VisualTreeHelper.GetParent(frame);
+		var expectedContact = GetStackContact();
+		var originalLength = isVertical ? presenter.ActualHeight : presenter.ActualWidth;
+
+		if (isVertical)
+		{
+			flyout.VerticalAlignment = VerticalAlignment.Stretch;
+		}
+		else
+		{
+			flyout.HorizontalAlignment = HorizontalAlignment.Stretch;
+		}
+
+		await WaitUntil(() => (isVertical ? presenter.ActualHeight : presenter.ActualWidth) > originalLength + 24
+			&& Math.Abs(GetStackContact() - expectedContact) <= 2);
+		while (flyout.Islands.Count > 1)
+		{
+			flyout.Islands.RemoveAt(anchorAtEnd ? flyout.Islands.Count - 1 : 0);
+			await WaitUntil(() => presenter.Items.Count == flyout.Islands.Count
+				&& Math.Abs(GetStackContact() - expectedContact) <= 2);
+		}
+
+		double GetStackContact()
+		{
+			var index = anchorAtEnd ? presenter.Items.Count - 1 : 0;
+			if (index < 0 || presenter.ContainerFromIndex(index) is not FrameworkElement island)
+			{
+				return double.NaN;
+			}
+			var point = island.TransformToVisual(host).TransformPoint(anchorAtEnd ? new(island.ActualWidth, island.ActualHeight) : new(0, 0));
+			return isVertical ? point.Y : point.X;
+		}
+	}
+
+	[UITestMethod]
 	public async Task Auto_parent_is_not_stretched_by_island_stars()
 	{
 		using var flyout = CreateFlyout();
