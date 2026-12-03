@@ -1,8 +1,11 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
+using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Windows.System;
 
 namespace DesktopFlyouts;
 
@@ -13,6 +16,9 @@ public sealed partial class AppNotification : DesktopFlyout
 	internal AppNotification(int severity)
 	{
 		InitializeComponent();
+		IsSwipeToDismissEnabled = true;
+		SwipeDismissThreshold = double.NaN;
+		AutoCloseDelay = TimeSpan.FromSeconds(5);
 		SetSeverity(severity);
 	}
 
@@ -30,7 +36,11 @@ public sealed partial class AppNotification : DesktopFlyout
 		(BackupResult.Severity, BackupResult.Title, BackupResult.Message, Details.Text) = result;
 	}
 
-	private void Details_Click(object sender, RoutedEventArgs e)
+	private void BackupResult_Tapped(object sender, TappedRoutedEventArgs e) => ToggleDetails();
+
+	private void Details_Click(object sender, RoutedEventArgs e) => ToggleDetails();
+
+	private void ToggleDetails()
 	{
 		var show = Details.Visibility == Visibility.Collapsed;
 		Details.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -38,4 +48,18 @@ public sealed partial class AppNotification : DesktopFlyout
 	}
 
 	private void Dismiss_Click(object sender, RoutedEventArgs e) => Hide();
+
+	private void Notification_KeyUp(object sender, KeyRoutedEventArgs e)
+	{
+		if (e.Key == VirtualKey.Delete)
+		{
+			e.Handled = true;
+			Hide();
+		}
+		else if (ReferenceEquals(e.OriginalSource, BackupResult) && e.Key is VirtualKey.Enter or VirtualKey.Space)
+		{
+			e.Handled = true;
+			ToggleDetails();
+		}
+	}
 }

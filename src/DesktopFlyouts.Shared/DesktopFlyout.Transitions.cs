@@ -102,7 +102,10 @@ public partial class DesktopFlyout
 
 		StopAutoCloseTimer();
 		StopRestoreActivationTimer();
+		StopSwipeDismissRestoreAnimation();
+		_isSwipeDismissDragging = false;
 		_isPopupAnimationPlaying = true;
+		UpdateSwipeDismissManipulationMode();
 		SetTransitionState(DesktopFlyoutTransitionState.Opening);
 		var shouldActivateOnOpen = ShouldActivateOnOpen();
 		if (!shouldActivateOnOpen)
@@ -198,7 +201,7 @@ public partial class DesktopFlyout
 		StopAutoCloseTimer();
 		StopRestoreActivationTimer();
 		StopSwipeDismissRestoreAnimation();
-		ResetSwipeDismissTracking();
+		_isSwipeDismissDragging = false;
 
 		if (_disposed || RootGrid is null)
 		{
@@ -229,6 +232,7 @@ public partial class DesktopFlyout
 
 		CancelOpenFlyoutLayoutUpdate();
 		_isPopupAnimationPlaying = true;
+		UpdateSwipeDismissManipulationMode();
 		SetTransitionState(DesktopFlyoutTransitionState.Closing);
 		if (!closeFromCurrentTransform)
 		{
@@ -265,7 +269,7 @@ public partial class DesktopFlyout
 	private void CompleteOpen()
 	{
 		StopSwipeDismissRestoreAnimation();
-		ResetSwipeDismissTracking();
+		_isSwipeDismissDragging = false;
 		SetOpenTransform();
 		_isPopupAnimationPlaying = false;
 
@@ -277,6 +281,7 @@ public partial class DesktopFlyout
 		}
 
 		IsOpen = true;
+		UpdateSwipeDismissManipulationMode();
 		if (ShouldActivateOnOpen())
 		{
 			PrepareInitialFocus();
@@ -303,7 +308,9 @@ public partial class DesktopFlyout
 		_placementUpdatePending = false;
 		StopAutoCloseTimer();
 		StopSwipeDismissRestoreAnimation();
-		ResetSwipeDismissTracking();
+		_isSwipeDismissDragging = false;
+		_isPointerOverFlyout = false;
+		_hasFlyoutKeyboardFocus = false;
 		RestoreFocusSuppression();
 		ResetPressedScale();
 		SetClosedTransform(_activePopupDirection);
@@ -338,6 +345,14 @@ public partial class DesktopFlyout
 			? fromCurrentTransform ? currentOffset : closedOffset
 			: fromCurrentTransform ? currentOffset : 0;
 		var to = opening ? 0 : closedOffset;
+		if (!opening && fromCurrentTransform)
+		{
+			// Continue the drag's linear travel through the remaining distance.
+			var duration = TimeSpan.FromMilliseconds(Math.Max(1, Math.Truncate(Math.Abs(to - from) * 0.4D)));
+			return CompositionTransitionHelpers.CreateTranslationAnimation(
+				rootGrid, targetProperty, (float)from, (float)to, duration, Vector2.Zero, Vector2.One);
+		}
+
 		return CompositionTransitionHelpers.CreateFlyoutTranslationAnimation(
 			rootGrid,
 			targetProperty,
@@ -349,11 +364,19 @@ public partial class DesktopFlyout
 
 	private void SetOpenTransform()
 	{
+		if (RootGrid is not null)
+		{
+			RootGrid.Opacity = 1;
+		}
 		SetRootTranslation(0, 0);
 	}
 
 	private void SetClosedTransform(DesktopFlyoutPopupDirection popupDirection)
 	{
+		if (RootGrid is not null)
+		{
+			RootGrid.Opacity = 1;
+		}
 		SetRootTranslation(GetClosedXOffset(popupDirection), GetClosedYOffset(popupDirection));
 	}
 

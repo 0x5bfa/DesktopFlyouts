@@ -16,7 +16,7 @@ internal sealed record FlyoutSampleConfiguration(
 		DesktopFlyoutSampleKind.StartMenu => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
 		DesktopFlyoutSampleKind.ControlCenter => new(CanEditPosition: true, CanEditBehavior: true),
 		DesktopFlyoutSampleKind.AppNotification => new(
-			DesktopFlyoutWorkAreaPosition.TopRight, DesktopFlyoutPopupDirection.RightToLeft,
+			DesktopFlyoutWorkAreaPosition.BottomRight, DesktopFlyoutPopupDirection.RightToLeft,
 			CanEditPosition: true, CanEditDirection: true, CanEditSeverity: true),
 		DesktopFlyoutSampleKind.NotificationCenter => new(Direction: DesktopFlyoutPopupDirection.RightToLeft),
 		DesktopFlyoutSampleKind.Widgets => new(

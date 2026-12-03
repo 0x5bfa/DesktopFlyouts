@@ -2,7 +2,18 @@
 
 ## Unreleased
 
+### Flyout interaction
+
+- Fix swipe tracking in XAML islands. Swipes follow the pointer on the active axis, settle back
+  below the dismissal threshold, and leave interactive controls available. Timed swipe-enabled
+  flyouts pause while hovered, keyboard-focused, or being dragged.
+- Resolve non-finite swipe thresholds to half the flyout's size along the swipe axis.
+
 ### Sample apps
+
+- Open App Notification at the bottom right by default, open its details by selecting the result,
+  and dismiss it with a half-width swipe or Delete. Use the Windows notification duration on
+  Windows and five seconds on Uno.
 
 - Restore the Start Menu visuals and center it at the bottom, update the Notification Center and
   Widgets placements, and use a non-activating opening mode for the UWP Desktop Switch Indicator to avoid its

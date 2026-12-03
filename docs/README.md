@@ -179,8 +179,12 @@ demo data. Choose a sample, then use **Toggle open** to preview its work-area pl
   dismissal and **Clear all**.
 - **Widgets** opens at the bottom left and enters from the left.
 - **App Notification** previews a backup result. Select **Success**, **Warning**, or **Error**
-  while it is open, and use **View details** to expand the result. The default preview enters
-  from the right at the top right. Position and animation direction take effect on the next open.
+  while it is open. Select the result, press **Enter** or **Space** when it has focus, or use
+  **View details** to expand it. The preview enters from the right at the bottom right by default.
+  Drag it outward at least halfway and release, use
+  **Dismiss**, or press **Delete** while focus is in the notification to close it. The auto-close
+  delay uses the Windows notification duration on WinUI and UWP, and five seconds on Uno.
+  Position and animation direction take effect on the next open.
 - **Desktop Switch Indicator** cycles through demo desktop names at the bottom center and closes automatically
   without keeping keyboard focus. The UWP sample uses `NoActivateOnOpen`.
 - **Transfer Queue** renders one island per transfer. Keep the flyout open while using
@@ -302,8 +306,15 @@ it changes. `IsOpen` becomes true after opening completes and false after closin
 - `Show` during closing queues reopening; a newer `Hide` cancels it.
 
 Windows hosts also respect the system animation setting. `AutoCloseDelay` starts after opening;
-zero or negative values disable it. Changing it while open restarts the timer. Swipe thresholds
-use DIPs. Construct, operate, and dispose the flyout on its owning UI thread.
+zero or negative values disable it. Changing it while open restarts the timer. With swipe dismissal
+enabled, the timer pauses during a swipe, while the pointer hovers over the flyout, or while it
+has keyboard focus, and starts a full countdown when interaction ends.
+
+Swipe opposite the active popup direction and release to dismiss. Moving back below
+`SwipeDismissThreshold` before release returns the flyout to its original position. The threshold
+is measured in DIPs. Set it to `double.NaN` to use half the flyout's width or height along the
+swipe axis. Buttons and other interactive controls keep their own gestures. Construct, operate,
+and dispose the flyout on its owning UI thread.
 
 ## Position requests
 

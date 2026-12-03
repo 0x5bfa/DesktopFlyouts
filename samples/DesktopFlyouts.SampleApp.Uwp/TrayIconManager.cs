@@ -119,7 +119,7 @@ internal sealed class TrayIconManager
 			if (_flyout is not null)
 			{
 				var requestedPosition = _selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.DesktopSwitchIndicator
-					or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
+					or DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
 					? FlyoutSampleConfiguration.For(_selectedExample).CreatePosition() : position;
 				await _flyout.InvokeAsync(flyout => Toggle(flyout, requestedPosition));
 			}
@@ -224,9 +224,12 @@ internal sealed class TrayIconManager
 			DesktopFlyoutSampleKind.DesktopSwitchIndicator => DesktopFlyoutActivationMode.NoActivateOnOpen,
 			_ => DesktopFlyoutActivationMode.Activate,
 		};
-		content.IsSwipeToDismissEnabled = example is DesktopFlyoutSampleKind.AppNotification;
-		content.AutoCloseDelay = example is DesktopFlyoutSampleKind.DesktopSwitchIndicator ? TimeSpan.FromSeconds(1.5) : TimeSpan.Zero;
-		return content;	}
+		if (example is DesktopFlyoutSampleKind.DesktopSwitchIndicator)
+		{
+			content.AutoCloseDelay = TimeSpan.FromSeconds(1.5);
+		}
+		return content;
+	}
 
 	internal void SetNotificationSeverity(int severity)
 	{

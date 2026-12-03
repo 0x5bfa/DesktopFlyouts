@@ -83,6 +83,15 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_islands = new DesktopFlyoutIslandCollection(this);
 		Presenter = new DesktopFlyoutPresenter(this);
 		_hostContainer = new DesktopFlyoutLayoutPanel(Presenter);
+		_hostContainer.ManipulationStarting += HostContainer_ManipulationStarting;
+		_hostContainer.ManipulationStarted += HostContainer_ManipulationStarted;
+		_hostContainer.ManipulationDelta += HostContainer_ManipulationDelta;
+		_hostContainer.ManipulationCompleted += HostContainer_ManipulationCompleted;
+		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
+#if !HAS_UNO
+		_hostContainer.PointerPressed += HostContainer_PointerPressed;
+		_hostContainer.PointerCaptureLost += HostContainer_PointerCaptureLost;
+#endif
 
 #if !HAS_UNO
 		_hostCanvas = new Canvas();
@@ -143,11 +152,12 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 	private void DetachRootHandlers()
 	{
 		RootGrid?.GettingFocus -= RootGrid_GettingFocus;
+		RootGrid?.GotFocus -= RootGrid_FocusChanged;
+		RootGrid?.LostFocus -= RootGrid_FocusChanged;
 		RootGrid?.SizeChanged -= RootGrid_SizeChanged;
+		RootGrid?.PointerEntered -= RootGrid_PointerEntered;
 		RootGrid?.PointerPressed -= RootGrid_PointerPressed;
-		RootGrid?.PointerMoved -= RootGrid_PointerMoved;
 		RootGrid?.PointerReleased -= RootGrid_PointerReleased;
-		RootGrid?.PointerCanceled -= RootGrid_PointerCanceled;
 		RootGrid?.PointerCaptureLost -= RootGrid_PointerCaptureLost;
 		RootGrid?.PointerExited -= RootGrid_PointerExited;
 	}
@@ -164,7 +174,8 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		CancelOpenFlyoutLayoutUpdate();
 		StopTransitionAnimation();
 		StopSwipeDismissRestoreAnimation();
-		ResetSwipeDismissTracking();
+		_isSwipeDismissDragging = false;
+		ReleaseSwipeDismissMouseCapture();
 		ResetPressedScale();
 		SetOpenTransform();
 		_isPopupAnimationPlaying = false;
@@ -190,6 +201,15 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		}
 #endif
 		DetachRootHandlers();
+		_hostContainer.ManipulationStarting -= HostContainer_ManipulationStarting;
+		_hostContainer.ManipulationStarted -= HostContainer_ManipulationStarted;
+		_hostContainer.ManipulationDelta -= HostContainer_ManipulationDelta;
+		_hostContainer.ManipulationCompleted -= HostContainer_ManipulationCompleted;
+		_hostContainer.PointerCanceled -= HostContainer_PointerCanceled;
+#if !HAS_UNO
+		_hostContainer.PointerPressed -= HostContainer_PointerPressed;
+		_hostContainer.PointerCaptureLost -= HostContainer_PointerCaptureLost;
+#endif
 		Presenter.TemplateChanged -= Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated -= Presenter_LayoutInvalidated;
 		Presenter.ReleasePresentationResources();

@@ -79,8 +79,10 @@ internal partial class TrayIconManager : IDisposable
 			DesktopFlyoutSampleKind.DesktopSwitchIndicator => DesktopFlyoutActivationMode.NeverActivate,
 			_ => DesktopFlyoutActivationMode.Activate,
 		};
-		content.IsSwipeToDismissEnabled = example is DesktopFlyoutSampleKind.AppNotification;
-		content.AutoCloseDelay = example is DesktopFlyoutSampleKind.DesktopSwitchIndicator ? TimeSpan.FromSeconds(1.5) : TimeSpan.Zero;
+		if (example is DesktopFlyoutSampleKind.DesktopSwitchIndicator)
+		{
+			content.AutoCloseDelay = TimeSpan.FromSeconds(1.5);
+		}
 		return content;
 	}
 
@@ -119,7 +121,7 @@ internal partial class TrayIconManager : IDisposable
 			Flyout.Hide();
 		}
 		else if (SelectedFlyoutExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.DesktopSwitchIndicator
-			or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets)
+			or DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets)
 		{
 			Flyout.Show(FlyoutSampleConfiguration.For(SelectedFlyoutExample).CreatePosition());
 		}

@@ -123,6 +123,7 @@ public partial class DesktopFlyout
 		if (_disposed ||
 			!IsOpen ||
 			_isPopupAnimationPlaying ||
+			IsSwipeDismissInProgress ||
 			_isUpdatingOpenFlyoutLayout ||
 			_isOpenFlyoutLayoutUpdateQueued ||
 			RootGrid is null ||

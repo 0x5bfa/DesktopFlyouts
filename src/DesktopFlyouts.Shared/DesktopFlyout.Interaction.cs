@@ -4,17 +4,17 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using FoundationPoint = Windows.Foundation.Point;
-
 #if UWP
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
 #elif WASDK
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -29,17 +29,19 @@ public partial class DesktopFlyout
 	private DispatcherTimer? _restoreActivationTimer;
 	private CompositionAnimationOperation? _pressScaleAnimation;
 	private CompositionAnimationOperation? _swipeDismissRestoreAnimation;
-	private FoundationPoint _swipeDismissStartPoint;
+#if !HAS_UNO
+	private (UIElement Element, Pointer Pointer)? _swipeDismissMouseCapture;
+#endif
 	private double _pressScaleTargetScale = 1.0D;
-	private uint _swipeDismissPointerId;
+	private int _swipeDismissGesture;
 	private int _restoreActivationTickCount;
 	private readonly List<(Control Control, bool IsTabStop)> _suppressedTabStopStates = [];
 	private readonly List<(FrameworkElement Element, bool AllowFocusOnInteraction)> _suppressedInteractionFocusStates = [];
-	private bool _isSwipeDismissTracking;
 	private bool _isSwipeDismissDragging;
+	private bool _isPointerOverFlyout;
+	private bool _hasFlyoutKeyboardFocus;
 	private bool _isFocusManagerGettingFocusSubscribed;
-	private const double SwipeDismissDragStartThreshold = 4.0D;
-	private const double SwipeDismissAxisDominanceRatio = 1.2D;
+	private bool IsSwipeDismissInProgress => _isSwipeDismissDragging || _swipeDismissRestoreAnimation is not null;
 
 	/// <summary>
 	/// Moves focus into the flyout's XAML island.
@@ -88,7 +90,8 @@ public partial class DesktopFlyout
 	{
 		StopAutoCloseTimer();
 
-		if (_disposed || !IsOpen || AutoCloseDelay <= TimeSpan.Zero)
+		if (_disposed || !IsOpen || _isPopupAnimationPlaying || AutoCloseDelay <= TimeSpan.Zero ||
+			IsSwipeDismissInProgress || (IsSwipeToDismissEnabled && (_isPointerOverFlyout || _hasFlyoutKeyboardFocus)))
 		{
 			return;
 		}
@@ -168,202 +171,115 @@ public partial class DesktopFlyout
 			ReferenceEquals(frameworkElement.XamlRoot, rootGrid.XamlRoot);
 	}
 
+	private void UpdateSwipeDismissManipulationMode()
+	{
+		var mode = !_disposed && IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying
+			? IsVerticalDirection ? ManipulationModes.TranslateY : ManipulationModes.TranslateX
+			: ManipulationModes.System;
+		_hostContainer.ManipulationMode = mode;
+		if (mode == ManipulationModes.System)
+		{
+			ReleaseSwipeDismissMouseCapture();
+		}
+	}
+
+	private void ReleaseSwipeDismissMouseCapture()
+	{
+#if !HAS_UNO
+		if (_swipeDismissMouseCapture is { } capture)
+		{
+			_swipeDismissMouseCapture = null;
+			capture.Element.ReleasePointerCapture(capture.Pointer);
+		}
+#endif
+	}
+
 	private bool CanStartSwipeDismiss()
 	{
-		return IsSwipeToDismissEnabled &&
-			IsOpen &&
-			RootGrid is not null &&
-			GetSwipeDismissMaxDistance() > 0;
+		return IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying &&
+			!IsSwipeDismissInProgress && GetSwipeDismissEndOffset() != 0;
 	}
 
-	private void StartSwipeDismiss(PointerRoutedEventArgs e)
+	private bool IsSwipeDismissSource(object? source)
 	{
-		if (RootGrid is null)
+		for (var element = source as DependencyObject; element is not null && element != _hostContainer;
+			element = VisualTreeHelper.GetParent(element))
 		{
-			return;
-		}
+			if (element is ButtonBase or TextBox or RichEditBox or PasswordBox or ComboBox or Slider or ScrollBar or ToggleSwitch)
+			{
+				return false;
+			}
 
-		_swipeDismissPointerId = e.Pointer.PointerId;
-		_swipeDismissStartPoint = e.GetCurrentPoint(RootGrid).Position;
-		_isSwipeDismissTracking = true;
-		_isSwipeDismissDragging = false;
-	}
-
-	private bool UpdateSwipeDismiss(PointerRoutedEventArgs e)
-	{
-		if (!_isSwipeDismissTracking || RootGrid is null || e.Pointer.PointerId != _swipeDismissPointerId)
-		{
-			return false;
-		}
-
-		var currentPoint = e.GetCurrentPoint(RootGrid).Position;
-		var deltaX = currentPoint.X - _swipeDismissStartPoint.X;
-		var deltaY = currentPoint.Y - _swipeDismissStartPoint.Y;
-
-		if (!TryGetSwipeDismissTranslation(deltaX, deltaY, out var translateX, out var translateY))
-		{
-			return false;
-		}
-
-		if (!_isSwipeDismissDragging)
-		{
-			_isSwipeDismissDragging = true;
-			StopAutoCloseTimer();
-			RestorePressedScale();
-		}
-
-		if (RootGrid is null)
-		{
-			return false;
-		}
-
-		StopSwipeDismissRestoreAnimation();
-		SetRootTranslation(translateX, translateY);
-		return true;
-	}
-
-	private bool CompleteSwipeDismiss(PointerRoutedEventArgs e)
-	{
-		if (!_isSwipeDismissTracking || e.Pointer.PointerId != _swipeDismissPointerId)
-		{
-			return false;
-		}
-
-		var shouldDismiss = _isSwipeDismissDragging && GetSwipeDismissDistance() >= GetResolvedSwipeDismissThreshold();
-		var shouldRestore = _isSwipeDismissDragging && !shouldDismiss;
-		ResetSwipeDismissTracking();
-
-		if (shouldDismiss)
-		{
-			ResetPressedScale();
-			Hide(true);
-			return true;
-		}
-
-		if (shouldRestore)
-		{
-			AnimateSwipeDismissRestore();
+			if (element == RootGrid)
+			{
+				return true;
+			}
 		}
 
 		return false;
 	}
 
+	private double GetSwipeDismissEndOffset()
+	{
+		return IsVerticalDirection ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
+	}
+
+	private void UpdateSwipeDismiss(double cumulativeTranslation)
+	{
+		var endOffset = GetSwipeDismissEndOffset();
+		var direction = Math.Sign(endOffset);
+		var distance = Math.Clamp(direction * cumulativeTranslation, 0, Math.Abs(endOffset));
+		var offset = direction * distance;
+		SetRootTranslation(IsVerticalDirection ? 0 : offset, IsVerticalDirection ? offset : 0);
+		// Windows marks the commit point with a discrete opacity change.
+		RootGrid!.Opacity = distance >= GetResolvedSwipeDismissThreshold() ? 0.99 : 1;
+	}
+
 	private void CancelSwipeDismiss()
 	{
-		var shouldRestore = _isSwipeDismissDragging;
-		ResetSwipeDismissTracking();
-
-		if (shouldRestore)
+		if (_isSwipeDismissDragging)
 		{
+			_isSwipeDismissDragging = false;
 			AnimateSwipeDismissRestore();
 		}
 	}
 
-	private void ResetSwipeDismissTracking()
-	{
-		_isSwipeDismissTracking = false;
-		_isSwipeDismissDragging = false;
-		_swipeDismissPointerId = 0;
-	}
-
-	private bool TryGetSwipeDismissTranslation(double deltaX, double deltaY, out double translateX, out double translateY)
-	{
-		translateX = 0;
-		translateY = 0;
-
-		var closedX = GetClosedXOffset(_activePopupDirection);
-		if (closedX != 0)
-		{
-			var primaryDistance = Math.Max(0, Math.Sign(closedX) * deltaX);
-			if (!CanStartSwipeDismissDrag(primaryDistance, Math.Abs(deltaY)))
-			{
-				return false;
-			}
-
-			translateX = Math.Sign(closedX) * Math.Min(primaryDistance, Math.Abs(closedX));
-			return true;
-		}
-
-		var closedY = GetClosedYOffset(_activePopupDirection);
-		if (closedY == 0)
-		{
-			return false;
-		}
-
-		var verticalPrimaryDistance = Math.Max(0, Math.Sign(closedY) * deltaY);
-		if (!CanStartSwipeDismissDrag(verticalPrimaryDistance, Math.Abs(deltaX)))
-		{
-			return false;
-		}
-
-		translateY = Math.Sign(closedY) * Math.Min(verticalPrimaryDistance, Math.Abs(closedY));
-		return true;
-	}
-
-	private bool CanStartSwipeDismissDrag(double primaryDistance, double secondaryDistance)
-	{
-		if (_isSwipeDismissDragging)
-		{
-			return true;
-		}
-
-		if (primaryDistance < SwipeDismissDragStartThreshold)
-		{
-			return false;
-		}
-
-		return primaryDistance >= secondaryDistance * SwipeDismissAxisDominanceRatio;
-	}
-
 	private double GetSwipeDismissDistance()
 	{
-		var closedX = GetClosedXOffset(_activePopupDirection);
-		if (closedX != 0)
-		{
-			return Math.Max(0, Math.Sign(closedX) * GetRootTranslationX());
-		}
-
-		var closedY = GetClosedYOffset(_activePopupDirection);
-		return closedY == 0
-			? 0
-			: Math.Max(0, Math.Sign(closedY) * GetRootTranslationY());
-	}
-
-	private double GetSwipeDismissMaxDistance()
-	{
-		var closedX = GetClosedXOffset(_activePopupDirection);
-		if (closedX != 0)
-		{
-			return Math.Abs(closedX);
-		}
-
-		return Math.Abs(GetClosedYOffset(_activePopupDirection));
+		return Math.Abs(IsVerticalDirection ? GetRootTranslationY() : GetRootTranslationX());
 	}
 
 	private double GetResolvedSwipeDismissThreshold()
 	{
-		if (double.IsNaN(SwipeDismissThreshold) || double.IsInfinity(SwipeDismissThreshold))
-		{
-			return Math.Min(80.0D, Math.Max(1.0D, GetSwipeDismissMaxDistance()));
-		}
-
-		return Math.Clamp(SwipeDismissThreshold, 1.0D, Math.Max(1.0D, GetSwipeDismissMaxDistance()));
+		var bounds = _hostContainer.ContentBounds;
+		var size = IsVerticalDirection ? bounds.Height : bounds.Width;
+		var threshold = double.IsFinite(SwipeDismissThreshold) ? SwipeDismissThreshold : size / 2;
+		return Math.Clamp(threshold, 1.0D, Math.Max(1.0D, Math.Abs(GetSwipeDismissEndOffset())));
 	}
 
 	private void AnimateSwipeDismissRestore()
 	{
-		StopSwipeDismissRestoreAnimation();
+		RootGrid!.Opacity = 1;
 
-		if (!AreTransitionAnimationsEnabled)
+		if (!AreTransitionAnimationsEnabled || GetSwipeDismissDistance() == 0)
 		{
-			SetOpenTransform();
-			RestartAutoCloseTimer();
+			CompleteSwipeDismissRestore();
 			return;
 		}
 
 		_swipeDismissRestoreAnimation = CreateFlyoutTranslationAnimation(opening: true, fromCurrentTransform: true);
 		_swipeDismissRestoreAnimation.Completed += SwipeDismissRestoreAnimation_Completed;
 		_swipeDismissRestoreAnimation.Start();
+	}
+
+	private void CompleteSwipeDismissRestore()
+	{
+		SetOpenTransform();
+		RestartAutoCloseTimer();
+		if (_layoutUpdatePending || _placementUpdatePending)
+		{
+			UpdateOpenFlyoutLayout();
+		}
 	}
 
 	private void StopSwipeDismissRestoreAnimation()

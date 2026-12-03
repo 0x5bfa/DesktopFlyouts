@@ -40,12 +40,12 @@ public partial class DesktopFlyout
 	public partial bool IsSwipeToDismissEnabled { get; set; }
 
 	/// <summary>
-	/// Gets or sets the swipe distance in DIPs required to dismiss the flyout.
+	/// Gets or sets the swipe distance in DIPs at which releasing dismisses the flyout.
 	/// </summary>
 	/// <value>The swipe threshold in device-independent pixels. The default is <c>80</c>.</value>
 	/// <remarks>
 	/// The effective threshold is clamped to the available dismiss distance. <see cref="double.NaN"/>
-	/// and infinity use a default threshold based on that available distance.
+	/// and infinity use half the flyout's size along the swipe axis.
 	/// </remarks>
 	[GeneratedDependencyProperty(DefaultValue = 80.0D)]
 	public partial double SwipeDismissThreshold { get; set; }
@@ -65,6 +65,10 @@ public partial class DesktopFlyout
 	public partial DesktopFlyoutActivationMode ActivationMode { get; set; }
 
 	/// <summary>Gets or sets the delay after opening before automatic close; zero disables it.</summary>
+	/// <remarks>
+	/// When swipe dismissal is enabled, the timer waits for the pointer, keyboard focus, and swipe
+	/// gesture to leave the flyout before counting down again.
+	/// </remarks>
 	[GeneratedDependencyProperty(DefaultValueCallback = nameof(GetDefaultAutoCloseDelay))]
 	public partial TimeSpan AutoCloseDelay { get; set; }
 
@@ -124,6 +128,22 @@ public partial class DesktopFlyout
 
 	partial void OnAutoCloseDelayPropertyChanged(DependencyPropertyChangedEventArgs e)
 	{
+		RestartAutoCloseTimer();
+	}
+
+	partial void OnIsSwipeToDismissEnabledPropertyChanged(DependencyPropertyChangedEventArgs e)
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		if (!IsSwipeToDismissEnabled)
+		{
+			CancelSwipeDismiss();
+		}
+
+		UpdateSwipeDismissManipulationMode();
 		RestartAutoCloseTimer();
 	}
 
