@@ -66,8 +66,8 @@ public partial class DesktopFlyout
 
 	/// <summary>Gets or sets the delay after opening before automatic close; zero disables it.</summary>
 	/// <remarks>
-	/// When swipe dismissal is enabled, the timer waits for the pointer, keyboard focus, and swipe
-	/// gesture to leave the flyout before counting down again.
+	/// When swipe dismissal is enabled, the timer waits for hover, keyboard focus, press, and
+	/// drag interactions to end before counting down again.
 	/// </remarks>
 	[GeneratedDependencyProperty(DefaultValueCallback = nameof(GetDefaultAutoCloseDelay))]
 	public partial TimeSpan AutoCloseDelay { get; set; }
@@ -140,6 +140,7 @@ public partial class DesktopFlyout
 
 		if (!IsSwipeToDismissEnabled)
 		{
+			_pressPointerId = null;
 			CancelSwipeDismiss();
 		}
 

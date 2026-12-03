@@ -36,11 +36,13 @@ public sealed partial class AppNotification : DesktopFlyout
 		(BackupResult.Severity, BackupResult.Title, BackupResult.Message, Details.Text) = result;
 	}
 
-	private void BackupResult_Tapped(object sender, TappedRoutedEventArgs e) => ToggleDetails();
+	private void BackupResult_Tapped(object sender, TappedRoutedEventArgs e)
+	{
+		e.Handled = true;
+		HideAfterActivation();
+	}
 
-	private void Details_Click(object sender, RoutedEventArgs e) => ToggleDetails();
-
-	private void ToggleDetails()
+	private void Details_Click(object sender, RoutedEventArgs e)
 	{
 		var show = Details.Visibility == Visibility.Collapsed;
 		Details.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -59,7 +61,7 @@ public sealed partial class AppNotification : DesktopFlyout
 		else if (ReferenceEquals(e.OriginalSource, BackupResult) && e.Key is VirtualKey.Enter or VirtualKey.Space)
 		{
 			e.Handled = true;
-			ToggleDetails();
+			HideAfterActivation();
 		}
 	}
 }

@@ -179,8 +179,9 @@ demo data. Choose a sample, then use **Toggle open** to preview its work-area pl
   dismissal and **Clear all**.
 - **Widgets** opens at the bottom left and enters from the left.
 - **App Notification** previews a backup result. Select **Success**, **Warning**, or **Error**
-  while it is open. Select the result, press **Enter** or **Space** when it has focus, or use
-  **View details** to expand it. The preview enters from the right at the bottom right by default.
+  while it is open. Use **View details** to expand it. Click or tap the result, or press **Enter**
+  or **Space** when it has focus, to activate the card and play its shrink-and-slide exit.
+  The preview enters from the right at the bottom right by default.
   Drag it outward at least halfway and release, use
   **Dismiss**, or press **Delete** while focus is in the notification to close it. The auto-close
   delay uses the Windows notification duration on WinUI and UWP, and five seconds on Uno.
@@ -305,10 +306,14 @@ it changes. `IsOpen` becomes true after opening completes and false after closin
 - `Hide` during opening defers closing; a newer `Show` cancels that deferred close.
 - `Show` during closing queues reopening; a newer `Hide` cancels it.
 
+Call `HideAfterActivation()` after the flyout content's primary action to close with the Windows
+notification activation animation. The card scales to 90% around its center in 333 ms, then
+slides horizontally from 500 to 667 ms. The method follows the same lifecycle rules as `Hide`.
+
 Windows hosts also respect the system animation setting. `AutoCloseDelay` starts after opening;
 zero or negative values disable it. Changing it while open restarts the timer. With swipe dismissal
-enabled, the timer pauses during a swipe, while the pointer hovers over the flyout, or while it
-has keyboard focus, and starts a full countdown when interaction ends.
+enabled, the timer pauses while the flyout is hovered, keyboard-focused, pressed, or dragged.
+A full countdown starts when interaction ends.
 
 Swipe opposite the active popup direction and release to dismiss. Moving back below
 `SwipeDismissThreshold` before release returns the flyout to its original position. The threshold

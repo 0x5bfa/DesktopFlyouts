@@ -40,8 +40,8 @@ public partial class DesktopFlyout
 		StopTransitionAnimation();
 		StopSwipeDismissRestoreAnimation();
 		RestoreFocusSuppression();
-		ResetPressedScale();
 		_isSwipeDismissDragging = false;
+		_pressPointerId = null;
 		ReleaseSwipeDismissMouseCapture();
 		_isPointerOverFlyout = false;
 		_hasFlyoutKeyboardFocus = false;
@@ -53,15 +53,10 @@ public partial class DesktopFlyout
 			return;
 		}
 
-		RootGrid.SizeChanged += RootGrid_SizeChanged;
-		UpdateRootScaleCenterPoint();
 		RootGrid.GettingFocus += RootGrid_GettingFocus;
 		RootGrid.GotFocus += RootGrid_FocusChanged;
 		RootGrid.LostFocus += RootGrid_FocusChanged;
 		RootGrid.PointerEntered += RootGrid_PointerEntered;
-		RootGrid.PointerPressed += RootGrid_PointerPressed;
-		RootGrid.PointerReleased += RootGrid_PointerReleased;
-		RootGrid.PointerCaptureLost += RootGrid_PointerCaptureLost;
 		RootGrid.PointerExited += RootGrid_PointerExited;
 		if (!_isFocusManagerGettingFocusSubscribed)
 		{
@@ -218,35 +213,42 @@ public partial class DesktopFlyout
 		_host?.RestoreActivationState();
 	}
 
-	private void RootGrid_PointerPressed(object sender, PointerRoutedEventArgs e)
-	{
-		if (RootGrid is not null && !_isPopupAnimationPlaying && IsPressedScaleEnabled() && RootGrid.CapturePointer(e.Pointer))
-		{
-			_isPressAnimationActive = true;
-			AnimatePressedScale(GetResolvedPressedScale(), TimeSpan.FromMilliseconds(110));
-		}
-	}
-
-	private void RootGrid_PointerReleased(object sender, PointerRoutedEventArgs e)
-	{
-		RootGrid?.ReleasePointerCapture(e.Pointer);
-		RestorePressedScale();
-	}
-
-#if !HAS_UNO
 	private void HostContainer_PointerPressed(object sender, PointerRoutedEventArgs e)
 	{
+		if (_pressPointerId.HasValue || !CanStartSwipeDismiss() ||
+			e.OriginalSource is not UIElement element || !IsSwipeDismissSource(element))
+		{
+			return;
+		}
+
+		var isMouse = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse;
+		var isPrimaryPress = isMouse
+			? e.GetCurrentPoint(_hostContainer).Properties.IsLeftButtonPressed
+			: e.Pointer.IsInContact;
+		if (!isPrimaryPress)
+		{
+			return;
+		}
+
+		_pressPointerId = e.Pointer.PointerId;
+		StopAutoCloseTimer();
+#if !HAS_UNO
 		// Keep receiving mouse input across the native window region while preserving its source.
-		if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse && CanStartSwipeDismiss() &&
-			e.OriginalSource is UIElement element && IsSwipeDismissSource(element) &&
-			e.GetCurrentPoint(_hostContainer).Properties.IsLeftButtonPressed && element.CapturePointer(e.Pointer))
+		if (isMouse && element.CapturePointer(e.Pointer))
 		{
 			_swipeDismissMouseCapture = (element, e.Pointer);
 		}
+#endif
+	}
+
+	private void HostContainer_PointerReleased(object sender, PointerRoutedEventArgs e)
+	{
+		EndFlyoutPress(e.Pointer.PointerId);
 	}
 
 	private void HostContainer_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
 	{
+#if !HAS_UNO
 		if (_swipeDismissMouseCapture is { } capture && e.Pointer.PointerId == capture.Pointer.PointerId &&
 			ReferenceEquals(e.OriginalSource, capture.Element))
 		{
@@ -256,8 +258,9 @@ public partial class DesktopFlyout
 				CancelSwipeDismiss();
 			}
 		}
-	}
 #endif
+		EndFlyoutPress(e.Pointer.PointerId);
+	}
 
 	private void HostContainer_PointerCanceled(object sender, PointerRoutedEventArgs e)
 	{
@@ -271,12 +274,7 @@ public partial class DesktopFlyout
 			}
 		}
 		CancelSwipeDismiss();
-		RestorePressedScale();
-	}
-
-	private void RootGrid_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
-	{
-		RestorePressedScale();
+		EndFlyoutPress(e.Pointer.PointerId);
 	}
 
 	private void RootGrid_PointerEntered(object sender, PointerRoutedEventArgs e)
@@ -293,6 +291,7 @@ public partial class DesktopFlyout
 
 	private void RootGrid_PointerExited(object sender, PointerRoutedEventArgs e)
 	{
+		EndFlyoutPress(e.Pointer.PointerId);
 		if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
 		{
 			_isPointerOverFlyout = false;
@@ -301,7 +300,6 @@ public partial class DesktopFlyout
 				RestartAutoCloseTimer();
 			}
 		}
-		RestorePressedScale();
 	}
 
 	private void RootGrid_FocusChanged(object sender, RoutedEventArgs e)
@@ -354,7 +352,6 @@ public partial class DesktopFlyout
 		_swipeDismissGesture++;
 		_isSwipeDismissDragging = true;
 		StopAutoCloseTimer();
-		RestorePressedScale();
 		e.Handled = true;
 	}
 
@@ -391,7 +388,7 @@ public partial class DesktopFlyout
 			_isSwipeDismissDragging = false;
 			if (GetSwipeDismissDistance() >= GetResolvedSwipeDismissThreshold())
 			{
-				Hide(closeFromCurrentTransform: true);
+				Hide(CloseTransition.Swipe);
 			}
 			else
 			{
@@ -421,25 +418,12 @@ public partial class DesktopFlyout
 		}
 	}
 
-	private void PressScaleAnimation_Completed(object? sender, EventArgs e)
+	private void ActivationCloseStoryboard_Completed(object? sender, object e)
 	{
-		if (sender is not CompositionAnimationOperation animation || !ReferenceEquals(_pressScaleAnimation, animation))
+		if (!_disposed && _activationCloseStoryboard is not null && ReferenceEquals(sender, _activationCloseStoryboard))
 		{
-			return;
+			CompleteClose();
 		}
-
-		animation.Completed -= PressScaleAnimation_Completed;
-		_pressScaleAnimation = null;
-		animation.Dispose();
-		if (!_disposed)
-		{
-			SetRootScale(_pressScaleTargetScale, _pressScaleTargetScale);
-		}
-	}
-
-	private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e)
-	{
-		UpdateRootScaleCenterPoint();
 	}
 
 	private void EnvironmentTimer_Tick(object? sender, object e)
@@ -456,9 +440,10 @@ public partial class DesktopFlyout
 		{
 			Hide();
 		}
-		else if (_hasFlyoutKeyboardFocus)
+		else if (_hasFlyoutKeyboardFocus || _pressPointerId.HasValue)
 		{
 			_hasFlyoutKeyboardFocus = false;
+			_pressPointerId = null;
 			if (IsSwipeToDismissEnabled)
 			{
 				RestartAutoCloseTimer();

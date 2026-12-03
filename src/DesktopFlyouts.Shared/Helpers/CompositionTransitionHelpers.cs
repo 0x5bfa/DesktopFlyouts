@@ -44,21 +44,6 @@ internal static class CompositionTransitionHelpers
 
 		return new(target, animation, duration);
 	}
-
-	internal static CompositionAnimationOperation CreateScaleAnimation(
-		UIElement target, Vector3 from, Vector3 to, TimeSpan duration)
-	{
-		var compositor = ElementCompositionPreview.GetElementVisual(target).Compositor;
-		var animation = compositor.CreateVector3KeyFrameAnimation();
-		var easing = compositor.CreateCubicBezierEasingFunction(new(0.16F, 0.0F), new(0.3F, 1.0F));
-
-		animation.InsertKeyFrame(0.0F, from);
-		animation.InsertKeyFrame(1.0F, to, easing);
-		animation.Duration = duration;
-		animation.Target = "Scale";
-
-		return new(target, animation, duration);
-	}
 }
 
 internal sealed class CompositionAnimationOperation : IDisposable

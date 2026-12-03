@@ -118,7 +118,7 @@ stretched merely because a child island uses stars.
 | `TransitionState` | `DesktopFlyoutTransitionState` | `Closed` | Read-only | Current lifecycle phase. |
 | `IsLightDismissEnabled` | `bool` | `true` | Get/set, DP | Enables light dismissal when the host window is deactivated. |
 | `ActivationMode` | `DesktopFlyoutActivationMode` | `Activate` | Get/set, DP | Controls foreground activation and keyboard focus. |
-| `AutoCloseDelay` | `TimeSpan` | `TimeSpan.Zero` | Get/set, DP | Automatic close delay after opening. Zero or negative disables it. When swipe dismissal is enabled, hover, keyboard focus, and swipe interaction defer the countdown. |
+| `AutoCloseDelay` | `TimeSpan` | `TimeSpan.Zero` | Get/set, DP | Automatic close delay after opening. Zero or negative disables it. When swipe dismissal is enabled, hover, keyboard focus, pointer presses, and drags defer the countdown. |
 | `IsTransitionAnimationEnabled` | `bool` | `true` | Get/set, DP | Enables opening and closing animations. Windows hosts also respect the system animation setting. |
 | `IsSwipeToDismissEnabled` | `bool` | `false` | Get/set, DP | Enables dismissal by swiping opposite the active popup direction. |
 | `SwipeDismissThreshold` | `double` | `80.0` | Get/set, DP | Required distance in DIPs at release, constrained by the available dismiss distance. NaN or infinity uses half the flyout's size along the swipe axis. |
@@ -134,6 +134,7 @@ There are no inherited FrameworkElement dimensions, DataContext, Resources, or S
 ```csharp
 public void Show(DesktopFlyoutPosition position);
 public void Hide();
+public void HideAfterActivation();
 public void NavigateFocus(
     XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic);
 public void Dispose();
@@ -143,6 +144,7 @@ public void Dispose();
 | --- | --- |
 | `Show(position)` | Resolves a required position request and begins opening. `position == null` throws `ArgumentNullException`. A live tray request with no initial icon bounds is ignored. Opening completes asynchronously; observe `TransitionStateChanged`. Calls after disposal are ignored. |
 | `Hide()` | Begins closing. During opening, defers closing until opening completes. During closing, cancels a queued reopen. Calls after disposal are ignored. |
+| `HideAfterActivation()` | Follows the `Hide()` lifecycle and uses the notification activation transition when animations are enabled. Scales the card around its center to 90% in 333 ms, then translates it 400 DIPs horizontally between 500 and 667 ms. |
 | `NavigateFocus(reason)` | Requests focus navigation into the hosted island using the supplied platform navigation reason. Focus is suppressed in `NeverActivate` mode. |
 | `Dispose()` | Releases the host, islands' owned backdrop resources, timers, and environment monitoring. Cancels queued opening work. Repeated calls are safe; do not reuse the disposed instance. |
 

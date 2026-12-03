@@ -87,11 +87,10 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_hostContainer.ManipulationStarted += HostContainer_ManipulationStarted;
 		_hostContainer.ManipulationDelta += HostContainer_ManipulationDelta;
 		_hostContainer.ManipulationCompleted += HostContainer_ManipulationCompleted;
-		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
-#if !HAS_UNO
 		_hostContainer.PointerPressed += HostContainer_PointerPressed;
+		_hostContainer.PointerReleased += HostContainer_PointerReleased;
 		_hostContainer.PointerCaptureLost += HostContainer_PointerCaptureLost;
-#endif
+		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
 
 #if !HAS_UNO
 		_hostCanvas = new Canvas();
@@ -154,11 +153,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		RootGrid?.GettingFocus -= RootGrid_GettingFocus;
 		RootGrid?.GotFocus -= RootGrid_FocusChanged;
 		RootGrid?.LostFocus -= RootGrid_FocusChanged;
-		RootGrid?.SizeChanged -= RootGrid_SizeChanged;
 		RootGrid?.PointerEntered -= RootGrid_PointerEntered;
-		RootGrid?.PointerPressed -= RootGrid_PointerPressed;
-		RootGrid?.PointerReleased -= RootGrid_PointerReleased;
-		RootGrid?.PointerCaptureLost -= RootGrid_PointerCaptureLost;
 		RootGrid?.PointerExited -= RootGrid_PointerExited;
 	}
 
@@ -176,10 +171,9 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
 		ReleaseSwipeDismissMouseCapture();
-		ResetPressedScale();
 		SetOpenTransform();
 		_isPopupAnimationPlaying = false;
-		_hideAfterOpen = false;
+		_closeAfterOpen = null;
 		StopEnvironmentMonitoring();
 		_requestedPosition = null;
 		StopAutoCloseTimer();
@@ -205,11 +199,10 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_hostContainer.ManipulationStarted -= HostContainer_ManipulationStarted;
 		_hostContainer.ManipulationDelta -= HostContainer_ManipulationDelta;
 		_hostContainer.ManipulationCompleted -= HostContainer_ManipulationCompleted;
-		_hostContainer.PointerCanceled -= HostContainer_PointerCanceled;
-#if !HAS_UNO
 		_hostContainer.PointerPressed -= HostContainer_PointerPressed;
+		_hostContainer.PointerReleased -= HostContainer_PointerReleased;
 		_hostContainer.PointerCaptureLost -= HostContainer_PointerCaptureLost;
-#endif
+		_hostContainer.PointerCanceled -= HostContainer_PointerCanceled;
 		Presenter.TemplateChanged -= Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated -= Presenter_LayoutInvalidated;
 		Presenter.ReleasePresentationResources();

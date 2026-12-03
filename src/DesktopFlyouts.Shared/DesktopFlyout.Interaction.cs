@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 #if UWP
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -24,15 +23,13 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
-	private bool _isPressAnimationActive;
 	private DispatcherTimer? _autoCloseTimer;
 	private DispatcherTimer? _restoreActivationTimer;
-	private CompositionAnimationOperation? _pressScaleAnimation;
 	private CompositionAnimationOperation? _swipeDismissRestoreAnimation;
 #if !HAS_UNO
 	private (UIElement Element, Pointer Pointer)? _swipeDismissMouseCapture;
 #endif
-	private double _pressScaleTargetScale = 1.0D;
+	private uint? _pressPointerId;
 	private int _swipeDismissGesture;
 	private int _restoreActivationTickCount;
 	private readonly List<(Control Control, bool IsTabStop)> _suppressedTabStopStates = [];
@@ -91,7 +88,8 @@ public partial class DesktopFlyout
 		StopAutoCloseTimer();
 
 		if (_disposed || !IsOpen || _isPopupAnimationPlaying || AutoCloseDelay <= TimeSpan.Zero ||
-			IsSwipeDismissInProgress || (IsSwipeToDismissEnabled && (_isPointerOverFlyout || _hasFlyoutKeyboardFocus)))
+			IsSwipeDismissInProgress || (IsSwipeToDismissEnabled &&
+				(_isPointerOverFlyout || _hasFlyoutKeyboardFocus || _pressPointerId.HasValue)))
 		{
 			return;
 		}
@@ -244,6 +242,15 @@ public partial class DesktopFlyout
 		}
 	}
 
+	private void EndFlyoutPress(uint pointerId)
+	{
+		if (_pressPointerId == pointerId)
+		{
+			_pressPointerId = null;
+			RestartAutoCloseTimer();
+		}
+	}
+
 	private double GetSwipeDismissDistance()
 	{
 		return Math.Abs(IsVerticalDirection ? GetRootTranslationY() : GetRootTranslationX());
@@ -293,84 +300,6 @@ public partial class DesktopFlyout
 		_swipeDismissRestoreAnimation = null;
 		animation.Completed -= SwipeDismissRestoreAnimation_Completed;
 		animation.Dispose();
-	}
-
-	private void RestorePressedScale()
-	{
-		if (!_isPressAnimationActive)
-		{
-			return;
-		}
-
-		_isPressAnimationActive = false;
-		AnimatePressedScale(1.0D, TimeSpan.FromMilliseconds(240));
-	}
-
-	private void ResetPressedScale()
-	{
-		_isPressAnimationActive = false;
-		StopPressedScaleAnimation();
-		_pressScaleTargetScale = 1.0D;
-		SetRootScale(1.0D, 1.0D);
-	}
-
-	private void AnimatePressedScale(double scale, TimeSpan duration)
-	{
-		if (RootGrid is null)
-		{
-			return;
-		}
-
-		if (!AreSystemAnimationsEnabled)
-		{
-			StopPressedScaleAnimation();
-			SetRootScale(scale, scale);
-			_pressScaleTargetScale = scale;
-			return;
-		}
-
-		var currentScaleX = _pressScaleAnimation is null ? GetRootScaleX() : _pressScaleTargetScale;
-		var currentScaleY = _pressScaleAnimation is null ? GetRootScaleY() : _pressScaleTargetScale;
-
-		StopPressedScaleAnimation();
-		_pressScaleTargetScale = scale;
-		SetRootScale(currentScaleX, currentScaleY);
-		var animation = CompositionTransitionHelpers.CreateScaleAnimation(
-			RootGrid,
-			new Vector3((float)currentScaleX, (float)currentScaleY, 1),
-			new Vector3((float)scale, (float)scale, 1),
-			duration);
-		_pressScaleAnimation = animation;
-		animation.Completed += PressScaleAnimation_Completed;
-		animation.Start();
-	}
-
-	private void StopPressedScaleAnimation()
-	{
-		if (_pressScaleAnimation is null)
-		{
-			return;
-		}
-
-		var animation = _pressScaleAnimation;
-		_pressScaleAnimation = null;
-		animation.Completed -= PressScaleAnimation_Completed;
-		animation.Dispose();
-	}
-
-	private bool IsPressedScaleEnabled()
-	{
-		return AreSystemAnimationsEnabled && Math.Abs(GetResolvedPressedScale() - 1.0D) > 0.001D;
-	}
-
-	private double GetResolvedPressedScale()
-	{
-		if (double.IsNaN(Presenter.PressedScale) || double.IsInfinity(Presenter.PressedScale))
-		{
-			return 1.0D;
-		}
-
-		return Math.Clamp(Presenter.PressedScale, 0.1D, 2.0D);
 	}
 
 	private void UpdateFocusSuppression()

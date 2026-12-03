@@ -8,9 +8,17 @@ using System.Threading.Tasks;
 
 #if UWP
 using Windows.UI.Core;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Hosting;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Animation;
 #elif WASDK
+#if !HAS_UNO
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+#endif
 using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Media.Animation;
 #endif
 
 namespace DesktopFlyouts;
@@ -36,10 +44,18 @@ public partial class DesktopFlyout
 	private bool IsVerticalDirection => _activePopupDirection is DesktopFlyoutPopupDirection.BottomToTop or DesktopFlyoutPopupDirection.TopToBottom;
 
 	private bool _isPopupAnimationPlaying;
-	private bool _hideAfterOpen;
+	private CloseTransition? _closeAfterOpen;
 	private bool _showAfterClose;
 	private DesktopFlyoutPosition? _showAfterClosePosition;
 	private CompositionAnimationOperation? _transitionAnimation;
+	private Storyboard? _activationCloseStoryboard;
+
+	private enum CloseTransition
+	{
+		Default,
+		Swipe,
+		Activation,
+	}
 
 	/// <summary>
 	/// Opens the flyout using a position request resolved for this show operation.
@@ -62,7 +78,7 @@ public partial class DesktopFlyout
 		{
 			if (TransitionState is DesktopFlyoutTransitionState.Opening)
 			{
-				_hideAfterOpen = false;
+				_closeAfterOpen = null;
 			}
 			else
 			{
@@ -104,6 +120,7 @@ public partial class DesktopFlyout
 		StopRestoreActivationTimer();
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
+		_pressPointerId = null;
 		_isPopupAnimationPlaying = true;
 		UpdateSwipeDismissManipulationMode();
 		SetTransitionState(DesktopFlyoutTransitionState.Opening);
@@ -191,12 +208,19 @@ public partial class DesktopFlyout
 	/// call during closing cancels a queued reopen. <see cref="IsOpen"/> becomes
 	/// <see langword="false"/> after the close transition completes.
 	/// </remarks>
-	public void Hide()
-	{
-		Hide(false);
-	}
+	public void Hide() => Hide(CloseTransition.Default);
 
-	private void Hide(bool closeFromCurrentTransform)
+	/// <summary>
+	/// Closes the flyout with the Windows notification activation animation.
+	/// </summary>
+	/// <remarks>
+	/// Call after the content's primary action is invoked. With transitions enabled, the flyout
+	/// shrinks toward its center and then slides out horizontally. The same lifecycle rules as
+	/// <see cref="Hide()"/> apply.
+	/// </remarks>
+	public void HideAfterActivation() => Hide(CloseTransition.Activation);
+
+	private void Hide(CloseTransition transition)
 	{
 		StopAutoCloseTimer();
 		StopRestoreActivationTimer();
@@ -212,7 +236,7 @@ public partial class DesktopFlyout
 		{
 			if (TransitionState is DesktopFlyoutTransitionState.Opening)
 			{
-				_hideAfterOpen = true;
+				_closeAfterOpen = transition;
 			}
 			else
 			{
@@ -234,26 +258,88 @@ public partial class DesktopFlyout
 		_isPopupAnimationPlaying = true;
 		UpdateSwipeDismissManipulationMode();
 		SetTransitionState(DesktopFlyoutTransitionState.Closing);
-		if (!closeFromCurrentTransform)
+		if (_disposed || TransitionState is not DesktopFlyoutTransitionState.Closing || RootGrid is null)
+		{
+			return;
+		}
+
+		if (transition is not CloseTransition.Swipe)
 		{
 			SetOpenTransform();
 		}
 
-		if (AreTransitionAnimationsEnabled)
-		{
-			var animation = CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: closeFromCurrentTransform);
-			_transitionAnimation = animation;
-			animation.Completed += CloseCompositionAnimation_Completed;
-			animation.Start();
-		}
-		else
+		if (!AreTransitionAnimationsEnabled)
 		{
 			CompleteClose();
+			return;
 		}
+
+		if (transition is CloseTransition.Activation)
+		{
+			StartActivationCloseAnimation();
+			return;
+		}
+
+		var animation = CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
+		_transitionAnimation = animation;
+		animation.Completed += CloseCompositionAnimation_Completed;
+		animation.Start();
+	}
+
+	private void StartActivationCloseAnimation()
+	{
+		var rootGrid = RootGrid!;
+		rootGrid.RenderTransform = new CompositeTransform();
+		rootGrid.RenderTransformOrigin = new(0.5, 0.5);
+
+		// Windows 11 ToastStoryboard_Activated shrinks around the center, then slides out.
+		var storyboard = new Storyboard { Duration = new Duration(TimeSpan.FromMilliseconds(667)) };
+		AddTrack("ScaleX", 0, 1, 333, 0.9, new(0.17, 0), new(0, 1));
+		AddTrack("ScaleY", 0, 1, 333, 0.9, new(0.17, 0), new(0, 1));
+		AddTrack("TranslateX", 500, 0, 667, 400, new(1, 0), new(1, 1));
+
+		_activationCloseStoryboard = storyboard;
+		storyboard.Completed += ActivationCloseStoryboard_Completed;
+		storyboard.Begin();
+
+		void AddTrack(string property, int startMilliseconds, double from, int endMilliseconds, double to,
+			Windows.Foundation.Point controlPoint1, Windows.Foundation.Point controlPoint2)
+		{
+			var track = new DoubleAnimationUsingKeyFrames { EnableDependentAnimation = true };
+			track.KeyFrames.Add(new LinearDoubleKeyFrame
+			{
+				KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(startMilliseconds)),
+				Value = from,
+			});
+			track.KeyFrames.Add(new SplineDoubleKeyFrame
+			{
+				KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(endMilliseconds)),
+				KeySpline = new KeySpline { ControlPoint1 = controlPoint1, ControlPoint2 = controlPoint2 },
+				Value = to,
+			});
+			Storyboard.SetTarget(track, rootGrid);
+			Storyboard.SetTargetProperty(track, $"(UIElement.RenderTransform).(CompositeTransform.{property})");
+			storyboard.Children.Add(track);
+		}
+	}
+
+	private void StopActivationCloseAnimation()
+	{
+		if (_activationCloseStoryboard is not { } storyboard)
+		{
+			return;
+		}
+
+		_activationCloseStoryboard = null;
+		storyboard.Completed -= ActivationCloseStoryboard_Completed;
+		storyboard.Stop();
+		RootGrid?.ClearValue(UIElement.RenderTransformProperty);
+		RootGrid?.ClearValue(UIElement.RenderTransformOriginProperty);
 	}
 
 	private void StopTransitionAnimation()
 	{
+		StopActivationCloseAnimation();
 		if (_transitionAnimation is null)
 		{
 			return;
@@ -273,10 +359,10 @@ public partial class DesktopFlyout
 		SetOpenTransform();
 		_isPopupAnimationPlaying = false;
 
-		if (_hideAfterOpen)
+		if (_closeAfterOpen is { } transition)
 		{
-			_hideAfterOpen = false;
-			Hide();
+			_closeAfterOpen = null;
+			Hide(transition);
 			return;
 		}
 
@@ -309,11 +395,12 @@ public partial class DesktopFlyout
 		StopAutoCloseTimer();
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
+		_pressPointerId = null;
 		_isPointerOverFlyout = false;
 		_hasFlyoutKeyboardFocus = false;
 		RestoreFocusSuppression();
-		ResetPressedScale();
 		SetClosedTransform(_activePopupDirection);
+		StopActivationCloseAnimation();
 		IsOpen = false;
 		_ = _host?.UpdateWindowVisibility(false);
 #if !HAS_UNO
@@ -407,32 +494,6 @@ public partial class DesktopFlyout
 #else
 			RootGrid.Translation = new Vector3((float)x, (float)y, 0);
 #endif
-		}
-	}
-
-	private double GetRootScaleX()
-	{
-		return RootGrid is null ? 1 : ElementCompositionPreview.GetElementVisual(RootGrid).Scale.X;
-	}
-
-	private double GetRootScaleY()
-	{
-		return RootGrid is null ? 1 : ElementCompositionPreview.GetElementVisual(RootGrid).Scale.Y;
-	}
-
-	private void SetRootScale(double scaleX, double scaleY)
-	{
-		if (RootGrid is not null)
-		{
-			ElementCompositionPreview.GetElementVisual(RootGrid).Scale = new Vector3((float)scaleX, (float)scaleY, 1);
-		}
-	}
-
-	private void UpdateRootScaleCenterPoint()
-	{
-		if (RootGrid is not null)
-		{
-			ElementCompositionPreview.GetElementVisual(RootGrid).CenterPoint = new Vector3((float)(RootGrid.ActualWidth / 2), (float)(RootGrid.ActualHeight / 2), 0);
 		}
 	}
 
