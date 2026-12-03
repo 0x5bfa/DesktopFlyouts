@@ -157,12 +157,13 @@ flowchart TB
     single["CSingleViewShellExperience::Show"]
     launch["CSingleViewShellExperience::Launch / LaunchCore"]
     activate["ActivateApplicationForExperienceWithPropertySet<br/>Target the ShellExperienceHost package"]
-    host["ShellExperienceHost.exe<br/>App::LaunchExperience"]
+    host["ShellExperienceHost.exe<br/>App::OnLaunched reads the experience ID"]
+    experience["LoadExperience<br/>Register XAML metadata and obtain MtcUvc.App or NetworkUX.App"]
+    launchView["App::LaunchExperience"]
     viewChoice{"Select the destination CoreApplicationView"}
     current["CoreApplication::GetCurrentView"]
     create["CoreApplication::CreateNewView<br/>New-view branch"]
     dispatcher["Destination view Dispatcher<br/>CoreDispatcher::RunAsync"]
-    experience["App factory and LoadExperience<br/>MtcUvc.App or NetworkUX.App"]
     beforeXaml["Hosted experience launch callback on the destination UI thread<br/>Obtain system XAML Window::Current before assigning flyout content"]
 
     snd --> sndLaunch --> manager
@@ -171,21 +172,54 @@ flowchart TB
     single -. missing view .-> launch
     launch --> activate
     activate -. packaged experience activation .-> host
-    host --> viewChoice
+    host --> experience --> launchView --> viewChoice
     viewChoice -->|current view selected| current --> dispatcher
     viewChoice -->|new view selected| create --> dispatcher
-    dispatcher -. callback .-> experience
-    experience -. hosted launch .-> beforeXaml
+    dispatcher -. hosted launch callback .-> beforeXaml
 ```
 
-`LaunchCore` passes a property set to the activation helper. On the
-new-view branch, the host's C++/CX `CreateNewView` wrapper resolves the
-`Windows.ApplicationModel.Core.CoreApplication` activation factory and
-invokes its view-creation method. The host dispatches the launch work to
-the selected view. The volume and network components then obtain the
-system XAML window for that thread. The diagrams stop at the point where
-that window can accept the component's XAML content.
+#### Activation request and experience selection
+
+1. `CSingleViewShellExperience::LaunchCore` calls
+   `ActivateApplicationForExperienceWithPropertySet` in `twinui.dll`.
+   The tray managers target the app
+   `Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy!App`. The experience
+   ID selects a feature inside that app. Volume uses
+   `Windows.Internal.ShellExperience.MtcUvc` and network uses
+   `Windows.Internal.ShellExperience.NetworkFlyout`.
+2. The helper sets `AllowWindowReuse` and adds `ExperienceId` to the WinRT
+   property set. `InsertExperienceIdAndSerialize` uses
+   `RoCreatePropertySetSerializer` to turn it into a buffer. The helper
+   sets that buffer on `ApplicationActivationManagerShim` and requests
+   the `Windows.Launch` contract through `IApplicationActivationManagerPriv`.
+   The request also carries a `CImmersiveWindowFactory` for window creation.
+3. `ShellExperienceHost::App::OnLaunched` reads
+   `LaunchActivatedEventArgs.Arguments`. It compares the text before the
+   first space, or the whole string if there is no space, with known
+   experience IDs. The volume and network branches directly select the
+   `MtcUvc::App::LoadExperience` and `NetworkUX::App::LoadExperience`
+   factories, respectively.
+4. On first load, the host registers the selected component's
+   `IXamlMetadataProvider` with `AddOtherProvider`, then obtains and retains
+   its `IHostedExperience`. The metadata provider lets the XAML parser
+   resolve the component's custom types and properties. The package
+   manifest registers the WinRT classes and their implementing DLLs.
+5. `LaunchExperience` selects a `CoreApplicationView` and queues the launch
+   callback on its dispatcher. On the new-view branch, the host's C++/CX
+   wrapper resolves the `CoreApplication` activation factory and calls
+   `CreateNewView`. The hosted component gets the system XAML
+   `Window::Current` for the destination thread and builds the content there.
+
+The static trace covers both ends of the activation request. The broker's
+handoff from the serialized `ExperienceId` to the launch argument string
+and acceptance of this private request from an ordinary desktop process
+remain unverified.
 [CoreApplication.CreateNewView](https://learn.microsoft.com/en-us/uwp/api/windows.applicationmodel.core.coreapplication.createnewview)
+
+Additional REKit evidence includes `activation-arguments.json`,
+`twinui-appcore-proxy.json`, and `host-onlaunched.json` under
+`temp/shell-experience-activation-10240`, and `twinui-fields.json` and
+`host-delimiter.json` under `temp/shell-experience-activation-fields-10240`.
 
 #### New view to native HWND
 
@@ -283,6 +317,31 @@ event.
 | `CoreUIComponents.dll`, `Windows.UI.dll` | `10240-CoreUIComponents.dll-exactDuplicateFactory.json`, `10240-Windows.UI.dll-exactCoreWindow.json`, `10240-Windows.UI.dll-exactWindowServerConstructor.json`, `10240-Windows.UI.dll-exactHwndCreation.json` |
 | `twinui.appcore.dll` | `10240-twinui.appcore.dll-exactPresentation.json`, `10240-twinui.appcore.dll-exactViewPublish.json`, `10240-twinui.appcore.dll-exactWindowRegistration.json` |
 | `MtcUvc.dll`, `NetworkUX.dll` | `10240-MtcUvc.dll-uwp1507.json`, `10240-NetworkUX.dll-uwp1507.json` |
+
+### Opening, replacing, and overlaying a system flyout
+
+- **Open a built-in flyout.** The 1507 ShellExperienceHost manifest
+  registers the `ms-actioncenter:` protocol. Its `OnActivated` handler
+  handles this scheme and calls `LaunchActionCenter`. Volume and network
+  follow the private activation route above. A regular desktop caller
+  has yet to be tested against that route on 1507.
+- **Replace the flyout behind a built-in tray icon.** For the volume and
+  network IDs, the host picks the factory compiled into its launch
+  handler. The window factory governs the window created for the
+  experience. The selected component supplies its XAML. The inspected
+  path exposes no hook for registering another factory or supplying XAML
+  from the caller.
+- **Show a custom flyout at the same taskbar edge.** DesktopFlyouts can own
+  the tray icon, popup HWND, and XAML content. Its CoreWindow backend
+  creates a hosted CoreWindow inside that popup. The native UWP probe
+  confirmed that an app's own secondary view can load custom XAML and
+  be presented on 1507. The shell uses `IViewWrapper` for tray placement
+  and light dismiss.
+  [CoreWindow host](../src/DesktopFlyouts.UwpCoreWindow/CoreWindowHostWindow.cs)
+  · [Native UWP probe](development.md#build-the-1507-native-uwp-probe)
+- **Overlap an open system flyout.** An app-owned popup can be positioned
+  over the same screen area. Whether an ordinary `HWND_TOPMOST` popup
+  stays in front of the system flyout on 1507 remains unverified.
 
 ### Animation and transparency
 

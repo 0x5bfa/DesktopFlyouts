@@ -26,7 +26,7 @@ Add the flyout's content to `Islands`. A tray click can call
 `flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray))`. Dispose the flyout and tray icon before
 calling `XamlApplication.Exit()` to close the hosted application. The XamlHostingKit main window can host
 one `DesktopFlyout` at a time. The CoreWindow path uses System XAML controls and has a
-separate template for older Windows builds. `DesktopMenuFlyout` uses the XAML Islands backend.
+separate compiled template for older Windows builds. `DesktopMenuFlyout` uses the XAML Islands backend.
 
 When desktop transparency is enabled, DWM blur follows the visible portion of the flyout
 during its slide. A flyout anchored to the taskbar sits flush against its edge.

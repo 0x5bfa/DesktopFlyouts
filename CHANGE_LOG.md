@@ -75,6 +75,8 @@
   system window and text colors in the high-contrast theme.
 - Document XAML API availability and the built-in volume and network flyouts on Windows 10
   1507, 1809, and 1903 in the [Windows 10 flyout research](docs/windows-compatibility-research.md).
+- Document the [Windows 10 1507 shell flyout activation path](docs/windows-compatibility-research.md#activation-request-and-experience-selection)
+  and the options for opening a system flyout or showing an app-owned flyout.
 - Retire the separate 1507 native UWP probe. Use the unified UWP sample's
   CoreWindow startup and unpackaged profiles to test desktop hosting on Windows 10.
 
