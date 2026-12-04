@@ -21,8 +21,8 @@ public partial class DesktopFlyout
 {
 	private double HostShadowMargin => UsesCoreWindow ? 0 : DesktopFlyoutChromeMetrics.ShadowMargin;
 	private DesktopFlyoutPopupDirection _activePopupDirection = DesktopFlyoutPopupDirection.BottomToTop;
-	private bool _isUpdatingOpenFlyoutLayout;
-	private bool _isOpenFlyoutLayoutUpdateQueued;
+	private bool _isApplyingOpenLayout;
+	private bool _isOpenLayoutUpdateQueued;
 	private bool _layoutUpdatePending;
 #if !HAS_UNO
 	private Rectangle _hostBounds;
@@ -44,7 +44,7 @@ public partial class DesktopFlyout
 
 	internal double GetIslandStackOffset(bool isVertical, double viewportLength, double unusedLength)
 	{
-		if (unusedLength <= 0 || _position is null || !IsStretched(isVertical))
+		if (unusedLength <= 0 || _effectivePosition is null || !IsStretched(isVertical))
 		{
 			return 0;
 		}
@@ -52,7 +52,7 @@ public partial class DesktopFlyout
 		// Place the occupied stack as if it were content-sized along the stacking axis.
 		var scale = _lastLayoutScale;
 		var workArea = GetVisualWorkArea(scale);
-		var request = GetPlacementRequest(scale);
+		var request = GetPositionWithAnchorGap(scale);
 		var viewportPixels = (int)Math.Ceiling(viewportLength * scale);
 		var stackPixels = (int)Math.Ceiling((viewportLength - unusedLength) * scale);
 		var viewportSize = isVertical ? new Size(1, viewportPixels) : new Size(viewportPixels, 1);
@@ -65,12 +65,12 @@ public partial class DesktopFlyout
 
 	internal void OnIslandLayoutChanged()
 	{
-		Presenter_LayoutInvalidated(this, EventArgs.Empty);
+		InvalidateFlyoutLayout();
 	}
 
 	private DesktopFlyoutPopupDirection UpdateFlyoutRegion(bool activateHost = false)
 	{
-		if (_host?.IsReady != true || RootGrid is null)
+		if (_host?.IsReady != true || _presenterRootGrid is null)
 		{
 			return _activePopupDirection;
 		}
@@ -79,13 +79,13 @@ public partial class DesktopFlyout
 		if (!UsesCoreWindow) UpdateHostBounds(activateHost);
 #endif
 		var scale = GetLayoutScale();
-		var frame = _hostContainer.DesiredSize;
+		var frame = _layoutPanel.DesiredSize;
 		var workArea = GetVisualWorkArea(scale);
 		var shadow = Math.Ceiling(HostShadowMargin * scale);
 		var regionWidth = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Width * scale - 2 * shadow), workArea.Width)));
 		var regionHeight = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Height * scale - 2 * shadow), workArea.Height)));
 		var resolvedPosition = DesktopFlyoutPositionResolver.Resolve(
-			GetPlacementRequest(scale),
+			GetPositionWithAnchorGap(scale),
 			workArea,
 			new Size(regionWidth, regionHeight));
 		var visualBounds = resolvedPosition.Bounds;
@@ -96,7 +96,7 @@ public partial class DesktopFlyout
 #endif
 		// DWM applies blur to the entire parent HWND in CoreWindow mode.
 		var bounds = UsesCoreWindow ? visualBounds : DesktopFlyoutChromeMetrics.IncludeShadow(visualBounds, monitor, scale);
-		_hostContainer.SetShadowInsets(new((visualBounds.Left - bounds.Left) / scale, (visualBounds.Top - bounds.Top) / scale,
+		_layoutPanel.SetShadowInsets(new((visualBounds.Left - bounds.Left) / scale, (visualBounds.Top - bounds.Top) / scale,
 			(bounds.Right - visualBounds.Right) / scale, (bounds.Bottom - visualBounds.Bottom) / scale));
 
 #if UWP
@@ -104,20 +104,20 @@ public partial class DesktopFlyout
 		{
 			var region = new RectInt32 { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
 			_host.MoveAndResize(region, activateHost);
-			_hostContainer.Width = bounds.Width / scale;
-			_hostContainer.Height = bounds.Height / scale;
-			_hostContainer.Arrange(new(0, 0, _hostContainer.Width, _hostContainer.Height));
-			_hostContainer.UpdateLayout();
+			_layoutPanel.Width = bounds.Width / scale;
+			_layoutPanel.Height = bounds.Height / scale;
+			_layoutPanel.Arrange(new(0, 0, _layoutPanel.Width, _layoutPanel.Height));
+			_layoutPanel.UpdateLayout();
 			return resolvedPosition.TransitionDirection;
 		}
 #endif
 #if !HAS_UNO
 		// Apply position and size in one XAML layout without resizing the native viewport.
 		var hostLayout = DesktopFlyoutHostLayout.Create(_hostBounds, bounds, scale);
-		_hostContainer.Width = hostLayout.DipRegion.Width;
-		_hostContainer.Height = hostLayout.DipRegion.Height;
-		Canvas.SetLeft(_hostContainer, hostLayout.DipRegion.X);
-		Canvas.SetTop(_hostContainer, hostLayout.DipRegion.Y);
+		_layoutPanel.Width = hostLayout.DipRegion.Width;
+		_layoutPanel.Height = hostLayout.DipRegion.Height;
+		Canvas.SetLeft(_layoutPanel, hostLayout.DipRegion.X);
+		Canvas.SetTop(_layoutPanel, hostLayout.DipRegion.Y);
 		_hostCanvas!.UpdateLayout();
 		_host.SetHWndRectRegion(new RectInt32
 		{
@@ -129,41 +129,41 @@ public partial class DesktopFlyout
 #else
 		var region = new RectInt32() { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
 		_host.MoveAndResize(region, activateHost);
-		_hostContainer.Arrange(new(0, 0, bounds.Width / scale, bounds.Height / scale));
-		_hostContainer.UpdateLayout();
+		_layoutPanel.Arrange(new(0, 0, bounds.Width / scale, bounds.Height / scale));
+		_layoutPanel.UpdateLayout();
 #endif
 
 		return resolvedPosition.TransitionDirection;
 	}
 
-	private void UpdateOpenFlyoutLayout()
+	private void QueueOpenLayoutUpdate()
 	{
 		if (_disposed ||
 			!IsOpen ||
-			_isPopupAnimationPlaying ||
+			_isTransitionInProgress ||
 			IsSwipeDismissInProgress ||
-			_isUpdatingOpenFlyoutLayout ||
-			_isOpenFlyoutLayoutUpdateQueued ||
-			RootGrid is null ||
+			_isApplyingOpenLayout ||
+			_isOpenLayoutUpdateQueued ||
+			_presenterRootGrid is null ||
 			_host?.IsReady != true)
 		{
 			return;
 		}
 
 		// Coalesce property and LayoutUpdated notifications into one content layout per frame.
-		_isOpenFlyoutLayoutUpdateQueued = true;
-		CompositionTarget.Rendering += OpenFlyoutLayout_Rendering;
+		_isOpenLayoutUpdateQueued = true;
+		CompositionTarget.Rendering += ApplyOpenLayoutOnRendering;
 	}
 
-	private void CancelOpenFlyoutLayoutUpdate()
+	private void CancelQueuedOpenLayoutUpdate()
 	{
-		if (!_isOpenFlyoutLayoutUpdateQueued)
+		if (!_isOpenLayoutUpdateQueued)
 		{
 			return;
 		}
 
-		CompositionTarget.Rendering -= OpenFlyoutLayout_Rendering;
-		_isOpenFlyoutLayoutUpdateQueued = false;
+		CompositionTarget.Rendering -= ApplyOpenLayoutOnRendering;
+		_isOpenLayoutUpdateQueued = false;
 	}
 
 	private void MeasureFlyoutLayout()
@@ -171,9 +171,9 @@ public partial class DesktopFlyout
 		var scale = GetLayoutScale();
 		var area = GetVisualWorkArea(scale);
 		var shadow = Math.Ceiling(HostShadowMargin * scale) / scale;
-		_hostContainer.SetAvailableSize(new(area.Width / scale + 2 * shadow, area.Height / scale + 2 * shadow), new Thickness(shadow));
+		_layoutPanel.SetAvailableSize(new(area.Width / scale + 2 * shadow, area.Height / scale + 2 * shadow), new Thickness(shadow));
 		Presenter.ApplyTemplate();
-		_hostContainer.Measure(new(area.Width / scale + 2 * shadow, area.Height / scale + 2 * shadow));
+		_layoutPanel.Measure(new(area.Width / scale + 2 * shadow, area.Height / scale + 2 * shadow));
 	}
 
 	private double GetLayoutScale()
@@ -188,9 +188,9 @@ public partial class DesktopFlyout
 	private Rectangle GetVisualWorkArea(double scale)
 	{
 		var area = DesktopFlyoutChromeMetrics.InsetWorkArea(_activeWorkArea, scale);
-		if (_placeAgainstAnchor && _position is not null)
+		if (_placeAgainstAnchor && _effectivePosition is not null)
 		{
-			area = _position.AnchorSide switch
+			area = _effectivePosition.AnchorSide switch
 			{
 				DesktopFlyoutAnchorSide.Above => Rectangle.FromLTRB(area.Left, area.Top, area.Right, _activeWorkArea.Bottom),
 				DesktopFlyoutAnchorSide.Below => Rectangle.FromLTRB(area.Left, _activeWorkArea.Top, area.Right, area.Bottom),
@@ -216,45 +216,50 @@ public partial class DesktopFlyout
 		_hostBounds = bounds;
 	}
 
-	private void PrepareHostContainerLayout(bool activate = false)
+	private void PrepareHostLayout(bool activate = false)
 	{
 		if (!UsesCoreWindow) UpdateHostBounds(activate);
-		_hostContainer.Width = double.NaN;
-		_hostContainer.Height = double.NaN;
+		_layoutPanel.Width = double.NaN;
+		_layoutPanel.Height = double.NaN;
 	}
 #endif
 
 	private void Presenter_LayoutInvalidated(object? sender, EventArgs e)
 	{
-		if (!_isUpdatingOpenFlyoutLayout)
+		InvalidateFlyoutLayout();
+	}
+
+	private void InvalidateFlyoutLayout()
+	{
+		if (!_isApplyingOpenLayout)
 		{
 			_layoutUpdatePending = true;
-			UpdateOpenFlyoutLayout();
+			QueueOpenLayoutUpdate();
 		}
 	}
 
-	private void OpenFlyoutLayout_Rendering(object? sender, object e)
+	private void ApplyOpenLayoutOnRendering(object? sender, object e)
 	{
-		CancelOpenFlyoutLayoutUpdate();
+		CancelQueuedOpenLayoutUpdate();
 
 		if (_disposed ||
 			!IsOpen ||
-			_isPopupAnimationPlaying ||
+			_isTransitionInProgress ||
 			IsSwipeDismissInProgress ||
-			_isUpdatingOpenFlyoutLayout ||
-			RootGrid is null ||
+			_isApplyingOpenLayout ||
+			_presenterRootGrid is null ||
 			_host?.IsReady != true)
 		{
 			return;
 		}
 
-		_isUpdatingOpenFlyoutLayout = true;
+		_isApplyingOpenLayout = true;
 
 		try
 		{
 			RefreshPlacement();
 #if !HAS_UNO
-			PrepareHostContainerLayout();
+			PrepareHostLayout();
 #endif
 			MeasureFlyoutLayout();
 			_layoutUpdatePending = false;
@@ -265,12 +270,12 @@ public partial class DesktopFlyout
 		}
 		finally
 		{
-			_isUpdatingOpenFlyoutLayout = false;
+			_isApplyingOpenLayout = false;
 		}
 
 		if (_placementUpdatePending || _layoutUpdatePending)
 		{
-			UpdateOpenFlyoutLayout();
+			QueueOpenLayoutUpdate();
 		}
 	}
 }

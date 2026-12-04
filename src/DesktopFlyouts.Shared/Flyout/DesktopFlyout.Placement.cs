@@ -21,7 +21,7 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
-	private DesktopFlyoutPosition? _position;
+	private DesktopFlyoutPosition? _effectivePosition;
 	private DesktopFlyoutPosition? _requestedPosition;
 	private Rectangle? _lastTrayIconBounds;
 	private Rectangle _monitorReferenceBounds;
@@ -40,9 +40,9 @@ public partial class DesktopFlyout
 	private List<Windows.Win32.Foundation.HWND> _barWindows = [];
 #endif
 
-	private DesktopFlyoutPosition GetPlacementRequest(double scale)
+	private DesktopFlyoutPosition GetPositionWithAnchorGap(double scale)
 	{
-		var request = _position ?? DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
+		var request = _effectivePosition ?? DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
 		if (request.Anchor is Rectangle anchor && !_placeAgainstAnchor)
 		{
 			var gap = (int)Math.Ceiling(DesktopFlyoutChromeMetrics.AnchorGap * scale);
@@ -61,7 +61,7 @@ public partial class DesktopFlyout
 		}
 
 		_placementUpdatePending = true;
-		UpdateOpenFlyoutLayout();
+		QueueOpenLayoutUpdate();
 	}
 
 	private void StartEnvironmentMonitoring()
@@ -188,14 +188,14 @@ public partial class DesktopFlyout
 		}
 #endif
 		var changed = _activeWorkArea != workArea || _monitorReferenceBounds != monitorBounds
-			|| _position?.Anchor != position.Anchor || _position?.AnchorSide != position.AnchorSide
-			|| _position?.AnchorAlignment != position.AnchorAlignment || _position?.WorkAreaPosition != position.WorkAreaPosition
+			|| _effectivePosition?.Anchor != position.Anchor || _effectivePosition?.AnchorSide != position.AnchorSide
+			|| _effectivePosition?.AnchorAlignment != position.AnchorAlignment || _effectivePosition?.WorkAreaPosition != position.WorkAreaPosition
 			|| _placeAgainstAnchor != placeAgainstAnchor
 			|| _lastLayoutScale != scale;
 		if (apply)
 		{
 			_placeAgainstAnchor = placeAgainstAnchor;
-			_position = position;
+			_effectivePosition = position;
 			_activeWorkArea = workArea;
 #if UWP
 			_coreWindowTransitionClip = transitionClip;

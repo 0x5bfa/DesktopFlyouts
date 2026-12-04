@@ -23,7 +23,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Hosting\DesktopFlyoutDipRegion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyoutTransitionState.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Taskbar\TaskbarEdge.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Taskbar\GeneralHelpers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Taskbar\TaskbarTheme.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Backdrops\DesktopFlyoutBackdropPalette.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\ManualDefinitions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\WNDPROC.cs" />

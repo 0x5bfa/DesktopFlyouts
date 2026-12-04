@@ -121,7 +121,7 @@ public partial class DesktopFlyout
 
 	private bool IsFlyoutElement(DependencyObject element)
 	{
-		var rootGrid = RootGrid;
+		var rootGrid = _presenterRootGrid;
 		if (rootGrid is null)
 		{
 			return false;
@@ -195,7 +195,7 @@ public partial class DesktopFlyout
 #if UWP
 		var focusedElement = UsesCoreWindow ? FocusManager.GetFocusedElement() : GetFocusedIslandElement();
 #else
-		var focusedElement = RootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+		var focusedElement = _presenterRootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
 #endif
 		var hasKeyboardFocus = focusedElement is Control { FocusState: FocusState.Keyboard } focusedControl &&
 			IsFlyoutElement(focusedControl);
@@ -211,7 +211,7 @@ public partial class DesktopFlyout
 		}
 #if UWP
 		object? GetFocusedIslandElement() =>
-			RootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+			_presenterRootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
 #endif
 	}
 
@@ -272,13 +272,13 @@ public partial class DesktopFlyout
 
 	private void SuppressFocus()
 	{
-		if (RootGrid is null)
+		if (_presenterRootGrid is null)
 		{
 			return;
 		}
 
 		RestoreFocusSuppression();
-		SuppressFocus(RootGrid);
+		SuppressFocus(_presenterRootGrid);
 	}
 
 	private void SuppressFocus(DependencyObject element)

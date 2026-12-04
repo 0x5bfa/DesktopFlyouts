@@ -16,7 +16,7 @@ public partial class DesktopFlyout
 {
 	private void Presenter_TemplateChanged(object? sender, EventArgs e)
 	{
-		if (_disposed || ReferenceEquals(RootGrid, Presenter.RootGrid))
+		if (_disposed || ReferenceEquals(_presenterRootGrid, Presenter.RootGrid))
 		{
 			return;
 		}
@@ -31,25 +31,25 @@ public partial class DesktopFlyout
 		ReleaseSwipeDismissPointerCapture();
 		_isPointerOverFlyout = false;
 		_hasFlyoutKeyboardFocus = false;
-		DetachRootHandlers();
-		RootGrid = Presenter.RootGrid;
-		if (RootGrid is null)
+		DetachPresenterRootHandlers();
+		_presenterRootGrid = Presenter.RootGrid;
+		if (_presenterRootGrid is null)
 		{
 			RestartAutoCloseTimer();
 			return;
 		}
 
-		RootGrid.KeyDown += RootGrid_KeyDown;
+		_presenterRootGrid.KeyDown += RootGrid_KeyDown;
 #if UWP
 		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063))
 #endif
 		{
-			RootGrid.GettingFocus += RootGrid_GettingFocus;
+			_presenterRootGrid.GettingFocus += RootGrid_GettingFocus;
 		}
-		RootGrid.GotFocus += RootGrid_FocusChanged;
-		RootGrid.LostFocus += RootGrid_FocusChanged;
-		RootGrid.PointerEntered += RootGrid_PointerEntered;
-		RootGrid.PointerExited += RootGrid_PointerExited;
+		_presenterRootGrid.GotFocus += RootGrid_FocusChanged;
+		_presenterRootGrid.LostFocus += RootGrid_FocusChanged;
+		_presenterRootGrid.PointerEntered += RootGrid_PointerEntered;
+		_presenterRootGrid.PointerExited += RootGrid_PointerExited;
 		AttachFocusManagerHandler();
 
 		if (transition is DesktopFlyoutTransitionState.Closing)
@@ -65,7 +65,7 @@ public partial class DesktopFlyout
 		{
 			CompleteOpen();
 		}
-		UpdateOpenFlyoutLayout();
+		QueueOpenLayoutUpdate();
 	}
 
 	private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -77,18 +77,18 @@ public partial class DesktopFlyout
 		}
 	}
 
-	private void DetachRootHandlers()
+	private void DetachPresenterRootHandlers()
 	{
 #if UWP
 		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063))
 #endif
 		{
-			RootGrid?.GettingFocus -= RootGrid_GettingFocus;
+			_presenterRootGrid?.GettingFocus -= RootGrid_GettingFocus;
 		}
-		RootGrid?.GotFocus -= RootGrid_FocusChanged;
-		RootGrid?.LostFocus -= RootGrid_FocusChanged;
-		RootGrid?.PointerEntered -= RootGrid_PointerEntered;
-		RootGrid?.KeyDown -= RootGrid_KeyDown;
-		RootGrid?.PointerExited -= RootGrid_PointerExited;
+		_presenterRootGrid?.GotFocus -= RootGrid_FocusChanged;
+		_presenterRootGrid?.LostFocus -= RootGrid_FocusChanged;
+		_presenterRootGrid?.PointerEntered -= RootGrid_PointerEntered;
+		_presenterRootGrid?.KeyDown -= RootGrid_KeyDown;
+		_presenterRootGrid?.PointerExited -= RootGrid_PointerExited;
 	}
 }

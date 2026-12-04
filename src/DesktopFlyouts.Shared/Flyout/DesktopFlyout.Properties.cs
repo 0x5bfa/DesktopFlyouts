@@ -237,6 +237,6 @@ public partial class DesktopFlyout
 		}
 
 		Presenter.ApplyConfiguration();
-		Presenter_LayoutInvalidated(this, EventArgs.Empty);
+		InvalidateFlyoutLayout();
 	}
 }

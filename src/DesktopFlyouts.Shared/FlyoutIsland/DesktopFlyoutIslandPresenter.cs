@@ -148,7 +148,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 			return;
 		}
 
-		var light = GeneralHelpers.IsTaskbarLight();
+		var light = TaskbarTheme.IsLight();
 		RequestedTheme = light ? ElementTheme.Light : ElementTheme.Dark;
 
 #if !HAS_UNO
@@ -216,9 +216,9 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		}
 		else
 		{
-			if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != GeneralHelpers.IsTaskbarColorPrevalenceEnabled())
+			if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != TaskbarTheme.UsesAccentColor())
 			{
-				_root.Background = new DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind.DesktopAcrylic, light, GeneralHelpers.IsTaskbarColorPrevalenceEnabled(), _owner.IsHostBackdropBrushEnabled);
+				_root.Background = new DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind.DesktopAcrylic, light, TaskbarTheme.UsesAccentColor(), _owner.IsHostBackdropBrushEnabled);
 			}
 		}
 #else

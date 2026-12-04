@@ -29,7 +29,7 @@ public partial class DesktopFlyout
 
 	private bool AreTransitionAnimationsEnabled => IsTransitionAnimationEnabled && AreSystemAnimationsEnabled;
 
-	private bool _isPopupAnimationPlaying;
+	private bool _isTransitionInProgress;
 	private CloseTransition? _closeAfterOpen;
 	private bool _showAfterClose;
 	private DesktopFlyoutPosition? _showAfterClosePosition;
@@ -59,7 +59,7 @@ public partial class DesktopFlyout
 			return;
 		}
 
-		if (_isPopupAnimationPlaying)
+		if (_isTransitionInProgress)
 		{
 			if (TransitionState is DesktopFlyoutTransitionState.Opening)
 			{
@@ -85,7 +85,7 @@ public partial class DesktopFlyout
 		_requestedPosition = position;
 		position = anchorPosition;
 		_lastTrayIconBounds = position.IsTaskbarAnchor ? position.Anchor : null;
-		CancelOpenFlyoutLayoutUpdate();
+		CancelQueuedOpenLayoutUpdate();
 
 #if !HAS_UNO
 		UpdateTaskbarFlyoutVisibilityLease(position);
@@ -106,7 +106,7 @@ public partial class DesktopFlyout
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
 		_pressPointerId = null;
-		_isPopupAnimationPlaying = true;
+		_isTransitionInProgress = true;
 		UpdateSwipeDismissManipulationMode();
 		SetTransitionState(DesktopFlyoutTransitionState.Opening);
 		var shouldActivateOnOpen = ShouldActivateOnOpen();
@@ -117,7 +117,7 @@ public partial class DesktopFlyout
 
 		_host!.SetActivationMode(ActivationMode);
 #if !HAS_UNO
-		PrepareHostContainerLayout(shouldActivateOnOpen);
+		PrepareHostLayout(shouldActivateOnOpen);
 #else
 		_host!.Maximize(_activeWorkArea, shouldActivateOnOpen);
 #endif
@@ -176,7 +176,7 @@ public partial class DesktopFlyout
 		{
 			RefreshPlacement();
 #if !HAS_UNO
-			PrepareHostContainerLayout();
+			PrepareHostLayout();
 #endif
 			Presenter.UpdateFlyoutTheme();
 			MeasureFlyoutLayout();
@@ -190,7 +190,7 @@ public partial class DesktopFlyout
 				SetClosedTransform(_activePopupDirection);
 			}
 
-			_hostContainer.UpdateLayout();
+			_layoutPanel.UpdateLayout();
 		}
 
 		void FinishOpening(IFlyoutAnimation? windowAnimation = null)
@@ -215,7 +215,7 @@ public partial class DesktopFlyout
 			{
 				var animation = windowAnimation ?? CreateFlyoutTranslationAnimation(opening: true);
 				_transitionAnimation = animation;
-				animation.Completed += OpenCompositionAnimation_Completed;
+				animation.Completed += OpenAnimation_Completed;
 				animation.Start();
 			}
 			else
@@ -252,12 +252,12 @@ public partial class DesktopFlyout
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
 
-		if (_disposed || RootGrid is null)
+		if (_disposed || _presenterRootGrid is null)
 		{
 			return;
 		}
 
-		if (_isPopupAnimationPlaying)
+		if (_isTransitionInProgress)
 		{
 			if (TransitionState is DesktopFlyoutTransitionState.Opening)
 			{
@@ -279,11 +279,11 @@ public partial class DesktopFlyout
 			return;
 		}
 
-		CancelOpenFlyoutLayoutUpdate();
-		_isPopupAnimationPlaying = true;
+		CancelQueuedOpenLayoutUpdate();
+		_isTransitionInProgress = true;
 		UpdateSwipeDismissManipulationMode();
 		SetTransitionState(DesktopFlyoutTransitionState.Closing);
-		if (_disposed || TransitionState is not DesktopFlyoutTransitionState.Closing || RootGrid is null)
+		if (_disposed || TransitionState is not DesktopFlyoutTransitionState.Closing || _presenterRootGrid is null)
 		{
 			return;
 		}
@@ -315,7 +315,7 @@ public partial class DesktopFlyout
 #endif
 		var animation = windowAnimation ?? CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
 		_transitionAnimation = animation;
-		animation.Completed += CloseCompositionAnimation_Completed;
+		animation.Completed += CloseAnimation_Completed;
 		animation.Start();
 	}
 
@@ -329,8 +329,8 @@ public partial class DesktopFlyout
 
 		var animation = _transitionAnimation;
 		_transitionAnimation = null;
-		animation.Completed -= OpenCompositionAnimation_Completed;
-		animation.Completed -= CloseCompositionAnimation_Completed;
+		animation.Completed -= OpenAnimation_Completed;
+		animation.Completed -= CloseAnimation_Completed;
 		animation.Dispose();
 	}
 
@@ -339,7 +339,7 @@ public partial class DesktopFlyout
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
 		SetOpenTransform();
-		_isPopupAnimationPlaying = false;
+		_isTransitionInProgress = false;
 
 		if (_closeAfterOpen is { } transition)
 		{
@@ -363,13 +363,13 @@ public partial class DesktopFlyout
 		SetTransitionState(DesktopFlyoutTransitionState.Open);
 		if (_placementUpdatePending)
 		{
-			UpdateOpenFlyoutLayout();
+			QueueOpenLayoutUpdate();
 		}
 	}
 
 	private void CompleteClose()
 	{
-		CancelOpenFlyoutLayoutUpdate();
+		CancelQueuedOpenLayoutUpdate();
 		StopEnvironmentMonitoring();
 		_requestedPosition = null;
 		_lastTrayIconBounds = null;
@@ -388,7 +388,7 @@ public partial class DesktopFlyout
 #if !HAS_UNO
 		ReleaseTaskbarFlyoutVisibilityLease();
 #endif
-		_isPopupAnimationPlaying = false;
+		_isTransitionInProgress = false;
 		SetTransitionState(DesktopFlyoutTransitionState.Closed);
 
 		if (_showAfterClose)
@@ -442,14 +442,14 @@ public partial class DesktopFlyout
 		Show(position);
 	}
 
-	private void OpenCompositionAnimation_Completed(object? sender, EventArgs e)
+	private void OpenAnimation_Completed(object? sender, EventArgs e)
 	{
 		if (sender is not IFlyoutAnimation animation || !ReferenceEquals(_transitionAnimation, animation))
 		{
 			return;
 		}
 
-		animation.Completed -= OpenCompositionAnimation_Completed;
+		animation.Completed -= OpenAnimation_Completed;
 		_transitionAnimation = null;
 		animation.Dispose();
 		if (!_disposed)
@@ -458,14 +458,14 @@ public partial class DesktopFlyout
 		}
 	}
 
-	private void CloseCompositionAnimation_Completed(object? sender, EventArgs e)
+	private void CloseAnimation_Completed(object? sender, EventArgs e)
 	{
 		if (sender is not IFlyoutAnimation animation || !ReferenceEquals(_transitionAnimation, animation))
 		{
 			return;
 		}
 
-		animation.Completed -= CloseCompositionAnimation_Completed;
+		animation.Completed -= CloseAnimation_Completed;
 		_transitionAnimation = null;
 		animation.Dispose();
 		if (!_disposed)

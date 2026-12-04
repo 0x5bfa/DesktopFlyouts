@@ -34,8 +34,6 @@ namespace DesktopFlyouts;
 [ContentProperty(Name = nameof(Islands))]
 public partial class DesktopFlyout : DependencyObject, IDisposable
 {
-	private const string PART_RootGrid = "PART_RootGrid";
-
 	private IDesktopFlyoutHostWindow? _host;
 #if UWP
 	internal bool UsesCoreWindow { get; } = XamlApplication.UsesCoreWindow;
@@ -55,9 +53,9 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 #endif
 	private bool _disposed;
 
-	private readonly DesktopFlyoutLayoutPanel _hostContainer;
+	private readonly DesktopFlyoutLayoutPanel _layoutPanel;
 	private readonly DesktopFlyoutIslandCollection _islands;
-	private Grid? RootGrid;
+	private Grid? _presenterRootGrid;
 
 	internal DesktopFlyoutPresenter Presenter { get; }
 
@@ -86,14 +84,14 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 	{
 		_islands = new DesktopFlyoutIslandCollection(this);
 		Presenter = new DesktopFlyoutPresenter(this);
-		_hostContainer = new DesktopFlyoutLayoutPanel(Presenter);
+		_layoutPanel = new DesktopFlyoutLayoutPanel(Presenter);
 		AttachSwipeDismissHandlers();
 
 #if !HAS_UNO
 		if (!UsesCoreWindow)
 		{
 			_hostCanvas = new Canvas();
-			_hostCanvas.Children.Add(_hostContainer);
+			_hostCanvas.Children.Add(_layoutPanel);
 		}
 #endif
 		Presenter.TemplateChanged += Presenter_TemplateChanged;
@@ -118,7 +116,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 			return;
 		}
 
-		_hostContainer.AttachContent();
+		_layoutPanel.AttachContent();
 		try
 		{
 #if UWP
@@ -127,16 +125,16 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 			_host = new XamlIslandHostWindow();
 #endif
 #if !HAS_UNO
-			_host.SetContent((UIElement?)_hostCanvas ?? _hostContainer);
+			_host.SetContent((UIElement?)_hostCanvas ?? _layoutPanel);
 #else
-			_host.SetContent(_hostContainer);
+			_host.SetContent(_layoutPanel);
 #endif
 		}
 		catch
 		{
 			_host?.Dispose();
 			_host = null;
-			_hostContainer.DetachContent();
+			_layoutPanel.DetachContent();
 			throw;
 		}
 
@@ -161,7 +159,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		}
 
 		_disposed = true;
-		CancelOpenFlyoutLayoutUpdate();
+		CancelQueuedOpenLayoutUpdate();
 		StopTransitionAnimation();
 		StopSwipeDismissRestoreAnimation();
 		_isSwipeDismissDragging = false;
@@ -171,7 +169,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 			_ = _host?.UpdateWindowVisibility(false);
 		}
 		SetOpenTransform();
-		_isPopupAnimationPlaying = false;
+		_isTransitionInProgress = false;
 		_closeAfterOpen = null;
 		StopEnvironmentMonitoring();
 		_requestedPosition = null;
@@ -193,18 +191,18 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 			_uiSettings.AnimationsEnabledChanged -= UISettings_AnimationsEnabledChanged;
 		}
 #endif
-		DetachRootHandlers();
+		DetachPresenterRootHandlers();
 		DetachSwipeDismissHandlers();
 		Presenter.TemplateChanged -= Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated -= Presenter_LayoutInvalidated;
 		Presenter.ReleasePresentationResources();
-		_hostContainer.DetachContent();
+		_layoutPanel.DetachContent();
 		Presenter.ClearItems();
 
 		DetachFocusManagerHandler();
 		_host?.Dispose();
 		_host = null;
-		RootGrid = null;
+		_presenterRootGrid = null;
 		IsOpen = false;
 		_showAfterClose = false;
 		_showAfterClosePosition = null;

@@ -49,20 +49,20 @@ public partial class DesktopFlyout
 #if UWP
 		if (UsesCoreWindow)
 		{
-			_hostContainer.PointerMoved += HostContainer_PointerMoved;
+			_layoutPanel.PointerMoved += HostContainer_PointerMoved;
 		}
 		else
 #endif
 		{
-			_hostContainer.ManipulationStarting += HostContainer_ManipulationStarting;
-			_hostContainer.ManipulationStarted += HostContainer_ManipulationStarted;
-			_hostContainer.ManipulationDelta += HostContainer_ManipulationDelta;
-			_hostContainer.ManipulationCompleted += HostContainer_ManipulationCompleted;
+			_layoutPanel.ManipulationStarting += HostContainer_ManipulationStarting;
+			_layoutPanel.ManipulationStarted += HostContainer_ManipulationStarted;
+			_layoutPanel.ManipulationDelta += HostContainer_ManipulationDelta;
+			_layoutPanel.ManipulationCompleted += HostContainer_ManipulationCompleted;
 		}
-		_hostContainer.PointerPressed += HostContainer_PointerPressed;
-		_hostContainer.PointerReleased += HostContainer_PointerReleased;
-		_hostContainer.PointerCaptureLost += HostContainer_PointerCaptureLost;
-		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
+		_layoutPanel.PointerPressed += HostContainer_PointerPressed;
+		_layoutPanel.PointerReleased += HostContainer_PointerReleased;
+		_layoutPanel.PointerCaptureLost += HostContainer_PointerCaptureLost;
+		_layoutPanel.PointerCanceled += HostContainer_PointerCanceled;
 	}
 
 	private void DetachSwipeDismissHandlers()
@@ -70,20 +70,20 @@ public partial class DesktopFlyout
 #if UWP
 		if (UsesCoreWindow)
 		{
-			_hostContainer.PointerMoved -= HostContainer_PointerMoved;
+			_layoutPanel.PointerMoved -= HostContainer_PointerMoved;
 		}
 		else
 #endif
 		{
-			_hostContainer.ManipulationStarting -= HostContainer_ManipulationStarting;
-			_hostContainer.ManipulationStarted -= HostContainer_ManipulationStarted;
-			_hostContainer.ManipulationDelta -= HostContainer_ManipulationDelta;
-			_hostContainer.ManipulationCompleted -= HostContainer_ManipulationCompleted;
+			_layoutPanel.ManipulationStarting -= HostContainer_ManipulationStarting;
+			_layoutPanel.ManipulationStarted -= HostContainer_ManipulationStarted;
+			_layoutPanel.ManipulationDelta -= HostContainer_ManipulationDelta;
+			_layoutPanel.ManipulationCompleted -= HostContainer_ManipulationCompleted;
 		}
-		_hostContainer.PointerPressed -= HostContainer_PointerPressed;
-		_hostContainer.PointerReleased -= HostContainer_PointerReleased;
-		_hostContainer.PointerCaptureLost -= HostContainer_PointerCaptureLost;
-		_hostContainer.PointerCanceled -= HostContainer_PointerCanceled;
+		_layoutPanel.PointerPressed -= HostContainer_PointerPressed;
+		_layoutPanel.PointerReleased -= HostContainer_PointerReleased;
+		_layoutPanel.PointerCaptureLost -= HostContainer_PointerCaptureLost;
+		_layoutPanel.PointerCanceled -= HostContainer_PointerCanceled;
 	}
 
 	private void HostContainer_PointerPressed(object sender, PointerRoutedEventArgs e)
@@ -96,7 +96,7 @@ public partial class DesktopFlyout
 
 		var isMouse = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse;
 		var isPrimaryPress = isMouse
-			? e.GetCurrentPoint(_hostContainer).Properties.IsLeftButtonPressed
+			? e.GetCurrentPoint(_layoutPanel).Properties.IsLeftButtonPressed
 			: e.Pointer.IsInContact;
 		if (!isPrimaryPress)
 		{
@@ -131,8 +131,8 @@ public partial class DesktopFlyout
 		var point = GetCoreWindowSwipePoint(e);
 		var dx = point.X - _coreWindowSwipeStartPoint.X;
 		var dy = point.Y - _coreWindowSwipeStartPoint.Y;
-		var translation = IsVerticalDirection ? dy : dx;
-		var crossAxis = IsVerticalDirection ? dx : dy;
+		var translation = IsVerticalSlide ? dy : dx;
+		var crossAxis = IsVerticalSlide ? dx : dy;
 		if (!_isSwipeDismissDragging)
 		{
 			if (Math.Abs(translation) < 4 || Math.Abs(translation) < Math.Abs(crossAxis) * 1.2)
@@ -150,7 +150,7 @@ public partial class DesktopFlyout
 	private Windows.Foundation.Point GetCoreWindowSwipePoint(PointerRoutedEventArgs e)
 	{
 		// The child HWND moves during a swipe. Measure pointer movement in screen space.
-		var point = e.GetCurrentPoint(_hostContainer).Position;
+		var point = e.GetCurrentPoint(_layoutPanel).Position;
 		var origin = ((CoreWindowHostWindow)_host!).ContentOrigin;
 		var scale = GetLayoutScale();
 		return new(point.X + origin.X / scale, point.Y + origin.Y / scale);
@@ -178,7 +178,7 @@ public partial class DesktopFlyout
 			ReferenceEquals(e.OriginalSource, capture.Element))
 		{
 			_swipeDismissPointerCapture = null;
-			if (UsesCoreWindow || e.GetCurrentPoint(_hostContainer).Properties.IsLeftButtonPressed)
+			if (UsesCoreWindow || e.GetCurrentPoint(_layoutPanel).Properties.IsLeftButtonPressed)
 			{
 				CancelSwipeDismiss();
 			}
@@ -204,8 +204,8 @@ public partial class DesktopFlyout
 
 	private void HostContainer_ManipulationStarting(object sender, ManipulationStartingRoutedEventArgs e)
 	{
-		if (ReferenceEquals(e.Container, _hostContainer) &&
-			(!CanStartSwipeDismiss() || (!ReferenceEquals(e.OriginalSource, _hostContainer) && !IsSwipeDismissSource(e.OriginalSource))))
+		if (ReferenceEquals(e.Container, _layoutPanel) &&
+			(!CanStartSwipeDismiss() || (!ReferenceEquals(e.OriginalSource, _layoutPanel) && !IsSwipeDismissSource(e.OriginalSource))))
 		{
 			e.Mode = ManipulationModes.None;
 		}
@@ -213,16 +213,16 @@ public partial class DesktopFlyout
 
 	private void HostContainer_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
 	{
-		if (!ReferenceEquals(e.Container, _hostContainer) || !CanStartSwipeDismiss() || RootGrid is not { } rootGrid)
+		if (!ReferenceEquals(e.Container, _layoutPanel) || !CanStartSwipeDismiss() || _presenterRootGrid is not { } rootGrid)
 		{
 			return;
 		}
 
 		var source = e.OriginalSource;
-		if (ReferenceEquals(source, _hostContainer))
+		if (ReferenceEquals(source, _layoutPanel))
 		{
 			// WinUI reports the manipulation container. Find the element under the original press.
-			var position = _hostContainer.TransformToVisual(null).TransformPoint(e.Position);
+			var position = _layoutPanel.TransformToVisual(null).TransformPoint(e.Position);
 			// The UWP WinRT projection supports enumeration without a collection Count getter.
 			using var hits = VisualTreeHelper.FindElementsInHostCoordinates(position, rootGrid).GetEnumerator();
 			source = hits.MoveNext() ? hits.Current : null;
@@ -240,23 +240,23 @@ public partial class DesktopFlyout
 
 	private void HostContainer_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
 	{
-		if (_isSwipeDismissDragging && ReferenceEquals(e.Container, _hostContainer))
+		if (_isSwipeDismissDragging && ReferenceEquals(e.Container, _layoutPanel))
 		{
 			var translation = e.Cumulative.Translation;
-			UpdateSwipeDismiss(IsVerticalDirection ? translation.Y : translation.X);
+			UpdateSwipeDismiss(IsVerticalSlide ? translation.Y : translation.X);
 			e.Handled = true;
 		}
 	}
 
 	private void HostContainer_ManipulationCompleted(object sender, ManipulationCompletedRoutedEventArgs e)
 	{
-		if (!_isSwipeDismissDragging || !ReferenceEquals(e.Container, _hostContainer))
+		if (!_isSwipeDismissDragging || !ReferenceEquals(e.Container, _layoutPanel))
 		{
 			return;
 		}
 
 		var translation = e.Cumulative.Translation;
-		UpdateSwipeDismiss(IsVerticalDirection ? translation.Y : translation.X);
+		UpdateSwipeDismiss(IsVerticalSlide ? translation.Y : translation.X);
 		e.Handled = true;
 
 		// Some hosts end the manipulation before delivering PointerCanceled.
@@ -280,17 +280,17 @@ public partial class DesktopFlyout
 #if UWP
 		if (UsesCoreWindow)
 		{
-			if (_disposed || !IsSwipeToDismissEnabled || !IsOpen || _isPopupAnimationPlaying)
+			if (_disposed || !IsSwipeToDismissEnabled || !IsOpen || _isTransitionInProgress)
 			{
 				ReleaseSwipeDismissPointerCapture();
 			}
 			return;
 		}
 #endif
-		var mode = !_disposed && IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying
-			? IsVerticalDirection ? ManipulationModes.TranslateY : ManipulationModes.TranslateX
+		var mode = !_disposed && IsSwipeToDismissEnabled && IsOpen && !_isTransitionInProgress
+			? IsVerticalSlide ? ManipulationModes.TranslateY : ManipulationModes.TranslateX
 			: ManipulationModes.System;
-		_hostContainer.ManipulationMode = mode;
+		_layoutPanel.ManipulationMode = mode;
 		if (mode == ManipulationModes.System)
 		{
 			ReleaseSwipeDismissPointerCapture();
@@ -310,13 +310,13 @@ public partial class DesktopFlyout
 
 	private bool CanStartSwipeDismiss()
 	{
-		return IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying &&
+		return IsSwipeToDismissEnabled && IsOpen && !_isTransitionInProgress &&
 			!IsSwipeDismissInProgress && GetSwipeDismissEndOffset() != 0;
 	}
 
 	private bool IsSwipeDismissSource(object? source)
 	{
-		for (var element = source as DependencyObject; element is not null && element != _hostContainer;
+		for (var element = source as DependencyObject; element is not null && element != _layoutPanel;
 			element = VisualTreeHelper.GetParent(element))
 		{
 			if (element is ButtonBase or TextBox or RichEditBox or PasswordBox or ComboBox or Slider or ScrollBar or ToggleSwitch)
@@ -324,7 +324,7 @@ public partial class DesktopFlyout
 				return false;
 			}
 
-			if (element == RootGrid)
+			if (element == _presenterRootGrid)
 			{
 				return true;
 			}
@@ -335,7 +335,7 @@ public partial class DesktopFlyout
 
 	private double GetSwipeDismissEndOffset()
 	{
-		return IsVerticalDirection ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
+		return IsVerticalSlide ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
 	}
 
 	private void UpdateSwipeDismiss(double cumulativeTranslation)
@@ -344,9 +344,9 @@ public partial class DesktopFlyout
 		var direction = Math.Sign(endOffset);
 		var distance = Math.Max(0, Math.Min(direction * cumulativeTranslation, Math.Abs(endOffset)));
 		var offset = direction * distance;
-		SetRootTranslation(IsVerticalDirection ? 0 : offset, IsVerticalDirection ? offset : 0);
+		SetRootTranslation(IsVerticalSlide ? 0 : offset, IsVerticalSlide ? offset : 0);
 		// Windows marks the commit point with a discrete opacity change.
-		RootGrid!.Opacity = distance >= GetResolvedSwipeDismissThreshold() ? 0.99 : 1;
+		_presenterRootGrid!.Opacity = distance >= GetResolvedSwipeDismissThreshold() ? 0.99 : 1;
 	}
 
 	private void CancelSwipeDismiss()
@@ -370,20 +370,20 @@ public partial class DesktopFlyout
 
 	private double GetSwipeDismissDistance()
 	{
-		return Math.Abs(IsVerticalDirection ? GetRootTranslationY() : GetRootTranslationX());
+		return Math.Abs(IsVerticalSlide ? GetRootTranslationY() : GetRootTranslationX());
 	}
 
 	private double GetResolvedSwipeDismissThreshold()
 	{
-		var bounds = _hostContainer.ContentBounds;
-		var size = IsVerticalDirection ? bounds.Height : bounds.Width;
+		var bounds = _layoutPanel.ContentBounds;
+		var size = IsVerticalSlide ? bounds.Height : bounds.Width;
 		var threshold = double.IsNaN(SwipeDismissThreshold) || double.IsInfinity(SwipeDismissThreshold) ? size / 2 : SwipeDismissThreshold;
 		return Math.Max(1.0D, Math.Min(threshold, Math.Abs(GetSwipeDismissEndOffset())));
 	}
 
 	private void AnimateSwipeDismissRestore()
 	{
-		RootGrid!.Opacity = 1;
+		_presenterRootGrid!.Opacity = 1;
 
 		if (!AreTransitionAnimationsEnabled || GetSwipeDismissDistance() == 0)
 		{
@@ -402,7 +402,7 @@ public partial class DesktopFlyout
 		RestartAutoCloseTimer();
 		if (_layoutUpdatePending || _placementUpdatePending)
 		{
-			UpdateOpenFlyoutLayout();
+			QueueOpenLayoutUpdate();
 		}
 	}
 

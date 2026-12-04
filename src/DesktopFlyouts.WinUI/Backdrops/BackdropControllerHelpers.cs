@@ -12,7 +12,7 @@ internal static class BackdropControllerHelpers
 
 	internal static DesktopFlyoutBackdropPalette GetPalette(bool useLightTheme)
 	{
-		var accent = GeneralHelpers.IsTaskbarColorPrevalenceEnabled()
+		var accent = TaskbarTheme.UsesAccentColor()
 			? UISettings.GetColorValue(UIColorType.AccentDark2)
 			: (Windows.UI.Color?)null;
 		return DesktopFlyoutBackdropPalette.ForTheme(useLightTheme, accent);

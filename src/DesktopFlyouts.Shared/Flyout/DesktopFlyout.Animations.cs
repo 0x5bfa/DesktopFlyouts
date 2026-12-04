@@ -22,7 +22,7 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
-	private bool IsVerticalDirection => _activePopupDirection is DesktopFlyoutPopupDirection.BottomToTop or DesktopFlyoutPopupDirection.TopToBottom;
+	private bool IsVerticalSlide => _activePopupDirection is DesktopFlyoutPopupDirection.BottomToTop or DesktopFlyoutPopupDirection.TopToBottom;
 
 #if UWP
 	private double _slideX, _slideY;
@@ -31,7 +31,7 @@ public partial class DesktopFlyout
 
 	private void StartActivationCloseAnimation()
 	{
-		var rootGrid = RootGrid!;
+		var rootGrid = _presenterRootGrid!;
 		rootGrid.RenderTransform = new CompositeTransform();
 		rootGrid.RenderTransformOrigin = new(0.5, 0.5);
 
@@ -76,14 +76,14 @@ public partial class DesktopFlyout
 		_activationCloseStoryboard = null;
 		storyboard.Completed -= ActivationCloseStoryboard_Completed;
 		storyboard.Stop();
-		RootGrid?.ClearValue(UIElement.RenderTransformProperty);
-		RootGrid?.ClearValue(UIElement.RenderTransformOriginProperty);
+		_presenterRootGrid?.ClearValue(UIElement.RenderTransformProperty);
+		_presenterRootGrid?.ClearValue(UIElement.RenderTransformOriginProperty);
 	}
 
 	private IFlyoutAnimation CreateFlyoutTranslationAnimation(bool opening, bool fromCurrentTransform = false)
 	{
 		var popupDirection = _activePopupDirection;
-		var isVertical = IsVerticalDirection;
+		var isVertical = IsVerticalSlide;
 		var closedOffset = isVertical ? GetClosedYOffset(popupDirection) : GetClosedXOffset(popupDirection);
 		var currentOffset = isVertical ? GetRootTranslationY() : GetRootTranslationX();
 		var from = opening
@@ -111,7 +111,7 @@ public partial class DesktopFlyout
 
 			if (CoreWindowHostWindow.IsWindows1809)
 			{
-				var root = RootGrid ?? throw new InvalidOperationException($"{PART_RootGrid} is not initialized.");
+				var root = _presenterRootGrid ?? throw new InvalidOperationException($"{DesktopFlyoutPresenter.RootGridPartName} is not initialized.");
 				var property = isVertical ? "Translation.Y" : "Translation.X";
 				// 1809 rejects GetElementVisual on an element that uses UIElement.Translation.
 				var compositor = Window.Current.Compositor;
@@ -135,7 +135,7 @@ public partial class DesktopFlyout
 			});
 		}
 #endif
-		var rootGrid = RootGrid ?? throw new InvalidOperationException($"{PART_RootGrid} is not initialized.");
+		var rootGrid = _presenterRootGrid ?? throw new InvalidOperationException($"{DesktopFlyoutPresenter.RootGridPartName} is not initialized.");
 #if HAS_UNO
 		var targetProperty = isVertical ? "Offset.Y" : "Offset.X";
 #else
@@ -156,9 +156,9 @@ public partial class DesktopFlyout
 
 	private void SetOpenTransform()
 	{
-		if (RootGrid is not null)
+		if (_presenterRootGrid is not null)
 		{
-			RootGrid.Opacity = 1;
+			_presenterRootGrid.Opacity = 1;
 		}
 		SetRootTranslation(0, 0);
 	}
@@ -170,14 +170,14 @@ public partial class DesktopFlyout
 #if UWP
 		if (UsesCoreWindow && CoreWindowHostWindow.IsWindows1809)
 		{
-			if (RootGrid is { } root) root.Opacity = 0;
+			if (_presenterRootGrid is { } root) root.Opacity = 0;
 			SetRootTranslation(GetCoreWindow1809SlideDistance(x), GetCoreWindow1809SlideDistance(y));
 			return;
 		}
 #endif
-		if (RootGrid is not null)
+		if (_presenterRootGrid is not null)
 		{
-			RootGrid.Opacity = 1;
+			_presenterRootGrid.Opacity = 1;
 		}
 		SetRootTranslation(x, y);
 	}
@@ -191,9 +191,9 @@ public partial class DesktopFlyout
 		}
 #endif
 #if HAS_UNO
-		return RootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(RootGrid).Offset.X;
+		return _presenterRootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(_presenterRootGrid).Offset.X;
 #else
-		return RootGrid?.Translation.X ?? 0;
+		return _presenterRootGrid?.Translation.X ?? 0;
 #endif
 	}
 
@@ -206,9 +206,9 @@ public partial class DesktopFlyout
 		}
 #endif
 #if HAS_UNO
-		return RootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(RootGrid).Offset.Y;
+		return _presenterRootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(_presenterRootGrid).Offset.Y;
 #else
-		return RootGrid?.Translation.Y ?? 0;
+		return _presenterRootGrid?.Translation.Y ?? 0;
 #endif
 	}
 
@@ -221,7 +221,7 @@ public partial class DesktopFlyout
 			_slideY = y;
 			if (CoreWindowHostWindow.IsWindows1809)
 			{
-				if (RootGrid is { } root) root.Translation = new Vector3((float)x, (float)y, 0);
+				if (_presenterRootGrid is { } root) root.Translation = new Vector3((float)x, (float)y, 0);
 			}
 			else
 			{
@@ -230,12 +230,12 @@ public partial class DesktopFlyout
 			return;
 		}
 #endif
-		if (RootGrid is not null)
+		if (_presenterRootGrid is not null)
 		{
 #if HAS_UNO
-			ElementCompositionPreview.GetElementVisual(RootGrid).Offset = new Vector3((float)x, (float)y, 0);
+			ElementCompositionPreview.GetElementVisual(_presenterRootGrid).Offset = new Vector3((float)x, (float)y, 0);
 #else
-			RootGrid.Translation = new Vector3((float)x, (float)y, 0);
+			_presenterRootGrid.Translation = new Vector3((float)x, (float)y, 0);
 #endif
 		}
 	}
@@ -257,8 +257,8 @@ public partial class DesktopFlyout
 	{
 		return popupDirection switch
 		{
-			DesktopFlyoutPopupDirection.LeftToRight => -Math.Ceiling(_hostContainer.ContentBounds.Right),
-			DesktopFlyoutPopupDirection.RightToLeft => Math.Ceiling(_hostContainer.ActualWidth - _hostContainer.ContentBounds.Left),
+			DesktopFlyoutPopupDirection.LeftToRight => -Math.Ceiling(_layoutPanel.ContentBounds.Right),
+			DesktopFlyoutPopupDirection.RightToLeft => Math.Ceiling(_layoutPanel.ActualWidth - _layoutPanel.ContentBounds.Left),
 			_ => 0,
 		};
 	}
@@ -267,8 +267,8 @@ public partial class DesktopFlyout
 	{
 		return popupDirection switch
 		{
-			DesktopFlyoutPopupDirection.TopToBottom => -Math.Ceiling(_hostContainer.ContentBounds.Bottom),
-			DesktopFlyoutPopupDirection.BottomToTop => Math.Ceiling(_hostContainer.ActualHeight - _hostContainer.ContentBounds.Top),
+			DesktopFlyoutPopupDirection.TopToBottom => -Math.Ceiling(_layoutPanel.ContentBounds.Bottom),
+			DesktopFlyoutPopupDirection.BottomToTop => Math.Ceiling(_layoutPanel.ActualHeight - _layoutPanel.ContentBounds.Top),
 			_ => 0,
 		};
 	}

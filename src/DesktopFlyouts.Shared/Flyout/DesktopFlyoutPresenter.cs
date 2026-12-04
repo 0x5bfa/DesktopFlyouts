@@ -20,6 +20,8 @@ namespace DesktopFlyouts;
 /// <summary>The private visual and item-generation layer of a desktop flyout.</summary>
 internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 {
+	internal const string RootGridPartName = "PART_RootGrid";
+
 	private readonly HashSet<DesktopFlyoutIslandPresenter> _containers = [];
 	private SizeSnapshot _lastSize;
 	private Size _viewportLimit = new(double.PositiveInfinity, double.PositiveInfinity);
@@ -42,7 +44,7 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 	{
 		base.OnApplyTemplate();
 
-		RootGrid = GetTemplateChild("PART_RootGrid") as Grid
+		RootGrid = GetTemplateChild(RootGridPartName) as Grid
 			?? throw new InvalidOperationException("The library flyout template has no root grid.");
 
 		TemplateChanged?.Invoke(this, EventArgs.Empty);
@@ -157,7 +159,7 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 
 	internal void UpdateFlyoutTheme(bool forceBackdropUpdate = false)
 	{
-		RequestedTheme = GeneralHelpers.IsTaskbarLight() ? ElementTheme.Light : ElementTheme.Dark;
+		RequestedTheme = TaskbarTheme.IsLight() ? ElementTheme.Light : ElementTheme.Dark;
 		foreach (var container in _containers)
 		{
 			container.UpdateChrome(forceBackdropUpdate);

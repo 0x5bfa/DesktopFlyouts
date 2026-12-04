@@ -133,7 +133,7 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 
 	private void UpdateFlyoutTheme()
 	{
-		_menuTarget.RequestedTheme = GeneralHelpers.IsTaskbarLight() ? ElementTheme.Light : ElementTheme.Dark;
+		_menuTarget.RequestedTheme = TaskbarTheme.IsLight() ? ElementTheme.Light : ElementTheme.Dark;
 	}
 
 #if HAS_UNO

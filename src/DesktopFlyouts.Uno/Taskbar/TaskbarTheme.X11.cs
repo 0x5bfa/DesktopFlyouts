@@ -1,7 +1,7 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
-// Real implementation: detects system theme via D-Bus org.freedesktop.portal.Settings.
+// Detects the desktop theme via D-Bus org.freedesktop.portal.Settings.
 // https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html
 
 using Tmds.DBus.Protocol;
@@ -9,37 +9,31 @@ using DesktopFlyouts.DBus;
 
 namespace DesktopFlyouts;
 
-internal static class GeneralHelpers
+internal static class TaskbarTheme
 {
 	private const string Service = "org.freedesktop.portal.Desktop";
 	private const string ObjectPath = "/org/freedesktop/portal/desktop";
 
-	private static bool? _isTaskbarLight;
+	private static bool? _isLight;
 	private static readonly object _lock = new();
 	private static bool _initialized;
 
-	internal static bool IsTaskbarLight()
+	internal static bool IsLight()
 	{
 		ThrowHelper.ThrowIfNotLinux();
 
 		if (!_initialized)
 		{
-			_ = InitAsync().ConfigureAwait(false);
+			_ = InitializeAsync().ConfigureAwait(false);
 		}
 
 		lock (_lock)
 		{
-			return _isTaskbarLight ?? false;
+			return _isLight ?? false;
 		}
 	}
 
-	internal static bool IsTaskbarColorPrevalenceEnabled()
-	{
-		// Linux desktop environments do not have a Windows-style "accent color on taskbar" setting.
-		return false;
-	}
-
-	private static async Task InitAsync()
+	private static async Task InitializeAsync()
 	{
 		try
 		{
@@ -66,7 +60,7 @@ internal static class GeneralHelpers
 			// 0 = no preference, 1 = dark, 2 = light
 			lock (_lock)
 			{
-				_isTaskbarLight = colorScheme != 1;
+				_isLight = colorScheme != 1;
 				_initialized = true;
 			}
 
@@ -76,7 +70,7 @@ internal static class GeneralHelpers
 				{
 					lock (_lock)
 					{
-						_isTaskbarLight = tuple.Value.GetUInt32() != 1;
+						_isLight = tuple.Value.GetUInt32() != 1;
 					}
 				}
 			});
@@ -86,7 +80,7 @@ internal static class GeneralHelpers
 			// D-Bus not available or portal not present; fall back to default (dark).
 			lock (_lock)
 			{
-				_isTaskbarLight = false;
+				_isLight = false;
 				_initialized = true;
 			}
 		}

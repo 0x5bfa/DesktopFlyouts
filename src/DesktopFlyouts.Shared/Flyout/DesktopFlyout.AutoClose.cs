@@ -24,7 +24,7 @@ public partial class DesktopFlyout
 	{
 		StopAutoCloseTimer();
 
-		if (_disposed || !IsOpen || _isPopupAnimationPlaying || AutoCloseDelay <= TimeSpan.Zero ||
+		if (_disposed || !IsOpen || _isTransitionInProgress || AutoCloseDelay <= TimeSpan.Zero ||
 			IsSwipeDismissInProgress || (IsSwipeToDismissEnabled &&
 				(_isPointerOverFlyout || _hasFlyoutKeyboardFocus || _pressPointerId.HasValue)))
 		{
@@ -52,7 +52,7 @@ public partial class DesktopFlyout
 	{
 		StopAutoCloseTimer();
 
-		if (IsOpen && !_isPopupAnimationPlaying)
+		if (IsOpen && !_isTransitionInProgress)
 		{
 			Hide();
 		}
