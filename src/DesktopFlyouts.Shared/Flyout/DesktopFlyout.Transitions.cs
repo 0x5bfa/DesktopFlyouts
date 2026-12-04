@@ -152,10 +152,16 @@ public partial class DesktopFlyout
 				coreHost.Post(() =>
 				{
 					if (_disposed) return;
-					if (AreTransitionAnimationsEnabled) SetClosedTransform(_activePopupDirection);
-					else SetOpenTransform();
-					_ = coreHost.UpdateWindowVisibility(true, shouldActivateOnOpen);
-					FinishOpening();
+					var animate = AreTransitionAnimationsEnabled;
+					SetOpenTransform();
+					var windowAnimation = animate ? coreHost.TryAnimateVisibility(
+						_activePopupDirection, opening: true, activate: shouldActivateOnOpen) : null;
+					if (windowAnimation is null)
+					{
+						if (animate) SetClosedTransform(_activePopupDirection);
+						_ = coreHost.UpdateWindowVisibility(true, shouldActivateOnOpen);
+					}
+					FinishOpening(windowAnimation);
 				});
 			});
 			return;
@@ -204,10 +210,11 @@ public partial class DesktopFlyout
 			_hostContainer.UpdateLayout();
 		}
 
-		void FinishOpening()
+		void FinishOpening(IFlyoutAnimation? windowAnimation = null)
 		{
 			if (_disposed)
 			{
+				windowAnimation?.Dispose();
 				return;
 			}
 
@@ -221,9 +228,9 @@ public partial class DesktopFlyout
 				RestartRestoreActivationTimer();
 			}
 
-			if (AreTransitionAnimationsEnabled)
+			if (windowAnimation is not null || AreTransitionAnimationsEnabled)
 			{
-				var animation = CreateFlyoutTranslationAnimation(opening: true);
+				var animation = windowAnimation ?? CreateFlyoutTranslationAnimation(opening: true);
 				_transitionAnimation = animation;
 				animation.Completed += OpenCompositionAnimation_Completed;
 				animation.Start();
@@ -315,7 +322,14 @@ public partial class DesktopFlyout
 			return;
 		}
 
-		var animation = CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
+		IFlyoutAnimation? windowAnimation = null;
+#if UWP
+		if (transition is CloseTransition.Default && _host is CoreWindowHostWindow coreHost)
+		{
+			windowAnimation = coreHost.TryAnimateVisibility(_activePopupDirection, opening: false);
+		}
+#endif
+		var animation = windowAnimation ?? CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
 		_transitionAnimation = animation;
 		animation.Completed += CloseCompositionAnimation_Completed;
 		animation.Start();
@@ -472,6 +486,13 @@ public partial class DesktopFlyout
 #if UWP
 		if (_host is CoreWindowHostWindow coreHost)
 		{
+			if (!fromCurrentTransform)
+			{
+				duration = TimeSpan.FromMilliseconds(opening ? 500 : 167);
+				controlPoint1 = new Vector2(0.1F, 0.9F);
+				controlPoint2 = new Vector2(0.2F, 1.0F);
+			}
+
 			return new CoreWindowSlideAnimation(coreHost, duration, controlPoint1, controlPoint2, progress =>
 			{
 				var offset = from + (to - from) * progress;

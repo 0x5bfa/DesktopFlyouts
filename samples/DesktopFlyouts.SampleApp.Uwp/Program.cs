@@ -13,8 +13,8 @@ public class Program
 	static void Main()
 	{
 		// Enable one startup path for the host you want to debug.
-		RunXamlIslands();
-		// RunCoreWindow();
+		//RunXamlIslands();
+		RunCoreWindow();
 	}
 
 	private static void RunCoreWindow() => XamlApplication.Start(_ => new CoreWindowApp());
@@ -22,6 +22,6 @@ public class Program
 	private static void RunXamlIslands()
 	{
 		PInvoke.RoInitialize(RO_INIT_TYPE.RO_INIT_SINGLETHREADED);
-		_ = new App();
+		_ = new IslandApplication();
 	}
 }

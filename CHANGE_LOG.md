@@ -7,6 +7,10 @@
 - Ship the XamlHostingKit CoreWindow backend and the existing XAML Islands backend in
   `DesktopFlyouts.Uwp` for .NET 10. The unified UWP sample selects its host in `Program.Main`.
 - Keep taskbar-edge placement, native blur, and slide animations in the CoreWindow backend.
+- Use the native DWM slide and fade for CoreWindow flyouts on x64 Windows 10 1507 and 1809
+  when DWM accepts the request. Use the CoreWindow slide when the native transition is unavailable.
+- Preserve the borderless tool-window style so CoreWindow flyouts meet the taskbar edge
+  and stay out of the taskbar app list.
 - **Breaking change:** Replace the experimental .NET Framework CoreWindow project and its
   disposable startup scope with `DesktopFlyouts.Uwp` and `XamlApplication.Start(_ => new App())`.
   Create the flyout in `OnLaunched`, dispose it before shutdown, and call
@@ -26,6 +30,9 @@
 
 ### Sample apps
 
+- Launch the UWP sample's executable in the Windows 10 1507 and 1809 remote debug profiles.
+- Load the sample's WinUI 2 dictionaries only when starting the XAML Islands host.
+- Derive the CoreWindow sample notification-area icon identifier from its executable path.
 - Open App Notification at the bottom right by default. Selecting the result or pressing Enter
   or Space on it plays the activation exit. View details expands the result in place. A
   half-width swipe or Delete dismisses it. Use the Windows notification duration on Windows

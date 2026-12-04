@@ -16,6 +16,7 @@ using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Input;
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
 using WinRT;
@@ -30,6 +31,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	private const uint ProcessPostedActionMessage = PInvoke.WM_APP + 1;
 	private const nuint SlideTimerId = 1;
 	private const nuint SubclassId = 1;
+	private static readonly HWND HwndTopmost = (HWND)(nint)(-1);
 
 	[ThreadStatic]
 	private static CoreWindowHostWindow? _currentHost;
@@ -39,7 +41,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	private readonly Queue<Action> _postedActions = new();
 	private UIElement? _content;
 	private Action? _slideTick;
-	private bool _blurred, _positioning, _disposed;
+	private bool _blurred, _positioning, _neverActivate, _transitionCloaked, _disposed;
 	private RectInt32? _windowRegion;
 	private RectInt32? _windowBounds;
 	private Point _slideOffset;
@@ -230,21 +232,80 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		PInvoke.ShowWindow(_child, command);
 		if (isVisible && activate)
 		{
-			PInvoke.SetForegroundWindow(_host);
-			PInvoke.SetFocus(_child);
+			ActivateWindow();
+		}
+		else if (!isVisible && _transitionCloaked)
+		{
+			TrySetTransitionCloak(false);
 		}
 		return Task.CompletedTask;
+	}
+
+	internal IFlyoutAnimation? TryAnimateVisibility(DesktopFlyoutPopupDirection direction, bool opening, bool activate = false)
+	{
+		if (!CoreWindowDwmTransition.IsSupported || !IsReady || !PInvoke.GetWindowRect(_host, out RECT bounds) ||
+			bounds.right <= bounds.left || bounds.bottom <= bounds.top)
+		{
+			return null;
+		}
+
+		if (opening)
+		{
+			// Give DWM a full-size window to animate while keeping the initial frame hidden.
+			if (!TrySetTransitionCloak(true)) return null;
+			_ = UpdateWindowVisibility(true, activate: false);
+		}
+
+		if (!CoreWindowDwmTransition.TryAnimate(_host, bounds, direction, opening,
+			() => TrySetTransitionCloak(!opening)))
+		{
+			if (opening) _ = UpdateWindowVisibility(false);
+			return null;
+		}
+
+		if (opening && activate) ActivateWindow();
+		return new CoreWindowDwmTransition(opening);
+	}
+
+	private bool TrySetTransitionCloak(bool cloaked)
+	{
+		int value = cloaked ? 1 : 0;
+		int result = PInvoke.DwmSetWindowAttribute(_host, DWMWINDOWATTRIBUTE.DWMWA_CLOAK, &value, sizeof(int));
+		if (result < 0)
+		{
+			Debug.WriteLine($"DWM flyout cloak change failed (0x{result:X8}).");
+			return false;
+		}
+
+		_transitionCloaked = cloaked;
+		return true;
+	}
+
+	private void ActivateWindow()
+	{
+		PInvoke.SetForegroundWindow(_host);
+		PInvoke.SetFocus(_child);
 	}
 
 	public void SetActivationMode(DesktopFlyoutActivationMode activationMode)
 	{
 		if (_disposed || _host.IsNull) return;
-		var style = WindowExtendedStyles.ToolWindow | WindowExtendedStyles.Topmost;
-		if (activationMode is DesktopFlyoutActivationMode.NeverActivate) style |= WindowExtendedStyles.NoActivate;
-		_window.ExtendedStyles = style;
-		PInvoke.SetWindowPos(_host, HWND.Null, 0, 0, 0, 0,
+		_neverActivate = activationMode is DesktopFlyoutActivationMode.NeverActivate;
+		var style = (WindowExtendedStyles)PInvoke.GetWindowLong(_host, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+		_window.ExtendedStyles = GetFlyoutExtendedStyles(style);
+		PInvoke.SetWindowPos(_host, HwndTopmost, 0, 0, 0, 0,
 			SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE |
-			SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
+			SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
+	}
+
+	private WindowExtendedStyles GetFlyoutExtendedStyles(WindowExtendedStyles style)
+	{
+		const WindowExtendedStyles excluded = WindowExtendedStyles.AppWindow | WindowExtendedStyles.DialogModalFrame |
+			WindowExtendedStyles.WindowEdge | WindowExtendedStyles.ClientEdge | WindowExtendedStyles.StaticEdge |
+			WindowExtendedStyles.NoActivate;
+		style = (style & ~excluded) | WindowExtendedStyles.ToolWindow;
+		if (_neverActivate) style |= WindowExtendedStyles.NoActivate;
+		return style;
 	}
 
 	public bool TryPreTranslateMessage(nint message)
@@ -356,6 +417,11 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			{
 				switch (message)
 				{
+					case PInvoke.WM_STYLECHANGING when unchecked((int)wParam.Value) == (int)WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE:
+						// XamlHostingKit can reapply its cached extended styles during a DWM frame change.
+						var styles = (STYLESTRUCT*)lParam.Value;
+						styles->styleNew = (uint)host.GetFlyoutExtendedStyles((WindowExtendedStyles)styles->styleNew);
+						break;
 					case PInvoke.WM_SIZE when host._positioning:
 						// The hosted child keeps its full size while the parent clips the slide and its backdrop.
 						return default;

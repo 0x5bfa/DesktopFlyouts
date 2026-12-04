@@ -3,6 +3,8 @@
 
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using Windows.ApplicationModel.Activation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -32,10 +34,14 @@ public sealed partial class CoreWindowApp : Application, IXamlMetadataProvider
 			Height = new GridLength(1, GridUnitType.Star),
 		});
 
+		// Explorer associates a tray GUID with the executable path.
+		var executable = Environment.ProcessPath ?? AppContext.BaseDirectory;
+		var identity = Encoding.UTF8.GetBytes($"DesktopFlyouts CoreWindow:{executable.ToUpperInvariant()}");
+		var trayId = new Guid(SHA256.HashData(identity).AsSpan(0, 16));
 		var tray = new SystemTrayIcon(
 			Path.Combine(AppContext.BaseDirectory, "Assets", "Tray.ico"),
 			"DesktopFlyouts CoreWindow (right-click to exit)",
-			new Guid("607C8E53-1BF1-4EC2-8E65-724767C97619"));
+			trayId);
 		_tray = tray;
 		tray.LeftClicked += (_, _) => flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray));
 		tray.RightClicked += (_, _) =>

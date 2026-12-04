@@ -15,19 +15,21 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace DesktopFlyouts;
 
-public partial class App : Application
+public partial class IslandApplication : Application
 {
 	private static DispatcherQueue? _dispatcherQueue;
 	private static MainWindow? _window;
 	private static bool _closing;
 
-	public unsafe App()
+	public unsafe IslandApplication()
 	{
 		WindowsXamlManager.InitializeForCurrentThread();
 		_dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 		SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(_dispatcherQueue));
 
 		InitializeComponent();
+		Resources.MergedDictionaries.Add(new DesktopFlyoutsResources());
+		Resources.MergedDictionaries.Add(new SampleResources());
 
 		TrayIconManager.Default.Initialize(new SystemTrayIcon(
 			Path.Combine(AppContext.BaseDirectory, "Assets\\Tray.ico"),

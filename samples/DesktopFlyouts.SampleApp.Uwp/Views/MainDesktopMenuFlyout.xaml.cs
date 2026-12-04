@@ -14,6 +14,6 @@ public sealed partial class MainDesktopMenuFlyout : DesktopMenuFlyout
 
 	private void Exit_Click(object sender, RoutedEventArgs e)
 	{
-		App.ExitApplication();
+		IslandApplication.ExitApplication();
 	}
 }

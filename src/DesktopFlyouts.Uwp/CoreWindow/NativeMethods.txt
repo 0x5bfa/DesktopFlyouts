@@ -3,3 +3,4 @@ RemoveWindowSubclass
 SetWindowSubclass
 KillTimer
 SetTimer
+STYLESTRUCT

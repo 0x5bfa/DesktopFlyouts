@@ -15,7 +15,8 @@ Set `DesktopFlyouts.SampleApp.Uwp` as the startup project in Visual Studio. In
 a System XAML flyout from a tray icon. Left-click the icon to show the flyout and right-click it
 to exit. Both paths are built in the same project.
 
-For Windows 10 1507 and 1809, choose the corresponding **Unpackaged** profile and x64.
+For Windows 10 1507 and 1809, enable `RunCoreWindow()` and choose the corresponding
+**Unpackaged** profile with x64. The profile launches the sample's `.exe` app host.
 Deploy the self-contained output with its native DLLs and `resources.pri`. Build or publish with
 Visual Studio MSBuild so that the XAML compiler runs. The packaged sample manifest targets
 Windows 10 build 18362 or later.
@@ -25,6 +26,12 @@ On the host, run `subst V: D:\` in the session running Visual Studio. In the gue
 session, run `net use V: "\\vmware-host\Shared Folders\D" /persistent:yes` to map the same
 repository. Choose the profile and press F5 after making the self-contained output accessible
 to the guest.
+
+If the 1809 guest reports `0xC0000006` when running from the VMware share, copy the
+entire self-contained build output to `C:\Users\Public\Documents\DesktopFlyouts1809`
+on both the host and guest. Visual Studio checks the host path before launching the
+executable on the guest. Select **Windows 10 1809 (Guest-local)** to debug the guest's
+local copy. Copy the output to both machines again after each rebuild.
 
 For an unpackaged x64 Native AOT publish, select `RunCoreWindow()` before building:
 

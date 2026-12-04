@@ -144,7 +144,7 @@ internal sealed unsafe class MainWindow : IDisposable
 	{
 		if (message == PInvoke.WM_CLOSE)
 		{
-			App.ExitApplication();
+			IslandApplication.ExitApplication();
 			return (LRESULT)0;
 		}
 
