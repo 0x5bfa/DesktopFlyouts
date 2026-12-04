@@ -1,43 +1,32 @@
 {
 	"profiles": {
-		"Run (Packaged)": {
+		"Local Machine (Packaged)": {
 			"commandName": "MsixPackage",
 			"nativeDebugging": true
 		},
-		"Run (Unpackaged)": {
+		"Local Machine (Unpackaged)": {
 			"commandName": "Project",
 			"nativeDebugging": true
 		},
 		"Windows 10 1903": {
 			"commandName": "MsixPackage",
+			"nativeDebugging": true,
 			"remoteDebugEnabled": true,
 			"remoteDebugMachine": "10.100.71.186:4026",
 			"authenticationMode": "Windows"
 		},
+		"Windows 10 1809 (Unpackaged)": {
+			"commandName": "Project",
+			"nativeDebugging": true,
+			"remoteDebugEnabled": true,
+			"remoteDebugMachine": "10.100.69.99:4026",
+			"authenticationMode": "Windows"
+		},
 		"Windows 10 1507 (Unpackaged)": {
-			"commandName": "Executable",
-			"executablePath": "$(TargetDir)$(TargetName).exe",
-			"workingDirectory": "$(TargetDir)",
+			"commandName": "Project",
+			"nativeDebugging": true,
 			"remoteDebugEnabled": true,
 			"remoteDebugMachine": "10.100.40.0:4026",
-			"authenticationMode": "Windows"
-		},
-		"Windows 10 1809 (Guest-local)": {
-			"commandName": "Executable",
-			"nativeDebugging": true,
-			"executablePath": "C:\\Users\\Public\\Documents\\DesktopFlyouts1809\\DesktopFlyouts.SampleApp.Uwp.exe",
-			"workingDirectory": "C:\\Users\\Public\\Documents\\DesktopFlyouts1809",
-			"remoteDebugEnabled": true,
-			"remoteDebugMachine": "10.100.69.99:4026",
-			"authenticationMode": "Windows"
-		},
-		"Windows 10 1809 (Unpackaged)": {
-			"commandName": "Executable",
-			"nativeDebugging": true,
-			"executablePath": "$(TargetDir)$(TargetName).exe",
-			"workingDirectory": "$(TargetDir)",
-			"remoteDebugEnabled": true,
-			"remoteDebugMachine": "10.100.69.99:4026",
 			"authenticationMode": "Windows"
 		}
 	}
