@@ -37,7 +37,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)Tray\SystemTrayIcon.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.Geometry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.Environment.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\CompositionTransitionHelpers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\CompositionFlyoutAnimation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\IFlyoutAnimation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Animations.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Hosting\IDesktopFlyoutHostWindow.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.AutoClose.cs" />

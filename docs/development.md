@@ -5,8 +5,10 @@ See the [architecture decision records](adr/) for design decisions and their rat
 ## Source layout
 
 `src/DesktopFlyouts.Shared` groups code by feature. `Flyout` contains the `DesktopFlyout`
-partials, with sizing and layout code under `Flyout/Layout` and positioning code under
-`Flyout/Placement`. Island and menu controls live in `FlyoutIsland` and `MenuFlyout`.
+partials. `DesktopFlyout.Transitions.cs` coordinates opening and closing, and
+`DesktopFlyout.Animations.cs` defines how the flyout moves and fades. Sizing and layout
+primitives live under `Flyout/Layout`, and positioning primitives live under `Flyout/Placement`.
+Island and menu controls live in `FlyoutIsland` and `MenuFlyout`.
 
 `Hosting` contains the host contract and Windows XAML Islands host. The UWP project adds
 `Hosting/CoreWindow`, and the Uno project provides its X11 host under `Hosting`. Look in
