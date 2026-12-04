@@ -530,13 +530,8 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		DesktopWindowXamlSource = new();
 
 #if UWP
-		// QI for IDesktopWindowXamlSourceNative2
-		void* ppv;
-		((IUnknown*)((IWinRTObject)DesktopWindowXamlSource).NativeObject.ThisPtr)->QueryInterface(
-			(Guid*)Unsafe.AsPointer(ref Unsafe.AsRef(in IID.IID_IDesktopWindowXamlSourceNative2)), &ppv);
-
-		var sbcw = new StrategyBasedComWrappers();
-		_pdwxsn2 = (IDesktopWindowXamlSourceNative2)sbcw.GetOrCreateObjectForComInstance((nint)ppv, CreateObjectFlags.None);
+		((IUnknown*)((IWinRTObject)DesktopWindowXamlSource).NativeObject.ThisPtr)->QueryInterface<IDesktopWindowXamlSourceNative2>(out var dwxsn2);
+		_pdwxsn2 = dwxsn2;
 
 		// For extra safety
 		GC.KeepAlive(DesktopWindowXamlSource);
@@ -559,15 +554,13 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		PInvoke.GetClientRect(HWnd, &wRect);
 		PInvoke.SetWindowPos(_xamlHwnd, HWND.Null, 0, 0, wRect.right - wRect.left, wRect.bottom - wRect.top, SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
 
-		var xst = Window.Current.As<IXamlSourceTransparency>();
+		var xst = Window.Current.As<IWindowPrivate>();
 		xst.set_IsBackgroundTransparent(true);
 
 		// Get CoreWindow and its HWND
 		_coreWindow = CoreWindow.GetForCurrentThread();
-		((IUnknown*)((IWinRTObject)_coreWindow).NativeObject.ThisPtr)->QueryInterface(
-			(Guid*)Unsafe.AsPointer(ref Unsafe.AsRef(in IID.IID_ICoreWindowInterop)), &ppv);
-
-		var pcwi = (ICoreWindowInterop)sbcw.GetOrCreateObjectForComInstance((nint)ppv, CreateObjectFlags.None);
+		((IUnknown*)((IWinRTObject)_coreWindow).NativeObject.ThisPtr)->QueryInterface<ICoreWindowInterop>(out var cwi);
+		var pcwi = cwi;
 		pcwi.get_WindowHandle((HWND*)Unsafe.AsPointer(ref _coreHwnd));
 
 #elif WASDK

@@ -370,7 +370,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		bool transparent;
 		try
 		{
-			transparent = _window.SystemWindow.As<IXamlSourceTransparency>().set_IsBackgroundTransparent(true).Value >= 0;
+			transparent = _window.SystemWindow.As<IWindowPrivate>().set_IsBackgroundTransparent(true).Value >= 0;
 		}
 		catch (Exception error) when (error is COMException or InvalidCastException)
 		{
