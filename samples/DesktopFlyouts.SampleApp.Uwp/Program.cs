@@ -2,26 +2,51 @@
 // Licensed under the MIT license.
 
 using System;
+using Windows.ApplicationModel;
 using Windows.Win32;
+using Windows.Win32.Foundation;
 using Windows.Win32.System.WinRT;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace DesktopFlyouts;
 
 public class Program
 {
+	internal static bool UseXamlIslands { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
+
 	[STAThread]
 	static void Main()
 	{
-		// Enable one startup path for the host you want to debug.
-		//RunXamlIslands();
-		RunCoreWindow();
+		if (UseXamlIslands)
+		{
+			PInvoke.RoInitialize(RO_INIT_TYPE.RO_INIT_SINGLETHREADED);
+			if (!HasPackageIdentity() || !HasWinUIFramework())
+			{
+				PInvoke.MessageBox(HWND.Null,
+					"XAML Islands requires Microsoft.UI.Xaml.2.8. Launch the UWP sample using the Local Machine (Packaged) profile in Visual Studio.",
+					"DesktopFlyouts sample app (UWP)", MESSAGEBOX_STYLE.MB_OK | MESSAGEBOX_STYLE.MB_ICONERROR);
+				return;
+			}
+
+			new App().RunXamlIslands();
+			return;
+		}
+
+		XamlApplication.Start(_ => new App());
 	}
 
-	private static void RunCoreWindow() => XamlApplication.Start(_ => new CoreWindowApp());
-
-	private static void RunXamlIslands()
+	private static unsafe bool HasPackageIdentity()
 	{
-		PInvoke.RoInitialize(RO_INIT_TYPE.RO_INIT_SINGLETHREADED);
-		_ = new IslandApplication();
+		uint length = 0;
+		return PInvoke.GetCurrentPackageFullName(&length, default) == WIN32_ERROR.ERROR_INSUFFICIENT_BUFFER;
+	}
+
+	private static bool HasWinUIFramework()
+	{
+		foreach (var dependency in Package.Current.Dependencies)
+		{
+			if (dependency.Id.Name == "Microsoft.UI.Xaml.2.8") return true;
+		}
+		return false;
 	}
 }

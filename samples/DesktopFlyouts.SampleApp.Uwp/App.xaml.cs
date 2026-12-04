@@ -7,32 +7,30 @@ using System.Security.Cryptography;
 using System.Text;
 using Windows.ApplicationModel.Activation;
 using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Markup;
 
 namespace DesktopFlyouts;
 
-public sealed partial class CoreWindowApp : Application, IXamlMetadataProvider
+public sealed partial class App : Application, IXamlMetadataProvider
 {
-	// Keep WinUI 2 metadata out of the older System XAML application's provider.
-	private readonly DesktopFlyouts_Uwp_XamlTypeInfo.XamlMetaDataProvider _metadata = new();
+	private IXamlMetadataProvider? _metadata;
 	private DesktopFlyout? _flyout;
 	private SystemTrayIcon? _tray;
 
+	internal App()
+	{
+		if (!Program.UseXamlIslands)
+		{
+			InitializeComponent();
+		}
+	}
+
 	protected override void OnLaunched(LaunchActivatedEventArgs args)
 	{
-		var flyout = new DesktopFlyout { Width = 360, Height = 160 };
+		if (Program.UseXamlIslands || _tray is not null) return;
+
+		var flyout = new ControlCenter(buildFromCode: true);
 		_flyout = flyout;
-		var dismiss = new Button { Content = "Dismiss", Margin = new Thickness(0, 12, 0, 0) };
-		dismiss.Click += (_, _) => flyout.Hide();
-		var content = new StackPanel { Margin = new Thickness(16) };
-		content.Children.Add(new TextBlock { Text = "Desktop Flyouts on Windows 10", TextWrapping = TextWrapping.Wrap });
-		content.Children.Add(dismiss);
-		flyout.Islands.Add(new DesktopFlyoutIsland
-		{
-			Content = content,
-			Height = new GridLength(1, GridUnitType.Star),
-		});
 
 		// Explorer associates a tray GUID with the executable path.
 		var executable = Environment.ProcessPath ?? AppContext.BaseDirectory;
@@ -43,7 +41,11 @@ public sealed partial class CoreWindowApp : Application, IXamlMetadataProvider
 			"DesktopFlyouts CoreWindow (right-click to exit)",
 			trayId);
 		_tray = tray;
-		tray.LeftClicked += (_, _) => flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray));
+		tray.LeftClicked += (_, _) =>
+		{
+			TrayIconManager.Toggle(flyout, DesktopFlyoutPosition.ForTrayIcon(tray));
+		};
+
 		tray.RightClicked += (_, _) =>
 		{
 			DisposeFlyout();
@@ -62,11 +64,22 @@ public sealed partial class CoreWindowApp : Application, IXamlMetadataProvider
 		}
 	}
 
-	IXamlType IXamlMetadataProvider.GetXamlType(Type type) => _metadata.GetXamlType(type);
+	IXamlType IXamlMetadataProvider.GetXamlType(Type type) => Metadata.GetXamlType(type);
 
-	IXamlType IXamlMetadataProvider.GetXamlType(string fullName) => _metadata.GetXamlType(fullName);
+	IXamlType IXamlMetadataProvider.GetXamlType(string fullName) => Metadata.GetXamlType(fullName);
 
-	XmlnsDefinition[] IXamlMetadataProvider.GetXmlnsDefinitions() => _metadata.GetXmlnsDefinitions();
+	XmlnsDefinition[] IXamlMetadataProvider.GetXmlnsDefinitions() => Metadata.GetXmlnsDefinitions();
+
+	private IXamlMetadataProvider Metadata => _metadata ??= Program.UseXamlIslands
+		? CreateIslandMetadata()
+		: new DesktopFlyouts_Uwp_XamlTypeInfo.XamlMetaDataProvider();
+
+	private static IXamlMetadataProvider CreateIslandMetadata()
+	{
+		// The sample provider is generated after the first XAML compiler pass.
+		const string provider = "DesktopFlyouts.DesktopFlyouts_SampleApp_Uwp_XamlTypeInfo.XamlMetaDataProvider, DesktopFlyouts.SampleApp.Uwp";
+		return (IXamlMetadataProvider)Activator.CreateInstance(Type.GetType(provider, throwOnError: true)!)!;
+	}
 
 	private void DisposeFlyout()
 	{

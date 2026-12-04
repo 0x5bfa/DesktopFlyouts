@@ -5,7 +5,8 @@
 ### UWP hosting
 
 - Ship the XamlHostingKit CoreWindow backend and the existing XAML Islands backend in
-  `DesktopFlyouts.Uwp` for .NET 10. The unified UWP sample selects its host in `Program.Main`.
+  `DesktopFlyouts.Uwp` for .NET 10. The UWP sample opens Control Center through CoreWindow on
+  Windows 10 and opens the XAML Islands sample on Windows 11.
 - Keep taskbar-edge placement, native blur, and slide animations in the CoreWindow backend.
 - Use the native DWM slide and fade with a work-area clip for CoreWindow flyouts on x64 Windows 10
   1507 and 1809 when DWM accepts the request. The 1809 fallback slides and fades the content and

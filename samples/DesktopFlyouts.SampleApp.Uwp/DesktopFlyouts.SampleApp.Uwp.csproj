@@ -21,9 +21,6 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- Keep the Islands application definition out of System XAML's root App.xaml lookup. -->
-		<Page Remove="IslandApplication.xaml" />
-		<ApplicationDefinition Include="IslandApplication.xaml" />
 		<AppxTargetDeviceFamilyItem Include="Windows.Desktop" />
 		<Manifest Include="$(ApplicationManifest)" />
 	</ItemGroup>

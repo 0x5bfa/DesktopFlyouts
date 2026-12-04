@@ -9,13 +9,14 @@ volume and network flyout hosting on builds 10240, 17763, and 18362.
 
 ### Run the UWP sample
 
-Set `DesktopFlyouts.SampleApp.Uwp` as the startup project in Visual Studio. In
-[`Program.Main`](../samples/DesktopFlyouts.SampleApp.Uwp/Program.cs), enable one startup line.
-`RunXamlIslands()` runs the Windows 11 sample. `RunCoreWindow()` starts XamlHostingKit and displays
-a System XAML flyout from a tray icon. Left-click the icon to show the flyout and right-click it
-to exit. Both paths are built in the same project.
+Set `DesktopFlyouts.SampleApp.Uwp` as the startup project in Visual Studio.
+[`Program.Main`](../samples/DesktopFlyouts.SampleApp.Uwp/Program.cs) selects XamlHostingKit
+CoreWindow on Windows 10 and XAML Islands on Windows 11 (build 22000 or later). On Windows 10,
+left-click the tray icon to show Control Center and right-click it to exit. On Windows 11,
+use the **Local Machine (Packaged)** profile to start the Islands sample with its
+`Microsoft.UI.Xaml.2.8` framework dependency. Both paths share one `App.xaml`.
 
-For Windows 10 1507 and 1809, enable `RunCoreWindow()` and choose the corresponding
+For Windows 10 1507 and 1809, use the default startup mode and choose the corresponding
 **Unpackaged** profile with x64. The profile launches the sample's `.exe` app host.
 Deploy the self-contained output with its native DLLs and `resources.pri`. Build or publish with
 Visual Studio MSBuild so that the XAML compiler runs. The packaged sample manifest targets
@@ -33,7 +34,7 @@ on both the host and guest. Visual Studio checks the host path before launching 
 executable on the guest. Select **Windows 10 1809 (Guest-local)** to debug the guest's
 local copy. Copy the output to both machines again after each rebuild.
 
-For an unpackaged x64 Native AOT publish, select `RunCoreWindow()` before building:
+For an unpackaged x64 Native AOT publish of the sample:
 
 ```powershell
 msbuild samples/DesktopFlyouts.SampleApp.Uwp/DesktopFlyouts.SampleApp.Uwp.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:WindowsPackageType=None /p:DesktopFlyoutsPackageVersion= /p:AppxBundle=Never

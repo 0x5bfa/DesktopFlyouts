@@ -1,5 +1,7 @@
 DestroyWindow
 RoInitialize
+GetCurrentPackageFullName
+MessageBox
 GetMessage
 TranslateMessage
 DispatchMessage

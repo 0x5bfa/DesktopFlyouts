@@ -15,13 +15,13 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace DesktopFlyouts;
 
-public partial class IslandApplication : Application
+public sealed partial class App
 {
 	private static DispatcherQueue? _dispatcherQueue;
 	private static MainWindow? _window;
 	private static bool _closing;
 
-	public unsafe IslandApplication()
+	internal unsafe void RunXamlIslands()
 	{
 		WindowsXamlManager.InitializeForCurrentThread();
 		_dispatcherQueue = DispatcherQueue.GetForCurrentThread();

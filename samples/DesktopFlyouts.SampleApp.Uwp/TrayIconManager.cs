@@ -96,7 +96,7 @@ internal sealed class TrayIconManager
         (_menu?.TryPreTranslateMessage(message) ?? false);
     }
 
-    private static void Toggle(DesktopFlyout flyout, DesktopFlyoutPosition position)
+	internal static void Toggle(DesktopFlyout flyout, DesktopFlyoutPosition position)
 	{
 		if (flyout.TransitionState is not DesktopFlyoutTransitionState.Closed)
 		{
