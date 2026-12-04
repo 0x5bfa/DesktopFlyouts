@@ -361,8 +361,10 @@ through `0x18029762c`. It supplies storyboard IDs 56 for show and 57
 for hide. The begin call receives `GUID_NULL`. The tray manager
 passes four null source and destination rectangles and a fifth clip
 rectangle. `PositionFlyoutCore` stores the inner taskbar boundary
-in the corresponding side of that clip rectangle. For a new bottom
-flyout that means `{0, 0, 0, taskbar.top}`.
+in the corresponding side of that clip rectangle. For a bottom taskbar,
+it writes `taskbar.top` to the bottom edge. In x64 build 10240.16384,
+`uDWM.dll!CTransitionVisualController::CreateAnimationComponent`
+(`0x18000dbc8`) requires a non-empty rectangle to select explicit clipping.
 
 | Taskbar edge | Show target | Hide target |
 | --- | --- | --- |
@@ -648,8 +650,23 @@ the same edge-specific targets to DWM. The 17763.1
 `uDWM.dll` `CFlyoutPopup::_WindowEnumCallback` (`0x180005ad0`)
 sets the same start and end alpha values.
 `GetPopupOffsetForTarget` (`0x180009b20`) retains the scaled
-80-unit offsets for the tray targets. The common trajectory and fade
-are confirmed. The duration and easing are still unverified.
+80-unit offsets for the tray targets. The default theme's `Animations` class,
+target 7, gives a 500 ms show slide and 167 ms hide slide, both using the
+cubic Bézier `(0.1, 0.9, 0.2, 1)`. The opacity tracks last 110 ms and 83 ms
+respectively and use `(0, 0, 0.58, 1)`.
+
+In x64 build 17763.1, `twinui.dll!CBaseTrayFlyoutExperienceManager::RecalculateClipRect`
+(`0x1802022bc`) starts with the monitor work area and can tighten its bottom
+edge. `CExperienceManagerAnimationHelper::BeginWindowAnimation`
+(`0x18020accc`) passes the clip rectangle to DWM.
+`uDWM.dll!CTransitionVisualController::CreateAnimationComponent`
+(`0x18002f8e0`) selects explicit clipping only when `IsRectEmpty` returns false.
+`CTransitionVisualController::_UpdateClipping` (`0x18002e804`) applies that
+desktop-coordinate rectangle to the animation visual. The separate component
+created by `CreateBlurBehindAnimationComponent` (`0x180005e3c`) gets its own
+clip and does not copy the supplied rectangle. Its source,
+`CAccent::GetAccentBlurBehindBrush` (`0x180085ad0`), only returns a brush
+for accent state 3.
 
 The background uses a different combination. In `twinui.dll`,
 `SetBorderAccent` (`0x1802028a4`) passes accent state **5** on
@@ -657,6 +674,8 @@ show and **0** on hide. The desktop view's `ShowBorder`
 (`0x18020aac0`) applies it through `WCA_ACCENT_POLICY`.
 State 5 selects the `AcrylicHostBackdrop` path in
 `uDWM.dll` (`CAccent::UpdateAccentPolicy`, `0x180028c60`).
+`OnViewUncloaking` (`0x180201eb0`) and `OnViewCloaking` (`0x180201600`)
+apply the accent change after arming DWM and before the view changes cloak state.
 
 The `MtcUvcView` and `NetworkUX.MainPage` XBFs define
 `NoAcrylic`, `NormalAcrylic`, and `AccentAcrylic` states. The latter
@@ -668,9 +687,23 @@ retain the solid `BackgroundBrush` refresh path with opacity
 `0.8` or `1.0` (`MtcUvc.dll!0x180019110`,
 `NetworkUX.dll!0x18006eb2c`). Those values belong to the solid
 brush's opacity. Acrylic uses the tint values declared in XAML.
-The XBFs came from the guest's neutral `Windows.UI.ShellCommon.pri`.
+MrmLib extracted the XBFs from the guest's neutral `Windows.UI.ShellCommon.pri`
+and XbfKit decoded the view and resource dictionaries. The root views contain
+no work-area clip or storyboard for the whole flyout.
 [Acrylic background sources](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.media.acrylicbackgroundsource)
 · [Acrylic tint opacity](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.media.acrylicbrush.tintopacity)
+
+DesktopFlyouts hosts CoreWindow as a child of a desktop HWND. The stock flyout's
+top-level view HWND belongs to ShellExperienceHost. `GetWindowBand` reported
+`ZBID_DESKTOP` for `Shell_TrayWnd` on both the 17763.1 guest and 26300.10075 host.
+
+DesktopFlyouts passes the display work area to DWM on x64 1507 and 1809.
+In the 1809 fallback, both HWNDs stay at the resolved flyout bounds and the
+XAML root uses the system flyout's translation and opacity curves.
+The layout panel's stationary rectangle clips the translating content and its
+`AcrylicBrush`. The brush uses `BackgroundSource="Backdrop"` and the project's
+theme colors. The taskbar-edge clipping was confirmed on 1809 with the
+`4.0.0-native1809.1` verification build.
 
 For an **experimental UWP** path on 1809, try the preview system
 island with Native1 for `AttachToWindow` and `get_WindowHandle`.

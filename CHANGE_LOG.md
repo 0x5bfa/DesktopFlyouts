@@ -7,8 +7,9 @@
 - Ship the XamlHostingKit CoreWindow backend and the existing XAML Islands backend in
   `DesktopFlyouts.Uwp` for .NET 10. The unified UWP sample selects its host in `Program.Main`.
 - Keep taskbar-edge placement, native blur, and slide animations in the CoreWindow backend.
-- Use the native DWM slide and fade for CoreWindow flyouts on x64 Windows 10 1507 and 1809
-  when DWM accepts the request. Use the CoreWindow slide when the native transition is unavailable.
+- Use the native DWM slide and fade with a work-area clip for CoreWindow flyouts on x64 Windows 10
+  1507 and 1809 when DWM accepts the request. The 1809 fallback slides and fades the content and
+  its system XAML Acrylic backdrop inside a fixed viewport.
 - Preserve the borderless tool-window style so CoreWindow flyouts meet the taskbar edge
   and stay out of the taskbar app list.
 - **Breaking change:** Replace the experimental .NET Framework CoreWindow project and its

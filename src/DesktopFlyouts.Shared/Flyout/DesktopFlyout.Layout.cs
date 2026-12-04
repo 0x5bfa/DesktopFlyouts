@@ -30,6 +30,9 @@ public partial class DesktopFlyout
 	private bool _placementUpdatePending;
 	private DispatcherTimer? _environmentTimer;
 	private Rectangle _activeWorkArea;
+#if UWP
+	private Rectangle _coreWindowTransitionClip;
+#endif
 	private DesktopFlyoutPopupDirection _activePopupDirection = DesktopFlyoutPopupDirection.BottomToTop;
 	private bool _isUpdatingOpenFlyoutLayout;
 	private bool _isOpenFlyoutLayoutUpdateQueued;
@@ -423,6 +426,10 @@ public partial class DesktopFlyout
 			taskbarEdge = edge;
 		}
 #endif
+#if UWP
+		// The DWM clip is fixed to the display work area, independent of the popup anchor.
+		var transitionClip = workArea;
+#endif
 		position = position.ResolveTaskbarAnchor(taskbarEdge, monitorBounds, overflowBounds);
 #if !HAS_UNO
 		if (trayBounds is Rectangle overflowIcon && overflowBounds is Rectangle overflowArea)
@@ -452,6 +459,9 @@ public partial class DesktopFlyout
 			_placeAgainstAnchor = placeAgainstAnchor;
 			_position = position;
 			_activeWorkArea = workArea;
+#if UWP
+			_coreWindowTransitionClip = transitionClip;
+#endif
 			_monitorReferenceBounds = monitorBounds;
 			_lastLayoutScale = scale;
 			_placementUpdatePending = false;

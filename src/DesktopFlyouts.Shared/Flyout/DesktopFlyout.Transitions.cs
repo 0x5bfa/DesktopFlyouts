@@ -155,7 +155,8 @@ public partial class DesktopFlyout
 					var animate = AreTransitionAnimationsEnabled;
 					SetOpenTransform();
 					var windowAnimation = animate ? coreHost.TryAnimateVisibility(
-						_activePopupDirection, opening: true, activate: shouldActivateOnOpen) : null;
+						_activePopupDirection, _coreWindowTransitionClip,
+						opening: true, activate: shouldActivateOnOpen) : null;
 					if (windowAnimation is null)
 					{
 						if (animate) SetClosedTransform(_activePopupDirection);
@@ -326,7 +327,8 @@ public partial class DesktopFlyout
 #if UWP
 		if (transition is CloseTransition.Default && _host is CoreWindowHostWindow coreHost)
 		{
-			windowAnimation = coreHost.TryAnimateVisibility(_activePopupDirection, opening: false);
+			windowAnimation = coreHost.TryAnimateVisibility(
+				_activePopupDirection, _coreWindowTransitionClip, opening: false);
 		}
 #endif
 		var animation = windowAnimation ?? CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
@@ -493,6 +495,25 @@ public partial class DesktopFlyout
 				controlPoint2 = new Vector2(0.2F, 1.0F);
 			}
 
+			if (CoreWindowHostWindow.IsWindows1809)
+			{
+				var root = RootGrid ?? throw new InvalidOperationException($"{PART_RootGrid} is not initialized.");
+				var property = isVertical ? "Translation.Y" : "Translation.X";
+				// 1809 rejects GetElementVisual on an element that uses UIElement.Translation.
+				var compositor = Window.Current.Compositor;
+				if (fromCurrentTransform)
+				{
+					return CompositionTransitionHelpers.CreateTranslationAnimation(
+						root, property, (float)from, (float)to, duration, controlPoint1, controlPoint2, compositor: compositor);
+				}
+
+				// The layout panel clips both the content and its brush at the fixed HWND bounds.
+				var distance = GetCoreWindow1809SlideDistance(closedOffset);
+				return CompositionTransitionHelpers.CreateTranslationAnimation(root, property,
+					opening ? distance : 0, opening ? 0 : distance, duration, controlPoint1, controlPoint2,
+					fadeIn: opening, compositor: compositor);
+			}
+
 			return new CoreWindowSlideAnimation(coreHost, duration, controlPoint1, controlPoint2, progress =>
 			{
 				var offset = from + (to - from) * progress;
@@ -521,11 +542,21 @@ public partial class DesktopFlyout
 
 	private void SetClosedTransform(DesktopFlyoutPopupDirection popupDirection)
 	{
+		var x = GetClosedXOffset(popupDirection);
+		var y = GetClosedYOffset(popupDirection);
+#if UWP
+		if (UsesCoreWindow && CoreWindowHostWindow.IsWindows1809)
+		{
+			if (RootGrid is { } root) root.Opacity = 0;
+			SetRootTranslation(GetCoreWindow1809SlideDistance(x), GetCoreWindow1809SlideDistance(y));
+			return;
+		}
+#endif
 		if (RootGrid is not null)
 		{
 			RootGrid.Opacity = 1;
 		}
-		SetRootTranslation(GetClosedXOffset(popupDirection), GetClosedYOffset(popupDirection));
+		SetRootTranslation(x, y);
 	}
 
 	private double GetRootTranslationX()
@@ -565,7 +596,14 @@ public partial class DesktopFlyout
 		{
 			_slideX = x;
 			_slideY = y;
-			ApplyCoreWindowSlideOffset();
+			if (CoreWindowHostWindow.IsWindows1809)
+			{
+				if (RootGrid is { } root) root.Translation = new Vector3((float)x, (float)y, 0);
+			}
+			else
+			{
+				ApplyCoreWindowSlideOffset();
+			}
 			return;
 		}
 #endif
@@ -580,6 +618,8 @@ public partial class DesktopFlyout
 	}
 
 #if UWP
+	private static float GetCoreWindow1809SlideDistance(double offset) => 80 * Math.Sign(offset);
+
 	private void ApplyCoreWindowSlideOffset()
 	{
 		if (_host is CoreWindowHostWindow host)

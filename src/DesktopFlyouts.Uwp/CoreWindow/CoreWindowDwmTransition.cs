@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using Windows.UI.Xaml;
 using Windows.Win32.Foundation;
@@ -18,7 +19,7 @@ internal sealed unsafe partial class CoreWindowDwmTransition : IFlyoutAnimation
 	private const uint ShowTarget = 0x00200000;
 	private const uint HideTarget = 0x20000000;
 
-	// The ordinal signatures and storyboard targets were checked on x64 builds 10240 and 17763.
+	// The ordinal signatures and storyboard targets were verified on these x64 builds.
 	internal static bool IsSupported { get; } = RuntimeInformation.ProcessArchitecture == Architecture.X64
 		&& Environment.OSVersion.Version is { Major: 10, Build: 10240 or 17763 };
 
@@ -45,33 +46,30 @@ internal sealed unsafe partial class CoreWindowDwmTransition : IFlyoutAnimation
 		Completed?.Invoke(this, EventArgs.Empty);
 	}
 
-	internal static bool TryAnimate(HWND window, RECT bounds, DesktopFlyoutPopupDirection direction,
+	internal static bool TryAnimate(HWND window, Rectangle clipBounds, DesktopFlyoutPopupDirection direction,
 		bool opening, Func<bool> changeVisibility)
 	{
 		uint edge;
-		RECT clip = default;
 		switch (direction)
 		{
 			case DesktopFlyoutPopupDirection.BottomToTop:
 				edge = opening ? 79u : 80u;
-				clip.bottom = bounds.bottom;
 				break;
 			case DesktopFlyoutPopupDirection.TopToBottom:
 				edge = opening ? 80u : 79u;
-				clip.top = bounds.top;
 				break;
 			case DesktopFlyoutPopupDirection.LeftToRight:
 				edge = opening ? 78u : 77u;
-				clip.left = bounds.left;
 				break;
 			case DesktopFlyoutPopupDirection.RightToLeft:
 				edge = opening ? 77u : 78u;
-				clip.right = bounds.right;
 				break;
 			default:
 				return false;
 		}
 
+		// DWM ignores empty clip rectangles. Use the full work area in desktop coordinates.
+		RECT clip = new() { left = clipBounds.Left, top = clipBounds.Top, right = clipBounds.Right, bottom = clipBounds.Bottom };
 		uint storyboard = opening ? ShowStoryboard : HideStoryboard;
 		Guid transition = Guid.Empty;
 		bool visibilityChanged = false;

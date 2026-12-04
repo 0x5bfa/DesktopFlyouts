@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using Windows.Graphics;
@@ -31,6 +32,8 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	private const uint ProcessPostedActionMessage = PInvoke.WM_APP + 1;
 	private const nuint SlideTimerId = 1;
 	private const nuint SubclassId = 1;
+	private const int BlurBehind = 3;
+	private const int AcrylicHostBackdrop = 5;
 	private static readonly HWND HwndTopmost = (HWND)(nint)(-1);
 
 	[ThreadStatic]
@@ -62,6 +65,9 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		}
 	}
 	public bool IsHostBackdropBrushEnabled => _blurred;
+
+	[SupportedOSPlatformGuard("windows10.0.17763")]
+	internal static bool IsWindows1809 { get; } = Environment.OSVersion.Version is { Major: 10, Build: 17763 };
 
 	internal static unsafe double GetMonitorScale(Rectangle bounds)
 	{
@@ -228,23 +234,26 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		var command = isVisible
 			? activate ? SHOW_WINDOW_CMD.SW_SHOW : SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE
 			: SHOW_WINDOW_CMD.SW_HIDE;
+		if (isVisible && !_transitionCloaked) SetBackdropVisibility(true);
 		PInvoke.ShowWindow(_host, command);
 		PInvoke.ShowWindow(_child, command);
 		if (isVisible && activate)
 		{
 			ActivateWindow();
 		}
-		else if (!isVisible && _transitionCloaked)
+		else if (!isVisible)
 		{
-			TrySetTransitionCloak(false);
+			SetBackdropVisibility(false);
+			if (_transitionCloaked) TrySetTransitionCloak(false);
 		}
 		return Task.CompletedTask;
 	}
 
-	internal IFlyoutAnimation? TryAnimateVisibility(DesktopFlyoutPopupDirection direction, bool opening, bool activate = false)
+	internal IFlyoutAnimation? TryAnimateVisibility(DesktopFlyoutPopupDirection direction, Rectangle clip,
+		bool opening, bool activate = false)
 	{
-		if (!CoreWindowDwmTransition.IsSupported || !IsReady || !PInvoke.GetWindowRect(_host, out RECT bounds) ||
-			bounds.right <= bounds.left || bounds.bottom <= bounds.top)
+		if (!CoreWindowDwmTransition.IsSupported || !IsReady || clip.Width <= 0 || clip.Height <= 0 ||
+			!PInvoke.GetWindowRect(_host, out RECT bounds) || bounds.right <= bounds.left || bounds.bottom <= bounds.top)
 		{
 			return null;
 		}
@@ -256,8 +265,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			_ = UpdateWindowVisibility(true, activate: false);
 		}
 
-		if (!CoreWindowDwmTransition.TryAnimate(_host, bounds, direction, opening,
-			() => TrySetTransitionCloak(!opening)))
+		if (!CoreWindowDwmTransition.TryAnimate(_host, clip, direction, opening, ChangeVisibility))
 		{
 			if (opening) _ = UpdateWindowVisibility(false);
 			return null;
@@ -265,6 +273,15 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 
 		if (opening && activate) ActivateWindow();
 		return new CoreWindowDwmTransition(opening);
+
+		bool ChangeVisibility()
+		{
+			// The shell changes its accent policy after arming DWM and before changing the cloak.
+			SetBackdropVisibility(opening);
+			if (TrySetTransitionCloak(!opening)) return true;
+			if (!opening) SetBackdropVisibility(true);
+			return false;
+		}
 	}
 
 	private bool TrySetTransitionCloak(bool cloaked)
@@ -361,13 +378,22 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			transparent = false;
 		}
 
-		var policy = new AccentPolicy();
-		if (transparent && !new AccessibilitySettings().HighContrast &&
+		_blurred = transparent && !new AccessibilitySettings().HighContrast &&
 			!Equals(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-				"EnableTransparency", 1), 0))
+				"EnableTransparency", 1), 0);
+		_blurred = SetBackdropVisibility(true) && _blurred;
+		if (_transitionCloaked || !PInvoke.IsWindowVisible(_host)) SetBackdropVisibility(false);
+	}
+
+	private bool SetBackdropVisibility(bool visible)
+	{
+		// On 1809 the XAML brush samples the host backdrop. State 3 creates a
+		// separate DWM blur visual that does not get the window animation's clip.
+		var policy = new AccentPolicy
 		{
-			policy.State = 3;
-		}
+			State = visible && _blurred ? IsWindows1809 ? AcrylicHostBackdrop : BlurBehind : 0,
+			Flags = 0x400,
+		};
 		var attribute = new CompositionAttribute
 		{
 			Attribute = 19,
@@ -376,11 +402,11 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		};
 		try
 		{
-			_blurred = SetWindowCompositionAttribute(_host, ref attribute) != 0 && policy.State != 0;
+			return SetWindowCompositionAttribute(_host, ref attribute) != 0;
 		}
 		catch (EntryPointNotFoundException)
 		{
-			_blurred = false;
+			return false;
 		}
 	}
 

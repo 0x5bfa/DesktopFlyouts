@@ -28,8 +28,10 @@ calling `XamlApplication.Exit()` to close the hosted application. The XamlHostin
 one `DesktopFlyout` at a time. The CoreWindow path uses System XAML controls and has a
 separate compiled template for older Windows builds. `DesktopMenuFlyout` uses the XAML Islands backend.
 
-When desktop transparency is enabled, DWM blur follows the visible portion of the flyout
-during its slide. A flyout anchored to the taskbar sits flush against its edge.
+When desktop transparency is enabled, the CoreWindow backend uses DWM blur on 1507 and system
+XAML Acrylic on 1809. On x64 Windows 10 1507 and 1809 the native DWM slide and fade use the
+work area as the clip. When the native transition is unavailable on 1809, the flyout slides and
+fades inside a fixed viewport. A flyout anchored to the taskbar sits flush against its edge.
 
 On 1507, use an unpackaged self-contained app. Set `ProjectPriFileName` to `resources.pri`
 in the app project so XamlHostingKit can load the compiled XAML beside the executable.

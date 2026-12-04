@@ -197,8 +197,22 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 #elif UWP
 		if (_owner.UsesCoreWindow)
 		{
-			byte alpha = _owner.IsHostBackdropBrushEnabled ? (byte)204 : (byte)255;
-			_root.Background = new SolidColorBrush(light ? Color.FromArgb(alpha, 243, 243, 243) : Color.FromArgb(alpha, 32, 32, 32));
+			var color = light ? Color.FromArgb(255, 243, 243, 243) : Color.FromArgb(255, 32, 32, 32);
+			if (CoreWindowHostWindow.IsWindows1809 && _owner.IsHostBackdropBrushEnabled)
+			{
+				_root.Background = new AcrylicBrush
+				{
+					BackgroundSource = AcrylicBackgroundSource.Backdrop,
+					TintColor = color,
+					TintOpacity = 0.75,
+					FallbackColor = color,
+				};
+			}
+			else
+			{
+				if (_owner.IsHostBackdropBrushEnabled) color.A = 204;
+				_root.Background = new SolidColorBrush(color);
+			}
 		}
 		else
 		{
