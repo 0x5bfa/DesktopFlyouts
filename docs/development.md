@@ -2,6 +2,21 @@
 
 See the [architecture decision records](adr/) for design decisions and their rationale.
 
+## Source layout
+
+`src/DesktopFlyouts.Shared` groups code by feature. `Flyout` contains the `DesktopFlyout`
+partials, with sizing and layout code under `Flyout/Layout` and positioning code under
+`Flyout/Placement`. Island and menu controls live in `FlyoutIsland` and `MenuFlyout`.
+
+`Hosting` contains the host contract and Windows XAML Islands host. The UWP project adds
+`Hosting/CoreWindow`, and the Uno project provides its X11 host under `Hosting`. Look in
+`Tray` for tray icons, `Taskbar` for taskbar state and theme detection, and `Interop` for
+native API bindings and window helpers. Backdrop implementations live in `Backdrops`, with
+XAML resource dictionaries in each platform project's `Themes` folder.
+
+`DesktopFlyouts.Shared.projitems` lists the shared source and generator inputs imported by
+the three library projects. Update its paths when moving or adding shared files.
+
 ## Test on older Windows builds
 
 [Windows 10 flyout research](windows-compatibility-research.md) compares API presence and

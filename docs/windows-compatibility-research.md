@@ -337,8 +337,8 @@ event.
   confirmed that an app's own secondary view can load custom XAML and
   be presented on 1507. The shell uses `IViewWrapper` for tray placement
   and light dismiss.
-  [CoreWindow host](../src/DesktopFlyouts.UwpCoreWindow/CoreWindowHostWindow.cs)
-  · [Native UWP probe](development.md#build-the-1507-native-uwp-probe)
+  [CoreWindow host](../src/DesktopFlyouts.Uwp/Hosting/CoreWindow/CoreWindowHostWindow.cs)
+  · [UWP sample setup](development.md#run-the-uwp-sample)
 - **Overlap an open system flyout.** An app-owned popup can be positioned
   over the same screen area. Whether an ordinary `HWND_TOPMOST` popup
   stays in front of the system flyout on 1507 remains unverified.
@@ -468,9 +468,9 @@ back to the caller's dispatcher. If retaining an API that accepts
 already-instantiated XAML is mandatory, the caller and flyout must share
 a compatible XAML thread. That requires a different host design than
 the per-view XamlHostingKit path.
-[DesktopFlyout content entry](../src/DesktopFlyouts.Shared/DesktopFlyout.cs)
-· [Island presenter](../src/DesktopFlyouts.Shared/DesktopFlyoutIslandPresenter.cs)
-· [Menu item API](../src/DesktopFlyouts.Shared/DesktopMenuFlyout.cs)
+[DesktopFlyout content entry](../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.cs)
+· [Island presenter](../src/DesktopFlyouts.Shared/FlyoutIsland/DesktopFlyoutIslandPresenter.cs)
+· [Menu item API](../src/DesktopFlyouts.Shared/MenuFlyout/DesktopMenuFlyout.cs)
 
 ### Bring up the XAML host on 10240
 
@@ -578,8 +578,8 @@ pixels. On 10240 use a compatible initial DPI source and handle
 `WM_DPICHANGED`. The kit falls back to `GetDpiForMonitor`.
 Validate it under the declared DPI awareness, with the message's DPI
 and suggested rectangle authoritative on monitor changes.
-[Tray integration](../src/DesktopFlyouts.Shared/SystemTrayIcon.cs)
-· [Existing placement](../src/DesktopFlyouts.Shared/DesktopFlyout.Layout.cs)
+[Tray integration](../src/DesktopFlyouts.Shared/Tray/SystemTrayIcon.cs)
+· [Existing placement](../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Layout.cs)
 · [Shell_NotifyIconGetRect](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyicongetrect)
 · [CalculatePopupWindowPosition](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-calculatepopupwindowposition)
 · [GetDpiForMonitor and DPI awareness](https://learn.microsoft.com/en-us/windows/win32/api/shellscalingapi/nf-shellscalingapi-getdpiformonitor)
@@ -610,10 +610,10 @@ omit animation for the first milestone. The 1507 shell's direct DWM
 transition path explains its animation ownership. Implement any
 eventual motion with compatible APIs on the app's own HWND or XAML.
 Keep visual availability independent of the input and teardown path.
-[UWP template](../src/DesktopFlyouts.Uwp/DesktopFlyout.xaml)
-· [Presenter](../src/DesktopFlyouts.Shared/DesktopFlyoutIslandPresenter.cs)
-· [Focus tracking](../src/DesktopFlyouts.Shared/DesktopFlyout.Interaction.cs)
-· [Transitions](../src/DesktopFlyouts.Shared/DesktopFlyout.Transitions.cs)
+[UWP template](../src/DesktopFlyouts.Uwp/Themes/DesktopFlyouts.xaml)
+· [Presenter](../src/DesktopFlyouts.Shared/FlyoutIsland/DesktopFlyoutIslandPresenter.cs)
+· [Focus tracking](../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Interaction.cs)
+· [Transitions](../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Transitions.cs)
 
 ### Development checkpoints
 
@@ -714,7 +714,7 @@ Apply the change to the library and its sample host. Gate
 or direct reads of `UIElement.Shadow`. Validate Native1 attachment,
 packaged startup and keyboard focus on a logged-on session.
 The WinUI flavor's Windows App SDK floor is 1809.
-[UWP host implementation](../src/DesktopFlyouts.Shared/XamlIslandHostWindow.cs)
+[UWP host implementation](../src/DesktopFlyouts.Shared/Hosting/XamlIslandHostWindow.cs)
 · [UWP sample host](../samples/DesktopFlyouts.SampleApp.Uwp/Views/MainWindow.cs)
 · [Windows App SDK supported OS versions](https://learn.microsoft.com/en-us/windows/apps/get-started/versioning-overview)
 

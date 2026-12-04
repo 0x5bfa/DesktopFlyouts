@@ -52,8 +52,8 @@ focus behavior.
 
 ## References
 
-- [DesktopFlyout activation modes](../../src/DesktopFlyouts.Shared/Options/DesktopFlyoutActivationMode.cs)
-- [XAML Island window activation](../../src/DesktopFlyouts.Shared/XamlIslandHostWindow.cs)
+- [DesktopFlyout activation modes](../../src/DesktopFlyouts.Shared/Flyout/DesktopFlyoutActivationMode.cs)
+- [XAML Island window activation](../../src/DesktopFlyouts.Shared/Hosting/XamlIslandHostWindow.cs)
 - [WinUI sample activation settings](../../samples/DesktopFlyouts.SampleApp.WinUI/TrayIconManager.cs)
 - [UWP sample activation settings](../../samples/DesktopFlyouts.SampleApp.Uwp/TrayIconManager.cs)
 - `twinui.dll` (`10.0.26100.9549`) — `CAudioFlyoutController::VirtualDesktopSwitched`.

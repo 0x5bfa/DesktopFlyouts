@@ -54,7 +54,7 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="DesktopFlyouts.UnitTests.Uwp" />
-		<AdditionalFiles Include="CoreWindow\NativeMethods.txt" />
+		<AdditionalFiles Include="Hosting\CoreWindow\NativeMethods.txt" />
 	</ItemGroup>
 
 </Project>
