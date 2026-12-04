@@ -9,15 +9,14 @@ using System.Runtime.Versioning;
 
 #if UWP
 using Windows.Foundation.Metadata;
+using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Markup;
 #elif WASDK
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Windows.Foundation.Metadata;
 using Windows.UI.ViewManagement;
@@ -88,25 +87,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_islands = new DesktopFlyoutIslandCollection(this);
 		Presenter = new DesktopFlyoutPresenter(this);
 		_hostContainer = new DesktopFlyoutLayoutPanel(Presenter);
-#if UWP
-		if (UsesCoreWindow)
-		{
-			_hostContainer.PointerMoved += HostContainer_PointerMoved;
-		}
-#endif
-#if UWP
-		else
-#endif
-		{
-			_hostContainer.ManipulationStarting += HostContainer_ManipulationStarting;
-			_hostContainer.ManipulationStarted += HostContainer_ManipulationStarted;
-			_hostContainer.ManipulationDelta += HostContainer_ManipulationDelta;
-			_hostContainer.ManipulationCompleted += HostContainer_ManipulationCompleted;
-		}
-		_hostContainer.PointerPressed += HostContainer_PointerPressed;
-		_hostContainer.PointerReleased += HostContainer_PointerReleased;
-		_hostContainer.PointerCaptureLost += HostContainer_PointerCaptureLost;
-		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
+		AttachSwipeDismissHandlers();
 
 #if !HAS_UNO
 		if (!UsesCoreWindow)
@@ -171,21 +152,6 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
 	}
 
-	private void DetachRootHandlers()
-	{
-#if UWP
-		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063))
-#endif
-		{
-			RootGrid?.GettingFocus -= RootGrid_GettingFocus;
-		}
-		RootGrid?.GotFocus -= RootGrid_FocusChanged;
-		RootGrid?.LostFocus -= RootGrid_FocusChanged;
-		RootGrid?.PointerEntered -= RootGrid_PointerEntered;
-		RootGrid?.KeyDown -= RootGrid_KeyDown;
-		RootGrid?.PointerExited -= RootGrid_PointerExited;
-	}
-
 	/// <inheritdoc/>
 	public void Dispose()
 	{
@@ -228,40 +194,14 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		}
 #endif
 		DetachRootHandlers();
-#if UWP
-		if (UsesCoreWindow)
-		{
-			_hostContainer.PointerMoved -= HostContainer_PointerMoved;
-		}
-#endif
-#if UWP
-		else
-#endif
-		{
-			_hostContainer.ManipulationStarting -= HostContainer_ManipulationStarting;
-			_hostContainer.ManipulationStarted -= HostContainer_ManipulationStarted;
-			_hostContainer.ManipulationDelta -= HostContainer_ManipulationDelta;
-			_hostContainer.ManipulationCompleted -= HostContainer_ManipulationCompleted;
-		}
-		_hostContainer.PointerPressed -= HostContainer_PointerPressed;
-		_hostContainer.PointerReleased -= HostContainer_PointerReleased;
-		_hostContainer.PointerCaptureLost -= HostContainer_PointerCaptureLost;
-		_hostContainer.PointerCanceled -= HostContainer_PointerCanceled;
+		DetachSwipeDismissHandlers();
 		Presenter.TemplateChanged -= Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated -= Presenter_LayoutInvalidated;
 		Presenter.ReleasePresentationResources();
 		_hostContainer.DetachContent();
 		Presenter.ClearItems();
 
-		if (_isFocusManagerGettingFocusSubscribed
-#if UWP
-			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)
-#endif
-		)
-		{
-			FocusManager.GettingFocus -= FocusManager_GettingFocus;
-			_isFocusManagerGettingFocusSubscribed = false;
-		}
+		DetachFocusManagerHandler();
 		_host?.Dispose();
 		_host = null;
 		RootGrid = null;
@@ -272,4 +212,36 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 
 		GC.SuppressFinalize(this);
 	}
+
+	private void HostWindow_SystemSettingsChanged(object? sender, EventArgs e)
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+#if (UWP || WASDK) && !HAS_UNO
+		_systemAnimationsEnabled = _uiSettings.AnimationsEnabled;
+#endif
+		Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
+	}
+
+#if (UWP || WASDK) && !HAS_UNO
+	private void UISettings_AnimationsEnabledChanged(UISettings sender, UISettingsAnimationsEnabledChangedEventArgs args)
+	{
+		void UpdateSystemAnimationsEnabled()
+		{
+			if (!_disposed)
+			{
+				_systemAnimationsEnabled = sender.AnimationsEnabled;
+			}
+		}
+
+#if UWP
+		_ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, UpdateSystemAnimationsEnabled);
+#elif WASDK
+		DispatcherQueue.TryEnqueue(UpdateSystemAnimationsEnabled);
+#endif
+	}
+#endif
 }

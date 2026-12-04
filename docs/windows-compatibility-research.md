@@ -612,7 +612,7 @@ eventual motion with compatible APIs on the app's own HWND or XAML.
 Keep visual availability independent of the input and teardown path.
 [UWP template](../src/DesktopFlyouts.Uwp/Themes/DesktopFlyouts.xaml)
 · [Presenter](../src/DesktopFlyouts.Shared/FlyoutIsland/DesktopFlyoutIslandPresenter.cs)
-· [Focus tracking](../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Interaction.cs)
+· [Focus tracking](../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Focus.cs)
 · [Transitions](../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Transitions.cs)
 
 ### Development checkpoints

@@ -49,7 +49,7 @@ while the flyout is open.
 
 ## References
 
-- [Open flyout layout update](../../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Events.cs)
-- [Flyout bounds and anchor resolution](../../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Layout.cs)
+- [Open flyout layout and bounds updates](../../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Layout.cs)
+- [Anchor and work-area resolution](../../src/DesktopFlyouts.Shared/Flyout/DesktopFlyout.Placement.cs)
 - [Windows hosting decision](0001-windows-xaml-hosting.md)
 - `Windows.UI.QuickActions.dll` (`10.0.26100.9818`) — `ControlCenterPage::OnRootGridSizeChanged` and `ControlCenterPage::SetViewAdapterSize`.

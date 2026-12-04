@@ -694,4 +694,44 @@ public partial class DesktopFlyout
 		_showAfterClosePosition = null;
 		Show(position);
 	}
+
+	private void OpenCompositionAnimation_Completed(object? sender, EventArgs e)
+	{
+		if (sender is not IFlyoutAnimation animation || !ReferenceEquals(_transitionAnimation, animation))
+		{
+			return;
+		}
+
+		animation.Completed -= OpenCompositionAnimation_Completed;
+		_transitionAnimation = null;
+		animation.Dispose();
+		if (!_disposed)
+		{
+			CompleteOpen();
+		}
+	}
+
+	private void CloseCompositionAnimation_Completed(object? sender, EventArgs e)
+	{
+		if (sender is not IFlyoutAnimation animation || !ReferenceEquals(_transitionAnimation, animation))
+		{
+			return;
+		}
+
+		animation.Completed -= CloseCompositionAnimation_Completed;
+		_transitionAnimation = null;
+		animation.Dispose();
+		if (!_disposed)
+		{
+			CompleteClose();
+		}
+	}
+
+	private void ActivationCloseStoryboard_Completed(object? sender, object e)
+	{
+		if (!_disposed && _activationCloseStoryboard is not null && ReferenceEquals(sender, _activationCloseStoryboard))
+		{
+			CompleteClose();
+		}
+	}
 }

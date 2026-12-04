@@ -40,10 +40,13 @@
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\CompositionTransitionHelpers.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Hosting\IDesktopFlyoutHostWindow.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Events.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.AutoClose.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Focus.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Placement.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Presentation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.SwipeDismiss.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Layout.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Transitions.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Interaction.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Properties.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyoutPresenter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)FlyoutIsland\DesktopFlyoutIslandPresenter.cs" />

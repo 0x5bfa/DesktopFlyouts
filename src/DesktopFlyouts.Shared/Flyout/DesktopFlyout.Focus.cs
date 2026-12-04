@@ -3,17 +3,16 @@
 
 using System;
 using System.Collections.Generic;
+
 #if UWP
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
 #elif WASDK
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -23,33 +22,12 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
-	private DispatcherTimer? _autoCloseTimer;
 	private DispatcherTimer? _restoreActivationTimer;
-	private IFlyoutAnimation? _swipeDismissRestoreAnimation;
-#if !HAS_UNO
-	private SwipeDismissPointerCapture? _swipeDismissPointerCapture;
-#endif
-	private uint? _pressPointerId;
-#if UWP
-	private Windows.Foundation.Point _coreWindowSwipeStartPoint;
-#endif
-	private int _swipeDismissGesture;
 	private int _restoreActivationTickCount;
 	private readonly List<TabStopState> _suppressedTabStopStates = [];
 	private readonly List<InteractionFocusState> _suppressedInteractionFocusStates = [];
-	private bool _isSwipeDismissDragging;
-	private bool _isPointerOverFlyout;
 	private bool _hasFlyoutKeyboardFocus;
 	private bool _isFocusManagerGettingFocusSubscribed;
-	private bool IsSwipeDismissInProgress => _isSwipeDismissDragging || _swipeDismissRestoreAnimation is not null;
-
-#if !HAS_UNO
-	private readonly struct SwipeDismissPointerCapture(UIElement element, Pointer pointer)
-	{
-		internal UIElement Element { get; } = element;
-		internal Pointer Pointer { get; } = pointer;
-	}
-#endif
 
 	private readonly struct TabStopState
 	{
@@ -112,34 +90,6 @@ public partial class DesktopFlyout
 		Presenter.Focus(FocusState.Programmatic);
 	}
 
-	private void RestartAutoCloseTimer()
-	{
-		StopAutoCloseTimer();
-
-		if (_disposed || !IsOpen || _isPopupAnimationPlaying || AutoCloseDelay <= TimeSpan.Zero ||
-			IsSwipeDismissInProgress || (IsSwipeToDismissEnabled &&
-				(_isPointerOverFlyout || _hasFlyoutKeyboardFocus || _pressPointerId.HasValue)))
-		{
-			return;
-		}
-
-		_autoCloseTimer = new() { Interval = AutoCloseDelay };
-		_autoCloseTimer.Tick += AutoCloseTimer_Tick;
-		_autoCloseTimer.Start();
-	}
-
-	private void StopAutoCloseTimer()
-	{
-		if (_autoCloseTimer is null)
-		{
-			return;
-		}
-
-		_autoCloseTimer.Stop();
-		_autoCloseTimer.Tick -= AutoCloseTimer_Tick;
-		_autoCloseTimer = null;
-	}
-
 	private void RestartRestoreActivationTimer()
 	{
 		StopRestoreActivationTimer();
@@ -200,147 +150,112 @@ public partial class DesktopFlyout
 			ReferenceEquals(frameworkElement.XamlRoot, rootGrid.XamlRoot);
 	}
 
-	private void UpdateSwipeDismissManipulationMode()
+	private void RestoreActivationTimer_Tick(object? sender, object e)
+	{
+		_host?.RestoreActivationState();
+		_restoreActivationTickCount++;
+
+		if (_restoreActivationTickCount >= 8)
+		{
+			StopRestoreActivationTimer();
+		}
+	}
+
+	private void RootGrid_GettingFocus(UIElement sender, GettingFocusEventArgs args)
+	{
+		if (ActivationMode is not DesktopFlyoutActivationMode.NeverActivate)
+		{
+			return;
+		}
+
+		args.Cancel = true;
+		args.Handled = true;
+		_host?.RestoreActivationState();
+	}
+
+	private void FocusManager_GettingFocus(object? sender, GettingFocusEventArgs args)
+	{
+		if (ActivationMode is not DesktopFlyoutActivationMode.NeverActivate || args.NewFocusedElement is not DependencyObject newFocusedElement)
+		{
+			return;
+		}
+
+		if (!IsFlyoutElement(newFocusedElement))
+		{
+			return;
+		}
+
+		args.Cancel = true;
+		args.Handled = true;
+		_host?.RestoreActivationState();
+	}
+
+	private void RootGrid_FocusChanged(object sender, RoutedEventArgs e)
 	{
 #if UWP
-		if (UsesCoreWindow)
+		var focusedElement = UsesCoreWindow ? FocusManager.GetFocusedElement() : GetFocusedIslandElement();
+#else
+		var focusedElement = RootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+#endif
+		var hasKeyboardFocus = focusedElement is Control { FocusState: FocusState.Keyboard } focusedControl &&
+			IsFlyoutElement(focusedControl);
+		if (_hasFlyoutKeyboardFocus == hasKeyboardFocus)
 		{
-			if (_disposed || !IsSwipeToDismissEnabled || !IsOpen || _isPopupAnimationPlaying)
-			{
-				ReleaseSwipeDismissPointerCapture();
-			}
 			return;
 		}
-#endif
-		var mode = !_disposed && IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying
-			? IsVerticalDirection ? ManipulationModes.TranslateY : ManipulationModes.TranslateX
-			: ManipulationModes.System;
-		_hostContainer.ManipulationMode = mode;
-		if (mode == ManipulationModes.System)
+
+		_hasFlyoutKeyboardFocus = hasKeyboardFocus;
+		if (IsSwipeToDismissEnabled)
 		{
-			ReleaseSwipeDismissPointerCapture();
-		}
-	}
-
-	private void ReleaseSwipeDismissPointerCapture()
-	{
-#if !HAS_UNO
-		if (_swipeDismissPointerCapture is { } capture)
-		{
-			_swipeDismissPointerCapture = null;
-			capture.Element.ReleasePointerCapture(capture.Pointer);
-		}
-#endif
-	}
-
-	private bool CanStartSwipeDismiss()
-	{
-		return IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying &&
-			!IsSwipeDismissInProgress && GetSwipeDismissEndOffset() != 0;
-	}
-
-	private bool IsSwipeDismissSource(object? source)
-	{
-		for (var element = source as DependencyObject; element is not null && element != _hostContainer;
-			element = VisualTreeHelper.GetParent(element))
-		{
-			if (element is ButtonBase or TextBox or RichEditBox or PasswordBox or ComboBox or Slider or ScrollBar or ToggleSwitch)
-			{
-				return false;
-			}
-
-			if (element == RootGrid)
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private double GetSwipeDismissEndOffset()
-	{
-		return IsVerticalDirection ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
-	}
-
-	private void UpdateSwipeDismiss(double cumulativeTranslation)
-	{
-		var endOffset = GetSwipeDismissEndOffset();
-		var direction = Math.Sign(endOffset);
-		var distance = Math.Max(0, Math.Min(direction * cumulativeTranslation, Math.Abs(endOffset)));
-		var offset = direction * distance;
-		SetRootTranslation(IsVerticalDirection ? 0 : offset, IsVerticalDirection ? offset : 0);
-		// Windows marks the commit point with a discrete opacity change.
-		RootGrid!.Opacity = distance >= GetResolvedSwipeDismissThreshold() ? 0.99 : 1;
-	}
-
-	private void CancelSwipeDismiss()
-	{
-		if (_isSwipeDismissDragging)
-		{
-			_isSwipeDismissDragging = false;
-			AnimateSwipeDismissRestore();
-		}
-	}
-
-	private void EndFlyoutPress(uint pointerId)
-	{
-		if (_pressPointerId == pointerId)
-		{
-			_pressPointerId = null;
 			RestartAutoCloseTimer();
 		}
+#if UWP
+		object? GetFocusedIslandElement() =>
+			RootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+#endif
 	}
 
-	private double GetSwipeDismissDistance()
+	private void HostWindow_Inactivated(object? sender, EventArgs e)
 	{
-		return Math.Abs(IsVerticalDirection ? GetRootTranslationY() : GetRootTranslationX());
-	}
-
-	private double GetResolvedSwipeDismissThreshold()
-	{
-		var bounds = _hostContainer.ContentBounds;
-		var size = IsVerticalDirection ? bounds.Height : bounds.Width;
-		var threshold = double.IsNaN(SwipeDismissThreshold) || double.IsInfinity(SwipeDismissThreshold) ? size / 2 : SwipeDismissThreshold;
-		return Math.Max(1.0D, Math.Min(threshold, Math.Abs(GetSwipeDismissEndOffset())));
-	}
-
-	private void AnimateSwipeDismissRestore()
-	{
-		RootGrid!.Opacity = 1;
-
-		if (!AreTransitionAnimationsEnabled || GetSwipeDismissDistance() == 0)
+		if (IsLightDismissEnabled)
 		{
-			CompleteSwipeDismissRestore();
-			return;
+			Hide();
 		}
-
-		_swipeDismissRestoreAnimation = CreateFlyoutTranslationAnimation(opening: true, fromCurrentTransform: true);
-		_swipeDismissRestoreAnimation.Completed += SwipeDismissRestoreAnimation_Completed;
-		_swipeDismissRestoreAnimation.Start();
-	}
-
-	private void CompleteSwipeDismissRestore()
-	{
-		SetOpenTransform();
-		RestartAutoCloseTimer();
-		if (_layoutUpdatePending || _placementUpdatePending)
+		else if (_hasFlyoutKeyboardFocus || _pressPointerId.HasValue)
 		{
-			UpdateOpenFlyoutLayout();
+			_hasFlyoutKeyboardFocus = false;
+			_pressPointerId = null;
+			if (IsSwipeToDismissEnabled)
+			{
+				RestartAutoCloseTimer();
+			}
 		}
 	}
 
-	private void StopSwipeDismissRestoreAnimation()
+	private void AttachFocusManagerHandler()
 	{
-		if (_swipeDismissRestoreAnimation is null)
+		if (!_isFocusManagerGettingFocusSubscribed
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)
+#endif
+		)
 		{
-			return;
+			FocusManager.GettingFocus += FocusManager_GettingFocus;
+			_isFocusManagerGettingFocusSubscribed = true;
 		}
+	}
 
-		var animation = _swipeDismissRestoreAnimation;
-		_swipeDismissRestoreAnimation = null;
-		animation.Completed -= SwipeDismissRestoreAnimation_Completed;
-		animation.Dispose();
+	private void DetachFocusManagerHandler()
+	{
+		if (_isFocusManagerGettingFocusSubscribed
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)
+#endif
+		)
+		{
+			FocusManager.GettingFocus -= FocusManager_GettingFocus;
+			_isFocusManagerGettingFocusSubscribed = false;
+		}
 	}
 
 	private void UpdateFocusSuppression()
