@@ -128,7 +128,7 @@ public partial class DesktopFlyout
 					fadeIn: opening, compositor: compositor);
 			}
 
-			return new CoreWindowSlideAnimation(coreHost, duration, controlPoint1, controlPoint2, progress =>
+			return new CoreWindowHwndSlideAnimation(coreHost, duration, controlPoint1, controlPoint2, progress =>
 			{
 				var offset = from + (to - from) * progress;
 				SetRootTranslation(isVertical ? 0 : offset, isVertical ? offset : 0);

@@ -7,7 +7,7 @@ using System.Numerics;
 
 namespace DesktopFlyouts;
 
-internal sealed class CoreWindowSlideAnimation : IFlyoutAnimation
+internal sealed class CoreWindowHwndSlideAnimation : IFlyoutAnimation
 {
 	private readonly CoreWindowHostWindow _host;
 	private readonly Stopwatch _clock = new();
@@ -16,7 +16,7 @@ internal sealed class CoreWindowSlideAnimation : IFlyoutAnimation
 	private readonly Action<double> _applyProgress;
 	private bool _started, _disposed;
 
-	internal CoreWindowSlideAnimation(CoreWindowHostWindow host, TimeSpan duration,
+	internal CoreWindowHwndSlideAnimation(CoreWindowHostWindow host, TimeSpan duration,
 		Vector2 controlPoint1, Vector2 controlPoint2, Action<double> applyProgress)
 	{
 		_host = host;
