@@ -240,7 +240,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 			return;
 		}
 
-		var fallbackColor = BackdropControllerHelpers.GetPalette(_ownedBackdrop.UseLightTheme).FallbackColor;
+		var fallbackColor = _ownedBackdrop.FallbackColor;
 		if (_root.Background is not SolidColorBrush brush || brush.Color != fallbackColor)
 		{
 			_root.Background = new SolidColorBrush(fallbackColor);

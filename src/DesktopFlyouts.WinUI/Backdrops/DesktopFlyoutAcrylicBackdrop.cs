@@ -14,6 +14,25 @@ internal sealed partial class DesktopFlyoutAcrylicBackdrop : DesktopFlyoutSystem
 
 	protected override ISystemBackdropControllerWithTargets? TryCreateController(SystemBackdropConfiguration configuration)
 	{
-		return BackdropControllerHelpers.GetAcrylicController(configuration.Theme is SystemBackdropTheme.Light);
+		if (!DesktopAcrylicController.IsSupported())
+		{
+			return null;
+		}
+
+		var palette = GetPalette();
+		var controller = new DesktopAcrylicController();
+		try
+		{
+			controller.FallbackColor = palette.FallbackColor;
+			controller.TintColor = palette.TintColor;
+			controller.TintOpacity = (float)palette.TintOpacity;
+			controller.LuminosityOpacity = (float)palette.LuminosityOpacity;
+			return controller;
+		}
+		catch
+		{
+			controller.Dispose();
+			throw;
+		}
 	}
 }

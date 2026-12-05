@@ -11,16 +11,21 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Windows.UI;
+using Windows.UI.ViewManagement;
 using WinRT;
 
 namespace DesktopFlyouts;
 
 internal abstract partial class DesktopFlyoutSystemBackdrop : SystemBackdrop
 {
+	private static UISettings UISettings => field ??= new UISettings();
+
 	private readonly SystemBackdropTheme _theme;
 	private readonly Dictionary<ICompositionSupportsSystemBackdrop, TargetState> _targets = [];
 
 	internal bool UseLightTheme => _theme is SystemBackdropTheme.Light;
+	internal Color FallbackColor => GetPalette().FallbackColor;
 	internal bool HasConnectedController => _targets.Values.Any(static state => state.Controller is not null);
 	internal event Action? ControllerConnectionChanged;
 
@@ -30,6 +35,14 @@ internal abstract partial class DesktopFlyoutSystemBackdrop : SystemBackdrop
 	}
 
 	protected abstract ISystemBackdropControllerWithTargets? TryCreateController(SystemBackdropConfiguration configuration);
+
+	protected DesktopFlyoutBackdropPalette GetPalette()
+	{
+		var accent = TaskbarTheme.UsesAccentColor()
+			? UISettings.GetColorValue(UIColorType.AccentDark2)
+			: (Color?)null;
+		return DesktopFlyoutBackdropPalette.ForTheme(UseLightTheme, accent);
+	}
 
 	internal void ClearFrom(SystemBackdropElement element)
 	{

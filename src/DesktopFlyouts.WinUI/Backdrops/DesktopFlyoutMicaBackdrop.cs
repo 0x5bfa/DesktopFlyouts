@@ -14,12 +14,26 @@ internal sealed partial class DesktopFlyoutMicaBackdrop : DesktopFlyoutSystemBac
 
 	protected override ISystemBackdropControllerWithTargets? TryCreateController(SystemBackdropConfiguration configuration)
 	{
-		var controller = BackdropControllerHelpers.GetMicaController(configuration.Theme is SystemBackdropTheme.Light);
-		if (controller is not null)
+		if (!MicaController.IsSupported())
 		{
-			controller.Kind = MicaKind.Base;
+			return null;
 		}
 
-		return controller;
+		var palette = GetPalette();
+		var controller = new MicaController();
+		try
+		{
+			controller.FallbackColor = palette.FallbackColor;
+			controller.TintColor = palette.TintColor;
+			controller.TintOpacity = (float)palette.TintOpacity;
+			controller.LuminosityOpacity = (float)palette.LuminosityOpacity;
+			controller.Kind = MicaKind.Base;
+			return controller;
+		}
+		catch
+		{
+			controller.Dispose();
+			throw;
+		}
 	}
 }
