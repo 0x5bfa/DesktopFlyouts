@@ -1,7 +1,6 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
-#if UWP
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using Windows.Win32.Foundation;
@@ -14,4 +13,3 @@ internal partial interface IWindowNative
 	[PreserveSig]
 	HRESULT GetWindowHandle(out HWND window);
 }
-#endif

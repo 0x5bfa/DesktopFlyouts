@@ -1,7 +1,6 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
-#if UWP
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -229,4 +228,3 @@ internal sealed partial class DesktopFlyoutBackdropBrush : XamlCompositionBrushB
 		QueueRefresh();
 	}
 }
-#endif
