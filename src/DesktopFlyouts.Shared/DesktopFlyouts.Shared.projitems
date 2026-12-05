@@ -42,8 +42,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Tray\SystemTrayIcon.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.Geometry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\WindowHelpers.Environment.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\CompositionFlyoutAnimation.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Flyout\IFlyoutAnimation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\CompositionFlyoutAnimation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\IFlyoutAnimation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.Animations.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Flyout\DesktopFlyout.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Hosting\IDesktopFlyoutHostWindow.cs" />
@@ -77,5 +77,6 @@
     <Folder Include="$(MSBuildThisFileDirectory)Flyout\" />
     <Folder Include="$(MSBuildThisFileDirectory)FlyoutIsland\" />
     <Folder Include="$(MSBuildThisFileDirectory)MenuFlyout\" />
+    <Folder Include="$(MSBuildThisFileDirectory)Animation\" />
   </ItemGroup>
 </Project>
