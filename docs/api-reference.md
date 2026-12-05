@@ -10,9 +10,22 @@ examples, see the [usage guide](README.md). Release history is in the [changelog
 - [DesktopFlyoutPosition](#desktopflyoutposition)
 - [DesktopMenuFlyout](#desktopmenuflyout)
 - [SystemTrayIcon](#systemtrayicon)
+- [XamlApplication](#xamlapplication)
 - [Event arguments](#event-arguments)
 - [Enumerations](#enumerations)
 - [Template and hosting types](#template-and-hosting-types)
+
+## XamlApplication
+
+`DesktopFlyouts.XamlApplication` starts the XamlHostingKit CoreWindow backend in
+`DesktopFlyouts.Uwp`. Call it on an STA and construct the application's XAML `Application`
+in the initialization callback. Create a `DesktopFlyout` and its visual tree in
+`Application.OnLaunched`, once the main window exists. One flyout can use that window at a time.
+
+| Member | Behavior |
+| --- | --- |
+| `static void Start(ApplicationInitializationCallback initializeApplication)` | Initializes hosted System XAML on the calling STA and runs the XamlHostingKit message loop until its windows close. |
+| `static void Exit()` | Posts a close request to the hosted main HWND on the calling STA. Dispose the application's flyout and tray icon before calling it. |
 
 ## Conventions and availability
 
@@ -21,9 +34,10 @@ Types are in `DesktopFlyouts` unless another namespace is specified. **WinUI** m
 on Linux / X11. Members are available in all three unless marked otherwise.
 
 The WinUI package requires Windows 10 version 1809 (build 17763) or later. The UWP package
-requires Windows 10 version 1903 (build 18362) or later. Both packages support Windows x86,
-x64, and ARM64 through RID-specific implementations.
-The Uno assembly is AnyCPU; its supported Linux architectures depend on the Uno/native runtime.
+contains the CoreWindow backend for Windows 10, starting with version 1507 (build 10240),
+and desktop XAML Islands for Windows 11. The app must satisfy the deployment requirements of its
+.NET and XAML runtimes. Both packages include Windows x86, x64, and ARM64 assets. The Uno assembly
+is AnyCPU; its supported Linux architectures depend on the Uno/native runtime.
 
 XAML types such as `Control`, `GridLength`, `MenuFlyout`, and `CornerRadius` come from the target's
 XAML framework: `Microsoft.UI.Xaml` for WinUI and Uno, or `Windows.UI.Xaml` for UWP.
@@ -64,13 +78,13 @@ current flavor, so applications do not need to know its URI.
 </Application>
 ```
 
-Each flavor's `Generic.xaml` also loads these resources for the library's own templates.
+Each flavor's `DesktopFlyouts.xaml` also loads these resources for the library's own templates.
 
 The platform dictionaries are the source of truth for resource names and defaults:
 
-- [WinUI](../src/DesktopFlyouts.WinUI/Themes/DesktopFlyoutResources.xaml)
-- [UWP](../src/DesktopFlyouts.Uwp/Themes/DesktopFlyoutResources.xaml)
-- [Uno](../src/DesktopFlyouts.Uno/Themes/DesktopFlyoutResources.xaml)
+- [WinUI](../src/DesktopFlyouts.WinUI/Themes/DesktopFlyouts_ThemeResources.xaml)
+- [UWP](../src/DesktopFlyouts.Uwp/Themes/DesktopFlyouts_ThemeResources.xaml)
+- [Uno](../src/DesktopFlyouts.Uno/Themes/DesktopFlyouts_ThemeResources.xaml)
 
 Applications can override resources in their theme dictionaries. Windows applies Acrylic to the
 island surface; Uno uses its solid theme background.
@@ -368,7 +382,7 @@ public void SetIcon(nint hIcon);
 
 | Method | Return / behavior |
 | --- | --- |
-| `Show()` | Sets `IsVisible` to `true`, registers the icon if necessary, and synchronizes its state. Uno registration can complete after D-Bus initialization. |
+| `Show()` | Sets `IsVisible` to `true`, registers the icon if necessary, and synchronizes its state. On Windows, throws `Win32Exception` if callback-window creation fails and `InvalidOperationException` if shell registration fails. Uno registration can complete after D-Bus initialization. |
 | `Destroy()` | Removes the shell registration and sets `IsVisible` to `false`. Can be called repeatedly on a live instance; `Show()` can register it again. Does not dispose the instance. |
 | `TryGetBounds(out bounds)` | On Windows, returns `true` with the physical screen rectangle only if the visible, registered icon has valid shell geometry. Otherwise returns `false` with `Rectangle.Empty`. Uno always returns `false` and an empty rectangle. |
 | `SetIcon(iconPath)` | Replaces the owned icon from a file and updates it. Windows uses the same file checks as the path constructor. |

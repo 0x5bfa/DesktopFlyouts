@@ -2,80 +2,96 @@
 // Licensed under the MIT license.
 
 using System;
-using System.Diagnostics;
 using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
-using Windows.System;
+using System.Security.Cryptography;
+using System.Text;
+using Windows.ApplicationModel.Activation;
 using Windows.UI.Xaml;
-using Windows.UI.Xaml.Hosting;
-using Windows.Win32;
-using Windows.Win32.Foundation;
-using Windows.Win32.UI.WindowsAndMessaging;
+using Windows.UI.Xaml.Markup;
 
 namespace DesktopFlyouts;
 
-public partial class App : Application
+public sealed partial class App : Application, IXamlMetadataProvider
 {
-	private static DispatcherQueue? _dispatcherQueue;
-	private static MainWindow? _window;
-	private static bool _closing;
+	private IXamlMetadataProvider? _metadata;
+	private DesktopFlyout? _flyout;
+	private SystemTrayIcon? _tray;
 
-	public unsafe App()
+	internal App()
 	{
-		WindowsXamlManager.InitializeForCurrentThread();
-		_dispatcherQueue = DispatcherQueue.GetForCurrentThread();
-		SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(_dispatcherQueue));
-
-		InitializeComponent();
-
-		TrayIconManager.Default.Initialize(new SystemTrayIcon(
-			Path.Combine(AppContext.BaseDirectory, "Assets\\Tray.ico"),
-			"DesktopFlyouts sample app (UWP)",
-			new Guid("022F5158-F05A-4FE1-B356-34F14B363625")));
-
-		_window = new MainWindow();
-		_window.Show();
-
-		MSG message;
-		while (PInvoke.GetMessage(&message, HWND.Null, 0U, 0U))
+		if (!Program.UseXamlIslands)
 		{
-			if (!(_window?.TryPreTranslateMessage((nint)(&message)) ?? false) &&
-				!TrayIconManager.Default.TryPreTranslateMessage((nint)(&message)))
-			{
-				PInvoke.TranslateMessage(&message);
-				PInvoke.DispatchMessage(&message);
-			}
+			InitializeComponent();
 		}
 	}
 
-	internal static void ExitApplication()
+	protected override void OnLaunched(LaunchActivatedEventArgs args)
 	{
-		_ = _dispatcherQueue?.TryEnqueue(async () => await ShutdownAsync());
-	}
+		if (Program.UseXamlIslands || _tray is not null) return;
 
-	private static async Task ShutdownAsync()
-	{
-		if (_closing)
+		var flyout = new ControlCenter(buildFromCode: true);
+		_flyout = flyout;
+
+		// Explorer associates a tray GUID with the executable path.
+		var executable = Environment.ProcessPath ?? AppContext.BaseDirectory;
+		var identity = Encoding.UTF8.GetBytes($"DesktopFlyouts CoreWindow:{executable.ToUpperInvariant()}");
+		var trayId = new Guid(SHA256.HashData(identity).AsSpan(0, 16));
+		var tray = new SystemTrayIcon(
+			Path.Combine(AppContext.BaseDirectory, "Assets", "Tray.ico"),
+			"DesktopFlyouts CoreWindow (right-click to exit)",
+			trayId);
+		_tray = tray;
+		tray.LeftClicked += (_, _) =>
 		{
-			return;
-		}
+			TrayIconManager.Toggle(flyout, DesktopFlyoutPosition.ForTrayIcon(tray));
+		};
 
-		_closing = true;
+		tray.RightClicked += (_, _) =>
+		{
+			DisposeFlyout();
+			XamlApplication.Exit();
+		};
 
+		Window.Current.Closed += (_, _) => DisposeFlyout();
 		try
 		{
-			await TrayIconManager.Default.ShutdownAsync();
+			tray.Show();
 		}
-		catch (Exception exception)
+		catch
 		{
-			Debug.WriteLine(exception);
+			DisposeFlyout();
+			throw;
+		}
+	}
+
+	IXamlType IXamlMetadataProvider.GetXamlType(Type type) => Metadata.GetXamlType(type);
+
+	IXamlType IXamlMetadataProvider.GetXamlType(string fullName) => Metadata.GetXamlType(fullName);
+
+	XmlnsDefinition[] IXamlMetadataProvider.GetXmlnsDefinitions() => Metadata.GetXmlnsDefinitions();
+
+	private IXamlMetadataProvider Metadata => _metadata ??= Program.UseXamlIslands
+		? CreateIslandMetadata()
+		: new DesktopFlyouts_Uwp_XamlTypeInfo.XamlMetaDataProvider();
+
+	private static IXamlMetadataProvider CreateIslandMetadata()
+	{
+		// The sample provider is generated after the first XAML compiler pass.
+		const string provider = "DesktopFlyouts.DesktopFlyouts_SampleApp_Uwp_XamlTypeInfo.XamlMetaDataProvider, DesktopFlyouts.SampleApp.Uwp";
+		return (IXamlMetadataProvider)Activator.CreateInstance(Type.GetType(provider, throwOnError: true)!)!;
+	}
+
+	private void DisposeFlyout()
+	{
+		try
+		{
+			_flyout?.Dispose();
 		}
 		finally
 		{
-			_window?.Dispose();
-			_window = null;
-			PInvoke.PostQuitMessage(0);
+			_flyout = null;
+			_tray?.Dispose();
+			_tray = null;
 		}
 	}
 }

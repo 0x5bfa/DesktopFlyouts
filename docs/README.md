@@ -10,9 +10,35 @@ optional tray icon integration.
 - [DesktopMenuFlyout](#desktopmenuflyout)
 - [SystemTrayIcon](#systemtrayicon)
 - [Lifetime and threading](#lifetime-and-threading)
+- [Hosted CoreWindow on older Windows](#hosted-corewindow-on-older-windows)
 - [API reference](api-reference.md)
 
 Release history and migration notes are in the [changelog](../CHANGE_LOG.md).
+
+## Hosted CoreWindow on older Windows
+
+The .NET 10 `DesktopFlyouts.Uwp` package provides a [XamlHostingKit](https://github.com/COM-plicated/XamlHostingKit)
+CoreWindow backend for desktop apps targeting Windows 10. On the application's STA, call
+`XamlApplication.Start(_ => new App())` from `Main` to start System XAML and run its message loop.
+Create the `DesktopFlyout`, its content, and any tray icon in `App.OnLaunched`, after the window is ready.
+
+Add the flyout's content to `Islands`. A tray click can call
+`flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray))`. Dispose the flyout and tray icon before
+calling `XamlApplication.Exit()` to close the hosted application. The XamlHostingKit main window can host
+one `DesktopFlyout` at a time. The CoreWindow path uses System XAML controls and has a
+separate compiled template for older Windows builds. `DesktopMenuFlyout` uses the XAML Islands backend.
+
+When desktop transparency is enabled, the CoreWindow backend uses DWM blur on 1507 and system
+XAML Acrylic on 1809. On x64 Windows 10 1507 and 1809 the native DWM slide and fade use the
+work area as the clip. When the native transition is unavailable on 1809, the flyout slides and
+fades inside a fixed viewport. A flyout anchored to the taskbar sits flush against its edge.
+
+On 1507, use an unpackaged self-contained app. Set `ProjectPriFileName` to `resources.pri`
+in the app project so XamlHostingKit can load the compiled XAML beside the executable.
+Test on your minimum Windows build because .NET 10 support and native dependencies vary by
+Windows release.
+See the [UWP sample instructions](development.md#run-the-uwp-sample) and the
+[XamlApplication API](api-reference.md#xamlapplication).
 
 ## Getting started
 
@@ -21,7 +47,7 @@ Install the package that matches your XAML stack:
 | Package | Target | Minimum Windows version |
 | --- | --- | --- |
 | `DesktopFlyouts.WinUI` | Windows App SDK / WinUI 3 desktop XAML island hosting | Windows 10, version 1809 (build 17763) |
-| `DesktopFlyouts.Uwp` | UWP / WinUI 2 desktop XAML island hosting | Windows 10, version 1903 (build 18362) |
+| `DesktopFlyouts.Uwp` | System XAML via XamlHostingKit on Windows 10 or desktop XAML Islands on Windows 11 | Windows 10, version 1507 (build 10240) for CoreWindow |
 | `DesktopFlyouts.Uno` | Uno Platform on Linux / X11 | N/A |
 
 For Windows apps, set `TargetPlatformMinVersion` in the app project and `MinVersion` in the
@@ -288,7 +314,8 @@ backdrop selection, and outer margin overrides are not part of the public flyout
 
 Applications control content inside each frame, including its padding and colors. Content is clipped
 to the frame's interior. The library defines shared surface, overlay, separator, card, and item state
-resources in each flavor's `Themes/Generic.xaml`. To reference them from application XAML, merge
+resources in each flavor's `Themes/DesktopFlyouts_ThemeResources.xaml`. To reference them from
+application XAML, merge
 `<df:DesktopFlyoutsResources />` after `XamlControlsResources`; the public dictionary class hides the
 resource URI. See the [theme resource reference](api-reference.md#theme-resources) for the complete
 example and key list. WinUI and UWP use Desktop Acrylic with the same tint and solid fallback colors.
