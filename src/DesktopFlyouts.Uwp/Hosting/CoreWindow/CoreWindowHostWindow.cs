@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.CompilerServices;
@@ -106,7 +107,11 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 
 		var window = XamlWindow.Current ?? throw new InvalidOperationException("Create the flyout after XamlApplication.Start has initialized the window.");
 		var host = new CoreWindowHostWindow(window);
-		CheckWin32(PInvoke.SetWindowSubclass(host._host, &WindowProcedure, SubclassId, 0), "Subclass the CoreWindow host");
+		if (!PInvoke.SetWindowSubclass(host._host, &WindowProcedure, SubclassId, 0))
+		{
+			int error = Marshal.GetLastPInvokeError();
+			throw new Win32Exception(error, $"Subclass the CoreWindow host: {new Win32Exception(error).Message}");
+		}
 		_currentHost = host;
 		try
 		{
@@ -195,16 +200,23 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		_positioning = true;
 		try
 		{
-			CheckWin32(PInvoke.SetWindowPos(_host, HWND.Null, left, top, width, height,
-				activate ? SET_WINDOW_POS_FLAGS.SWP_NOZORDER : flags), "Position the CoreWindow host");
+			if (!PInvoke.SetWindowPos(_host, HWND.Null, left, top, width, height,
+				activate ? SET_WINDOW_POS_FLAGS.SWP_NOZORDER : flags))
+			{
+				int error = Marshal.GetLastPInvokeError();
+				throw new Win32Exception(error, $"Position the CoreWindow host: {new Win32Exception(error).Message}");
+			}
 		}
 		finally
 		{
 			_positioning = false;
 		}
-		CheckWin32(PInvoke.SetWindowPos(_child, HWND.Null,
-			bounds.X + offset.X - left, bounds.Y + offset.Y - top, bounds.Width, bounds.Height, childFlags),
-			"Position the CoreWindow child");
+		if (!PInvoke.SetWindowPos(_child, HWND.Null,
+			bounds.X + offset.X - left, bounds.Y + offset.Y - top, bounds.Width, bounds.Height, childFlags))
+		{
+			int error = Marshal.GetLastPInvokeError();
+			throw new Win32Exception(error, $"Position the CoreWindow child: {new Win32Exception(error).Message}");
+		}
 	}
 
 	public void Maximize(Rectangle workArea, bool activate = true)
@@ -390,16 +402,16 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	{
 		// On 1809 the XAML brush samples the host backdrop. State 3 creates a
 		// separate DWM blur visual that does not get the window animation's clip.
-		var policy = new AccentPolicy
+		var policy = new ACCENT_POLICY
 		{
 			State = visible && _blurred ? IsWindows1809 ? AcrylicHostBackdrop : BlurBehind : 0,
 			Flags = 0x400,
 		};
-		var attribute = new CompositionAttribute
+		var attribute = new WINDOWCOMPOSITIONATTRIBDATA
 		{
-			Attribute = 19,
+			Attribute = WINDOWCOMPOSITIONATTRIB.WCA_ACCENT_POLICY,
 			Data = (nint)(&policy),
-			Size = (nuint)sizeof(AccentPolicy),
+			Size = (nuint)sizeof(ACCENT_POLICY),
 		};
 		try
 		{
