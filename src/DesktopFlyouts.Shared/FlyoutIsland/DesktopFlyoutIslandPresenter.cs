@@ -127,7 +127,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		_contentPresenter.SizeChanged += (_, _) => UpdateContentClip();
 
 #if !HAS_UNO
-		if (!_owner.UsesCoreWindow)
+		if (!_owner.UsesCoreWindow
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362)
+#endif
+		)
 		{
 			_rootShadow = _root.Shadow as ThemeShadow;
 		}
@@ -155,7 +159,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		var highContrast = new AccessibilitySettings().HighContrast;
 		if (highContrast)
 		{
-			if (!_owner.UsesCoreWindow)
+			if (!_owner.UsesCoreWindow
+#if UWP
+				&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362)
+#endif
+			)
 			{
 				_root.Shadow = null;
 			}
@@ -164,7 +172,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 			_root.Background = new SolidColorBrush(settings.GetColorValue(UIColorType.Background));
 			return;
 		}
-		if (!_owner.UsesCoreWindow)
+		if (!_owner.UsesCoreWindow
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362)
+#endif
+		)
 		{
 			_root.Shadow ??= _rootShadow;
 		}
@@ -214,7 +226,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 				_root.Background = new SolidColorBrush(color);
 			}
 		}
-		else
+		else if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
 		{
 			if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != TaskbarTheme.UsesAccentColor())
 			{
@@ -270,7 +282,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 			return;
 		}
 #if !HAS_UNO
-		if (!_owner.UsesCoreWindow)
+		if (!_owner.UsesCoreWindow
+#if UWP
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)
+#endif
+		)
 		{
 			var visual = ElementCompositionPreview.GetElementVisual(_contentPresenter);
 			_clipGeometry ??= visual.Compositor.CreateRoundedRectangleGeometry();
@@ -291,7 +307,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	private void ReleaseClip()
 	{
 #if !HAS_UNO
-		if (_owner.UsesCoreWindow)
+		if (_owner.UsesCoreWindow
+#if UWP
+			|| !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)
+#endif
+		)
 		{
 			if (_contentPresenter is not null) _contentPresenter.Clip = null;
 			return;

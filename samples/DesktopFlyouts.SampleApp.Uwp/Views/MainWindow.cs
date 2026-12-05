@@ -5,6 +5,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 using Windows.UI.Core;
 using Windows.UI.Xaml.Hosting;
 using Windows.Win32;
@@ -17,6 +18,7 @@ using WinRT;
 
 namespace DesktopFlyouts;
 
+[SupportedOSPlatform("windows10.0.17763")]
 internal sealed unsafe class MainWindow : IDisposable
 {
 	[UnmanagedFunctionPointer(CallingConvention.StdCall)]

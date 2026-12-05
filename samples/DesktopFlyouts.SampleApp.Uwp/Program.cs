@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Runtime.Versioning;
 using Windows.ApplicationModel;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -12,6 +13,7 @@ namespace DesktopFlyouts;
 
 public class Program
 {
+	[SupportedOSPlatformGuard("windows10.0.22000")]
 	internal static bool UseXamlIslands { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
 
 	[STAThread]

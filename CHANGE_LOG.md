@@ -19,6 +19,9 @@
   `XamlApplication.Exit()` to close the host.
 - Report tray callback-window and shell registration failures, and use the same module
   instance to register and create the callback window.
+- Annotate the Windows 10 version 1809 requirement for UWP `DesktopMenuFlyout` and
+  `DesktopFlyout.NavigateFocus`. Apps targeting older builds can guard calls with
+  `OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)`.
 
 ### Flyout interaction
 

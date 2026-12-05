@@ -21,6 +21,7 @@ namespace DesktopFlyouts;
 
 // Each island owns its material brush rather than targeting Window.Current with BackdropMaterial.
 // Acrylic samples the host backdrop; Mica samples only the desktop wallpaper.
+[SupportedOSPlatform("windows10.0.15063")]
 internal sealed partial class DesktopFlyoutBackdropBrush : XamlCompositionBrushBase
 {
 	private readonly bool _canUseHostBackdrop;

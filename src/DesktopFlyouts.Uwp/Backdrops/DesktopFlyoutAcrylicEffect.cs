@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Runtime.Versioning;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Effects;
 using Windows.UI;
@@ -9,6 +10,7 @@ using Windows.UI.Composition;
 
 namespace DesktopFlyouts;
 
+[SupportedOSPlatform("windows10.0.10586")]
 internal static class DesktopFlyoutAcrylicEffect
 {
 	internal static CompositionEffectBrush Create(Compositor compositor, CompositionBrush backdrop, CompositionBrush noise, Color tintColor, double tintOpacity, double luminosityOpacity)

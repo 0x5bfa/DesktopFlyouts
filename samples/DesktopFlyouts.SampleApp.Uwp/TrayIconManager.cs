@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using DesktopFlyouts.SampleApp.Shared;
 
@@ -23,6 +24,7 @@ internal sealed class TrayIconManager
 
 	private TrayIconManager() { }
 
+	[SupportedOSPlatform("windows10.0.17763")]
 	internal void Initialize(SystemTrayIcon trayIcon)
 	{
 		SystemTrayIcon = trayIcon;
@@ -90,6 +92,7 @@ internal sealed class TrayIconManager
 		});
 	}
 
+    [SupportedOSPlatform("windows10.0.17763")]
     internal bool TryPreTranslateMessage(nint message)
     {
         return (_flyout?.TryPreTranslateMessage(message) ?? false) ||
@@ -126,6 +129,7 @@ internal sealed class TrayIconManager
 		});
 	}
 
+	[SupportedOSPlatform("windows10.0.17763")]
 	private void TrayIcon_RightClicked(object? sender, MouseEventReceivedEventArgs e)
 	{
 		var point = new System.Drawing.Point(e.Point.X, e.Point.Y - 32);
@@ -172,6 +176,7 @@ internal sealed class TrayIconManager
 		}
 	}
 
+	[SupportedOSPlatform("windows10.0.17763")]
 	internal async Task ShutdownAsync()
 	{
 		_closing = true;

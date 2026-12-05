@@ -3,7 +3,6 @@
 
 using System;
 using System.Drawing;
-using Windows.Graphics;
 
 #if UWP
 using Windows.UI.Xaml;
@@ -102,8 +101,7 @@ public partial class DesktopFlyout
 #if UWP
 		if (UsesCoreWindow)
 		{
-			var region = new RectInt32 { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
-			_host.MoveAndResize(region, activateHost);
+			_host.MoveAndResize(bounds, activateHost);
 			_layoutPanel.Width = bounds.Width / scale;
 			_layoutPanel.Height = bounds.Height / scale;
 			_layoutPanel.Arrange(new(0, 0, _layoutPanel.Width, _layoutPanel.Height));
@@ -119,16 +117,9 @@ public partial class DesktopFlyout
 		Canvas.SetLeft(_layoutPanel, hostLayout.DipRegion.X);
 		Canvas.SetTop(_layoutPanel, hostLayout.DipRegion.Y);
 		_hostCanvas!.UpdateLayout();
-		_host.SetHWndRectRegion(new RectInt32
-		{
-			X = hostLayout.RelativePhysicalRegion.X,
-			Y = hostLayout.RelativePhysicalRegion.Y,
-			Width = hostLayout.RelativePhysicalRegion.Width,
-			Height = hostLayout.RelativePhysicalRegion.Height,
-		});
+		_host.SetHWndRectRegion(hostLayout.RelativePhysicalRegion);
 #else
-		var region = new RectInt32() { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
-		_host.MoveAndResize(region, activateHost);
+		_host.MoveAndResize(bounds, activateHost);
 		_layoutPanel.Arrange(new(0, 0, bounds.Width / scale, bounds.Height / scale));
 		_layoutPanel.UpdateLayout();
 #endif

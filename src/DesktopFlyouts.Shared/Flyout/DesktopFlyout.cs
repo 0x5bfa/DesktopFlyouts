@@ -120,7 +120,18 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		try
 		{
 #if UWP
-			_host = UsesCoreWindow ? CoreWindowHostWindow.CreateFlyoutHost() : new XamlIslandHostWindow();
+			if (UsesCoreWindow)
+			{
+				_host = CoreWindowHostWindow.CreateFlyoutHost();
+			}
+			else if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+			{
+				_host = new XamlIslandHostWindow();
+			}
+			else
+			{
+				throw new PlatformNotSupportedException("Start the application with XamlApplication to use DesktopFlyout on Windows builds before 17763.");
+			}
 #else
 			_host = new XamlIslandHostWindow();
 #endif

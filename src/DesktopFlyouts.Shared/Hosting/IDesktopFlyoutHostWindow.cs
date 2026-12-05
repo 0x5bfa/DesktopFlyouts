@@ -4,7 +4,6 @@
 using System;
 using System.Drawing;
 using System.Threading.Tasks;
-using Windows.Graphics;
 
 #if UWP
 using Windows.UI.Xaml;
@@ -31,11 +30,11 @@ internal interface IDesktopFlyoutHostWindow : IDisposable
 	void SetContent(UIElement content);
 	void PreserveActivationState();
 	void RestoreActivationState();
-	void MoveAndResize(RectInt32 rect, bool activate = true);
+	void MoveAndResize(Rectangle rect, bool activate = true);
 	void Maximize(Rectangle workArea, bool activate = true);
-	void SetHWndRectRegion(RectInt32 rect);
+	void SetHWndRectRegion(Rectangle rect);
 	Task UpdateWindowVisibility(bool isVisible, bool activate = true);
 	void SetActivationMode(DesktopFlyoutActivationMode activationMode);
 	bool TryPreTranslateMessage(nint message);
-	bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic);
+	bool NavigateFocus(XamlSourceFocusNavigationReason reason);
 }

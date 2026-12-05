@@ -134,6 +134,11 @@ public partial class DesktopFlyout
 				SetRootTranslation(isVertical ? 0 : offset, isVertical ? offset : 0);
 			});
 		}
+
+		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+		{
+			throw new PlatformNotSupportedException("Composition flyout animations require Windows build 17763 or later.");
+		}
 #endif
 		var rootGrid = _presenterRootGrid ?? throw new InvalidOperationException($"{DesktopFlyoutPresenter.RootGridPartName} is not initialized.");
 #if HAS_UNO
@@ -189,6 +194,7 @@ public partial class DesktopFlyout
 		{
 			return _slideX;
 		}
+		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return 0;
 #endif
 #if HAS_UNO
 		return _presenterRootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(_presenterRootGrid).Offset.X;
@@ -204,6 +210,7 @@ public partial class DesktopFlyout
 		{
 			return _slideY;
 		}
+		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return 0;
 #endif
 #if HAS_UNO
 		return _presenterRootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(_presenterRootGrid).Offset.Y;
@@ -229,6 +236,7 @@ public partial class DesktopFlyout
 			}
 			return;
 		}
+		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return;
 #endif
 		if (_presenterRootGrid is not null)
 		{

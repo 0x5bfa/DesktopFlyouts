@@ -26,7 +26,9 @@ Add the flyout's content to `Islands`. A tray click can call
 `flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray))`. Dispose the flyout and tray icon before
 calling `XamlApplication.Exit()` to close the hosted application. The XamlHostingKit main window can host
 one `DesktopFlyout` at a time. The CoreWindow path uses System XAML controls and has a
-separate compiled template for older Windows builds. `DesktopMenuFlyout` uses the XAML Islands backend.
+separate compiled template for older Windows builds. On UWP, `DesktopMenuFlyout` and
+`DesktopFlyout.NavigateFocus` require Windows 10 version 1809 (build 17763) or later.
+`DesktopMenuFlyout` requires a desktop XAML Islands host.
 
 When desktop transparency is enabled, the CoreWindow backend uses DWM blur on 1507 and system
 XAML Acrylic on 1809. On x64 Windows 10 1507 and 1809 the native DWM slide and fade use the

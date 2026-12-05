@@ -5,6 +5,7 @@ using System;
 using System.Numerics;
 
 #if UWP
+using System.Runtime.Versioning;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Hosting;
@@ -16,6 +17,9 @@ using Microsoft.UI.Xaml.Hosting;
 
 namespace DesktopFlyouts;
 
+#if UWP
+[SupportedOSPlatform("windows10.0.17763")]
+#endif
 internal sealed class CompositionFlyoutAnimation : IFlyoutAnimation
 {
 	private readonly UIElement _target;

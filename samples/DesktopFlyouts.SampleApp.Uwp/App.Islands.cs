@@ -4,6 +4,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.System;
@@ -21,6 +22,7 @@ public sealed partial class App
 	private static MainWindow? _window;
 	private static bool _closing;
 
+	[SupportedOSPlatform("windows10.0.17763")]
 	internal unsafe void RunXamlIslands()
 	{
 		WindowsXamlManager.InitializeForCurrentThread();
@@ -51,11 +53,13 @@ public sealed partial class App
 		}
 	}
 
+	[SupportedOSPlatform("windows10.0.17763")]
 	internal static void ExitApplication()
 	{
 		_ = _dispatcherQueue?.TryEnqueue(async () => await ShutdownAsync());
 	}
 
+	[SupportedOSPlatform("windows10.0.17763")]
 	private static async Task ShutdownAsync()
 	{
 		if (_closing)

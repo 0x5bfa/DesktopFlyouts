@@ -9,7 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Windows.Foundation;
-using Windows.Graphics;
+using Rectangle = System.Drawing.Rectangle;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
@@ -18,6 +18,7 @@ using System.Threading;
 
 #if UWP
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Hosting;
@@ -34,6 +35,9 @@ using Microsoft.UI.Xaml.Hosting;
 
 namespace DesktopFlyouts;
 
+#if UWP
+[SupportedOSPlatform("windows10.0.17763")]
+#endif
 internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 {
 	private const string WindowClassNamePrefix = "DesktopFlyoutHostClass";
@@ -52,7 +56,7 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 	private HWND _preservedActiveHWnd = default;
 	private HWND _preservedFocusHWnd = default;
 	private readonly Dictionary<nint, nint> _subclassedXamlWndProcs = [];
-	private RectInt32? _windowRegion;
+	private Rectangle? _windowRegion;
 	private bool _disposed;
 	private DesktopFlyoutActivationMode _activationMode = DesktopFlyoutActivationMode.Activate;
 
@@ -185,7 +189,7 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		}
 	}
 
-	public void MoveAndResize(RectInt32 rect, bool activate = true)
+	public void MoveAndResize(Rectangle rect, bool activate = true)
 	{
 		if (_disposed)
 		{
@@ -209,10 +213,10 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 
 	public void Maximize(System.Drawing.Rectangle workArea, bool activate = true)
 	{
-		MoveAndResize(new RectInt32 { X = workArea.X, Y = workArea.Y, Width = workArea.Width, Height = workArea.Height }, activate);
+		MoveAndResize(workArea, activate);
 	}
 
-	public void SetHWndRectRegion(RectInt32 rect)
+	public void SetHWndRectRegion(Rectangle rect)
 	{
 		if (_disposed || _windowRegion?.Equals(rect) == true)
 		{
@@ -227,7 +231,7 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		}
 	}
 
-	private static bool SetWindowRectRegion(HWND hWnd, RectInt32 rect)
+	private static bool SetWindowRectRegion(HWND hWnd, Rectangle rect)
 	{
 		HRGN region = PInvoke.CreateRectRgn(rect.X, rect.Y, rect.X + rect.Width, rect.Y + rect.Height);
 		if (region.IsNull)
@@ -431,7 +435,7 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 	}
 #endif
 
-	public bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
+	public bool NavigateFocus(XamlSourceFocusNavigationReason reason)
 	{
 		if (_disposed || _xamlHwnd.IsNull || _activationMode is DesktopFlyoutActivationMode.NeverActivate)
 		{

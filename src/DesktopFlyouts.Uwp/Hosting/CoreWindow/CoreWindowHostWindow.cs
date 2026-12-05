@@ -10,7 +10,6 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-using Windows.Graphics;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Hosting;
@@ -45,8 +44,8 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	private UIElement? _content;
 	private Action? _slideTick;
 	private bool _blurred, _positioning, _neverActivate, _transitionCloaked, _disposed;
-	private RectInt32? _windowRegion;
-	private RectInt32? _windowBounds;
+	private Rectangle? _windowRegion;
+	private Rectangle? _windowBounds;
 	private Point _slideOffset;
 	private HWND _preservedForeground, _preservedActive, _preservedFocus;
 
@@ -144,7 +143,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		if (!_preservedFocus.IsNull) PInvoke.SetFocus(_preservedFocus);
 	}
 
-	public void MoveAndResize(RectInt32 rect, bool activate = true)
+	public void MoveAndResize(Rectangle rect, bool activate = true)
 	{
 		if (_disposed || _host.IsNull || _windowBounds?.Equals(rect) == true) return;
 		PositionWindows(rect, _slideOffset, activate, resizeChild: true);
@@ -183,7 +182,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		PInvoke.KillTimer(_host, SlideTimerId);
 	}
 
-	private void PositionWindows(RectInt32 bounds, Point offset, bool activate, bool resizeChild)
+	private void PositionWindows(Rectangle bounds, Point offset, bool activate, bool resizeChild)
 	{
 		var left = bounds.X + Math.Max(0, Math.Min(bounds.Width, offset.X));
 		var top = bounds.Y + Math.Max(0, Math.Min(bounds.Height, offset.Y));
@@ -210,16 +209,16 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 
 	public void Maximize(Rectangle workArea, bool activate = true)
 	{
-		MoveAndResize(new RectInt32 { X = workArea.X, Y = workArea.Y, Width = workArea.Width, Height = workArea.Height }, activate);
+		MoveAndResize(workArea, activate);
 	}
 
-	public void SetHWndRectRegion(RectInt32 rect)
+	public void SetHWndRectRegion(Rectangle rect)
 	{
 		if (_disposed || _windowRegion?.Equals(rect) == true) return;
 		if (SetRectRegion(_host, rect) && SetRectRegion(_child, rect)) _windowRegion = rect;
 	}
 
-	private static bool SetRectRegion(HWND window, RectInt32 rect)
+	private static bool SetRectRegion(HWND window, Rectangle rect)
 	{
 		HRGN region = PInvoke.CreateRectRgn(rect.X, rect.Y, rect.X + rect.Width, rect.Y + rect.Height);
 		if (region.IsNull) return false;
@@ -330,7 +329,9 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		return false;
 	}
 
-	public bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
+	bool IDesktopFlyoutHostWindow.NavigateFocus(XamlSourceFocusNavigationReason reason) => NavigateFocus();
+
+	internal bool NavigateFocus()
 	{
 		return _content is not null && FocusManager.TryMoveFocus(FocusNavigationDirection.Next);
 	}

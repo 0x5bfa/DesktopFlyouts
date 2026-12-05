@@ -160,7 +160,7 @@ public void Dispose();
 | `Show(position)` | Resolves a required position request and begins opening. `position == null` throws `ArgumentNullException`. A live tray request with no initial icon bounds is ignored. Opening completes asynchronously; observe `TransitionStateChanged`. Calls after disposal are ignored. |
 | `Hide()` | Begins closing. During opening, defers closing until opening completes. During closing, cancels a queued reopen. Calls after disposal are ignored. |
 | `HideAfterActivation()` | Follows the `Hide()` lifecycle and uses the notification activation transition when animations are enabled. Scales the card around its center to 90% in 333 ms, then translates it 400 DIPs horizontally between 500 and 667 ms. |
-| `NavigateFocus(reason)` | Requests focus navigation into the hosted island using the supplied platform navigation reason. Focus is suppressed in `NeverActivate` mode. |
+| `NavigateFocus(reason)` | Requests focus navigation using the supplied platform navigation reason. UWP requires Windows 10 version 1809 (build 17763) or later. Focus is suppressed in `NeverActivate` mode. |
 | `Dispose()` | Releases the host, islands' owned backdrop resources, timers, and environment monitoring. Cancels queued opening work. Repeated calls are safe; do not reuse the disposed instance. |
 
 A `Show` during opening cancels a deferred close. A `Show` during closing queues reopening with
@@ -298,7 +298,8 @@ monitor while open.
 public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 ```
 
-Hosts a XAML menu in an independent desktop island window. `DesktopMenuFlyout()` creates the
+Hosts a XAML menu in an independent desktop island window. On UWP it requires Windows 10 version
+1809 (build 17763) or later. `DesktopMenuFlyout()` creates the
 hidden host. Its XAML content property is `Items`. The host owns its visual layout and follows
 the system theme. Submenus are supported in WinUI and UWP.
 

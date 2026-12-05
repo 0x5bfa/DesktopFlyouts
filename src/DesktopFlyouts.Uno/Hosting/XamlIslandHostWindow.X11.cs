@@ -10,6 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Graphics;
+using Rectangle = System.Drawing.Rectangle;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
 using Uno.UI.NativeElementHosting;
@@ -215,7 +216,7 @@ internal partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		XFlush(_display);
 	}
 
-	public void MoveAndResize(RectInt32 rect, bool activate = true)
+	public void MoveAndResize(Rectangle rect, bool activate = true)
 	{
 		if (_display is 0 || _x11Window is 0)
 		{
@@ -297,7 +298,7 @@ internal partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		XSync(_display, false);
 	}
 
-	public void SetHWndRectRegion(RectInt32 rect)
+	public void SetHWndRectRegion(Rectangle rect)
 	{
 		if (_display is 0 || _x11Window is 0)
 		{
@@ -496,7 +497,7 @@ internal partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		XFlush(_display);
 	}
 
-	public bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
+	public bool NavigateFocus(XamlSourceFocusNavigationReason reason)
 	{
 		// On X11, focus navigation is handled by the window manager.
 		// Attempt to set input focus to the flyout window.

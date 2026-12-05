@@ -2,11 +2,13 @@
 // Licensed under the MIT license.
 
 using Microsoft.Graphics.Canvas.Effects;
+using System.Runtime.Versioning;
 using Windows.UI;
 using Windows.UI.Composition;
 
 namespace DesktopFlyouts;
 
+[SupportedOSPlatform("windows10.0.10586")]
 internal static class DesktopFlyoutMicaEffect
 {
 	internal static CompositionEffectBrush Create(Compositor compositor, CompositionBrush wallpaper, Color tintColor, double tintOpacity, double luminosityOpacity)

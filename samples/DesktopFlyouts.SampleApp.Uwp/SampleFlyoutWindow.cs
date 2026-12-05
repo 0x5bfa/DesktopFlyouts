@@ -3,6 +3,7 @@
 
 using System;
 using System.Runtime.ExceptionServices;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
@@ -26,6 +27,7 @@ internal sealed class SampleFlyoutWindow<T> where T : DependencyObject, IDisposa
 		return Task.FromResult(new SampleFlyoutWindow<T>(factory()));
 	}
 
+	[SupportedOSPlatform("windows10.0.17763")]
 	internal bool TryPreTranslateMessage(nint message)
 	{
 		return _content switch

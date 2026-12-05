@@ -14,9 +14,9 @@ using Windows.Win32.UI.WindowsAndMessaging;
 #endif
 
 using System.Drawing;
-using Windows.Graphics;
 
 #if UWP
+using System.Runtime.Versioning;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -43,6 +43,9 @@ namespace DesktopFlyouts;
 /// Submenus are supported on WinUI and UWP.
 /// </remarks>
 [ContentProperty(Name = nameof(Items))]
+#if UWP
+[SupportedOSPlatform("windows10.0.17763")]
+#endif
 public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 {
 	private readonly XamlIslandHostWindow _host;
@@ -222,7 +225,7 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 
 		// Step 1: Place the host window at the target position with a generous initial size
 		// so that XAML can compute layout for the MenuFlyoutPresenter.
-		var initRegion = new RectInt32()
+		var initRegion = new Rectangle()
 		{
 			X = point.X,
 			Y = point.Y - workArea.Height / 2,
@@ -231,7 +234,7 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 		};
 
 		_host.MoveAndResize(initRegion);
-		_host.SetHWndRectRegion(new RectInt32() { Width = initRegion.Width, Height = initRegion.Height });
+		_host.SetHWndRectRegion(new Rectangle() { Width = initRegion.Width, Height = initRegion.Height });
 		_ = _host.UpdateWindowVisibility(true);
 
 		// Step 2: After the window is mapped and XAML has had a layout pass,
@@ -282,7 +285,7 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 		left = Clamp(left, workArea.Left, workArea.Right - regionWidth);
 		top = Clamp(top, workArea.Top, workArea.Bottom - regionHeight);
 
-		var region = new RectInt32()
+		var region = new Rectangle()
 		{
 			X = (int)Math.Round((double)left),
 			Y = (int)Math.Round((double)top),
@@ -295,7 +298,7 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 		if (ReferenceEquals(_pendingLayout, layoutRequest))
 		{
 			_pendingLayout = null;
-			_host.SetHWndRectRegion(new RectInt32() { Width = regionWidth, Height = regionHeight });
+			_host.SetHWndRectRegion(new Rectangle() { Width = regionWidth, Height = regionHeight });
 		}
 	}
 
@@ -363,8 +366,8 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 		try
 		{
 			UpdateFlyoutTheme();
-			_host.MoveAndResize(new RectInt32() { X = point.X, Y = point.Y }, activate: false);
-			_host.SetHWndRectRegion(new RectInt32() { Width = 1, Height = 1 });
+			_host.MoveAndResize(new Rectangle() { X = point.X, Y = point.Y }, activate: false);
+			_host.SetHWndRectRegion(new Rectangle() { Width = 1, Height = 1 });
 			_ = _host.UpdateWindowVisibility(true);
 
 			_menuFlyout.ShowAt(_menuTarget);

@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 
 #if UWP
+using System.Runtime.Versioning;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Hosting;
@@ -55,6 +56,9 @@ public partial class DesktopFlyout
 	/// Focus cannot be moved into the flyout while <see cref="ActivationMode"/> is
 	/// <see cref="DesktopFlyoutActivationMode.NeverActivate"/>.
 	/// </remarks>
+#if UWP
+	[SupportedOSPlatform("windows10.0.17763")]
+#endif
 	public void NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
 	{
 		_host?.NavigateFocus(reason);
@@ -84,7 +88,16 @@ public partial class DesktopFlyout
 		}
 
 		Presenter.IsTabStop = true;
-		_host.NavigateFocus(XamlSourceFocusNavigationReason.Programmatic);
+#if UWP
+		if (_host is CoreWindowHostWindow coreHost)
+		{
+			coreHost.NavigateFocus();
+		}
+		else if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+#endif
+		{
+			_host.NavigateFocus(XamlSourceFocusNavigationReason.Programmatic);
+		}
 
 		// Keep the first real child unfocused until the user presses Tab.
 		Presenter.Focus(FocusState.Programmatic);
@@ -145,6 +158,9 @@ public partial class DesktopFlyout
 
 		if (UsesCoreWindow) return false;
 
+#if UWP
+		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362)) return false;
+#endif
 		return element is FrameworkElement frameworkElement &&
 			rootGrid.XamlRoot is not null &&
 			ReferenceEquals(frameworkElement.XamlRoot, rootGrid.XamlRoot);
@@ -161,6 +177,9 @@ public partial class DesktopFlyout
 		}
 	}
 
+#if UWP
+	[SupportedOSPlatform("windows10.0.15063")]
+#endif
 	private void RootGrid_GettingFocus(UIElement sender, GettingFocusEventArgs args)
 	{
 		if (ActivationMode is not DesktopFlyoutActivationMode.NeverActivate)
@@ -173,6 +192,9 @@ public partial class DesktopFlyout
 		_host?.RestoreActivationState();
 	}
 
+#if UWP
+	[SupportedOSPlatform("windows10.0.17763")]
+#endif
 	private void FocusManager_GettingFocus(object? sender, GettingFocusEventArgs args)
 	{
 		if (ActivationMode is not DesktopFlyoutActivationMode.NeverActivate || args.NewFocusedElement is not DependencyObject newFocusedElement)
@@ -211,7 +233,9 @@ public partial class DesktopFlyout
 		}
 #if UWP
 		object? GetFocusedIslandElement() =>
-			_presenterRootGrid?.XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+			OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362) && _presenterRootGrid?.XamlRoot is { } xamlRoot
+				? FocusManager.GetFocusedElement(xamlRoot)
+				: null;
 #endif
 	}
 
@@ -236,7 +260,7 @@ public partial class DesktopFlyout
 	{
 		if (!_isFocusManagerGettingFocusSubscribed
 #if UWP
-			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)
 #endif
 		)
 		{
@@ -249,7 +273,7 @@ public partial class DesktopFlyout
 	{
 		if (_isFocusManagerGettingFocusSubscribed
 #if UWP
-			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134)
+			&& OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)
 #endif
 		)
 		{
