@@ -25,6 +25,11 @@
     <Compile Include="$(MSBuildThisFileDirectory)Taskbar\TaskbarEdge.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Taskbar\TaskbarTheme.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Backdrops\DesktopFlyoutBackdropPalette.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Backdrops\DesktopFlyoutAcrylicEffect.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Backdrops\DesktopFlyoutBackdropBrush.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Backdrops\DesktopFlyoutMicaEffect.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interop\IWindowNative.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interop\IWindowPrivate.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\ManualDefinitions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\WNDPROC.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Tray\MouseEventReceivedEventArgs.cs" />

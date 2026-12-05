@@ -1,6 +1,7 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
+#if UWP
 using Microsoft.Graphics.Canvas.Effects;
 using Windows.UI;
 using Windows.UI.Composition;
@@ -63,3 +64,4 @@ internal static class DesktopFlyoutMicaEffect
 		}
 	}
 }
+#endif

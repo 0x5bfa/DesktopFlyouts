@@ -1,6 +1,7 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
+#if UWP
 using System;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Effects;
@@ -74,3 +75,4 @@ internal static class DesktopFlyoutAcrylicEffect
 		}
 	}
 }
+#endif

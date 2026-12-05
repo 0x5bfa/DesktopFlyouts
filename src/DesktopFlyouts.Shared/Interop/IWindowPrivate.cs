@@ -1,7 +1,7 @@
 // Copyright (c) 0x5BFA. All rights reserved.
 // Licensed under the MIT license.
 
-#if !HAS_UNO
+#if UWP
 
 using System;
 using System.Runtime.InteropServices;
