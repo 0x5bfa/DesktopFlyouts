@@ -10,7 +10,7 @@ using Windows.Win32.Foundation;
 
 namespace DesktopFlyouts;
 
-internal sealed unsafe partial class CoreWindowDwmTransition : IFlyoutAnimation
+internal sealed unsafe partial class CoreWindowDwmAnimation : IFlyoutAnimation
 {
 	private const uint ShowStoryboard = 56;
 	private const uint HideStoryboard = 57;
@@ -26,7 +26,7 @@ internal sealed unsafe partial class CoreWindowDwmTransition : IFlyoutAnimation
 	private readonly DispatcherTimer _timer;
 	public event EventHandler? Completed;
 
-	internal CoreWindowDwmTransition(bool opening)
+	internal CoreWindowDwmAnimation(bool opening)
 	{
 		_timer = new() { Interval = GetDuration(opening) };
 		_timer.Tick += Timer_Tick;

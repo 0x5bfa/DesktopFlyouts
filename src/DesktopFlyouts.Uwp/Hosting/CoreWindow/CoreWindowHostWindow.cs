@@ -252,7 +252,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	internal IFlyoutAnimation? TryAnimateVisibility(DesktopFlyoutPopupDirection direction, Rectangle clip,
 		bool opening, bool activate = false)
 	{
-		if (!CoreWindowDwmTransition.IsSupported || !IsReady || clip.Width <= 0 || clip.Height <= 0 ||
+		if (!CoreWindowDwmAnimation.IsSupported || !IsReady || clip.Width <= 0 || clip.Height <= 0 ||
 			!PInvoke.GetWindowRect(_host, out RECT bounds) || bounds.right <= bounds.left || bounds.bottom <= bounds.top)
 		{
 			return null;
@@ -265,14 +265,14 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			_ = UpdateWindowVisibility(true, activate: false);
 		}
 
-		if (!CoreWindowDwmTransition.TryAnimate(_host, clip, direction, opening, ChangeVisibility))
+		if (!CoreWindowDwmAnimation.TryAnimate(_host, clip, direction, opening, ChangeVisibility))
 		{
 			if (opening) _ = UpdateWindowVisibility(false);
 			return null;
 		}
 
 		if (opening && activate) ActivateWindow();
-		return new CoreWindowDwmTransition(opening);
+		return new CoreWindowDwmAnimation(opening);
 
 		bool ChangeVisibility()
 		{
