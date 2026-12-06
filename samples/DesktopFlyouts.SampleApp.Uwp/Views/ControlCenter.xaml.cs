@@ -61,7 +61,10 @@ public sealed partial class ControlCenter : DesktopFlyout
 		NetworkPicker.Focus(FocusState.Programmatic);
 	}
 
-	private void Back_Click(object sender, RoutedEventArgs e) => ShowControls();
+	private void Back_Click(object sender, RoutedEventArgs e)
+	{
+		ShowControls();
+	}
 
 	private void Network_Click(object sender, RoutedEventArgs e)
 	{

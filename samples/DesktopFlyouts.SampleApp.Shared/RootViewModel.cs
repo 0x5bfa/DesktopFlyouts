@@ -293,7 +293,9 @@ internal partial class RootViewModel : ObservableObject
 		OnPropertyChanged(nameof(IsTransferQueueSelected));
 	}
 
-	private FlyoutSampleSettings GetSettings() => new(
+	private FlyoutSampleSettings GetSettings()
+	{
+		return new(
 		IsLightDismissEnabled,
 		IsSwipeToDismissEnabled,
 		SwipeDismissThresholdValue,
@@ -303,6 +305,7 @@ internal partial class RootViewModel : ObservableObject
 		AutoCloseDelaySecondsValue,
 		FlyoutWidthValue,
 		FlyoutHeightValue);
+	}
 
 	private void UpdateSampleSettings()
 	{

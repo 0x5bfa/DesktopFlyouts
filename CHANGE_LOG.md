@@ -9,7 +9,7 @@
   Windows 10 and opens the XAML Islands sample on Windows 11.
 - Keep taskbar-edge placement, native blur, and slide animations in the CoreWindow backend.
 - Use the native DWM slide and fade with a work-area clip for CoreWindow flyouts on x64 Windows 10
-  1507 and 1809 when DWM accepts the request. The 1809 fallback slides and fades the content and
+  1507 through 22H2 when DWM accepts the request. The 1809 fallback slides and fades the content and
   its system XAML Acrylic backdrop inside a fixed viewport.
 - Preserve the borderless tool-window style so CoreWindow flyouts meet the taskbar edge
   and stay out of the taskbar app list.

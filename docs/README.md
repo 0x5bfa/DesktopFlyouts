@@ -31,8 +31,8 @@ separate compiled template for older Windows builds. On UWP, `DesktopMenuFlyout`
 `DesktopMenuFlyout` requires a desktop XAML Islands host.
 
 When desktop transparency is enabled, the CoreWindow backend uses DWM blur on 1507 and system
-XAML Acrylic on 1809. On x64 Windows 10 1507 and 1809 the native DWM slide and fade use the
-work area as the clip. When the native transition is unavailable on 1809, the flyout slides and
+XAML Acrylic on 1809. On x64 Windows 10 1507 through 22H2, the flyout requests the native DWM
+slide and fade with a work-area clip. When the native transition is unavailable on 1809, the flyout slides and
 fades inside a fixed viewport. A flyout anchored to the taskbar sits flush against its edge.
 
 On 1507, use an unpackaged self-contained app. Set `ProjectPriFileName` to `resources.pri`

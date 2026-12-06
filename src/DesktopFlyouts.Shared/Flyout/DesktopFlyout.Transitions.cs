@@ -233,7 +233,10 @@ public partial class DesktopFlyout
 	/// call during closing cancels a queued reopen. <see cref="IsOpen"/> becomes
 	/// <see langword="false"/> after the close transition completes.
 	/// </remarks>
-	public void Hide() => Hide(CloseTransition.Default);
+	public void Hide()
+	{
+		Hide(CloseTransition.Default);
+	}
 
 	/// <summary>
 	/// Closes the flyout with the Windows notification activation animation.
@@ -243,7 +246,10 @@ public partial class DesktopFlyout
 	/// shrinks toward its center and then slides out horizontally. The same lifecycle rules as
 	/// <see cref="Hide()"/> apply.
 	/// </remarks>
-	public void HideAfterActivation() => Hide(CloseTransition.Activation);
+	public void HideAfterActivation()
+	{
+		Hide(CloseTransition.Activation);
+	}
 
 	private void Hide(CloseTransition transition)
 	{
@@ -313,7 +319,9 @@ public partial class DesktopFlyout
 				_activePopupDirection, _coreWindowTransitionClip, opening: false);
 		}
 #endif
-		var animation = windowAnimation ?? CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
+		var animation = windowAnimation ?? (transition is CloseTransition.Swipe
+			? CreateSwipeExitAnimation()
+			: CreateFlyoutTranslationAnimation(opening: false));
 		_transitionAnimation = animation;
 		animation.Completed += CloseAnimation_Completed;
 		animation.Start();

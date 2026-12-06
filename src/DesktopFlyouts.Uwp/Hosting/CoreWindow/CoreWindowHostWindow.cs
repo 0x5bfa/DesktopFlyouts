@@ -341,7 +341,10 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		return false;
 	}
 
-	bool IDesktopFlyoutHostWindow.NavigateFocus(XamlSourceFocusNavigationReason reason) => NavigateFocus();
+	bool IDesktopFlyoutHostWindow.NavigateFocus(XamlSourceFocusNavigationReason reason)
+	{
+		return NavigateFocus();
+	}
 
 	internal bool NavigateFocus()
 	{

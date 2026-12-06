@@ -49,7 +49,10 @@ public sealed partial class AppNotification : DesktopFlyout
 		DetailsButton.Content = show ? "Hide details" : "View details";
 	}
 
-	private void Dismiss_Click(object sender, RoutedEventArgs e) => Hide();
+	private void Dismiss_Click(object sender, RoutedEventArgs e)
+	{
+		Hide();
+	}
 
 	private void Notification_KeyUp(object sender, KeyRoutedEventArgs e)
 	{

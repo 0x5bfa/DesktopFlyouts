@@ -19,9 +19,9 @@ internal sealed unsafe partial class CoreWindowDwmAnimation : IFlyoutAnimation
 	private const uint ShowTarget = 0x00200000;
 	private const uint HideTarget = 0x20000000;
 
-	// The ordinal signatures and storyboard targets were verified on these x64 builds.
+	// Use the Windows 10 tray transition, including the 22H2 release.
 	internal static bool IsSupported { get; } = RuntimeInformation.ProcessArchitecture == Architecture.X64
-		&& Environment.OSVersion.Version is { Major: 10, Build: 10240 or 17763 };
+		&& Environment.OSVersion.Version is { Major: 10, Minor: 0, Build: >= 10240 and <= 19045 };
 
 	private readonly DispatcherTimer _timer;
 	public event EventHandler? Completed;
@@ -32,7 +32,10 @@ internal sealed unsafe partial class CoreWindowDwmAnimation : IFlyoutAnimation
 		_timer.Tick += Timer_Tick;
 	}
 
-	public void Start() => _timer.Start();
+	public void Start()
+	{
+		_timer.Start();
+	}
 
 	public void Dispose()
 	{

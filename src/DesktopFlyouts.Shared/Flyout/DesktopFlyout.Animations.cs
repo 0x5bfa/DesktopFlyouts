@@ -24,9 +24,6 @@ public partial class DesktopFlyout
 {
 	private bool IsVerticalSlide => _activePopupDirection is DesktopFlyoutPopupDirection.BottomToTop or DesktopFlyoutPopupDirection.TopToBottom;
 
-#if UWP
-	private double _slideX, _slideY;
-#endif
 	private Storyboard? _activationCloseStoryboard;
 
 	private void StartActivationCloseAnimation()
@@ -80,53 +77,44 @@ public partial class DesktopFlyout
 		_presenterRootGrid?.ClearValue(UIElement.RenderTransformOriginProperty);
 	}
 
-	private IFlyoutAnimation CreateFlyoutTranslationAnimation(bool opening, bool fromCurrentTransform = false)
+	private IFlyoutAnimation CreateFlyoutTranslationAnimation(bool opening)
 	{
-		var popupDirection = _activePopupDirection;
-		var isVertical = IsVerticalSlide;
-		var closedOffset = isVertical ? GetClosedYOffset(popupDirection) : GetClosedXOffset(popupDirection);
-		var currentOffset = isVertical ? GetRootTranslationY() : GetRootTranslationX();
-		var from = opening
-			? fromCurrentTransform ? currentOffset : closedOffset
-			: fromCurrentTransform ? currentOffset : 0;
-		var to = opening ? 0 : fromCurrentTransform ? GetSwipeDismissEndOffset() : closedOffset;
-		var duration = GetFlyoutSlideTiming(opening, isVertical, out var controlPoint1, out var controlPoint2);
-		if (fromCurrentTransform && (!opening || s_swipeDismissStyle == SwipeDismissStyle.Windows10Early))
+		var closedOffset = IsVerticalSlide ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
+		var duration = GetFlyoutSlideTiming(opening, IsVerticalSlide, out var controlPoint1, out var controlPoint2);
+		bool? fadeIn = null;
+#if UWP
+		if (UsesCoreWindow)
 		{
-			// The swipe timeline uses 0.4 ms per DIP. Early Windows 10 also reverses this timeline to restore.
-			var ticks = Math.Abs((long)(to * 4) - (long)(from * 4)) * 1000;
-			duration = TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerMillisecond, ticks));
-			controlPoint1 = Vector2.Zero;
-			controlPoint2 = Vector2.One;
+			duration = TimeSpan.FromMilliseconds(opening ? 500 : 167);
+			controlPoint1 = new Vector2(0.1F, 0.9F);
+			controlPoint2 = new Vector2(0.2F, 1.0F);
+			if (CoreWindowHostWindow.IsWindows1809)
+			{
+				// The layout panel clips both the content and its brush at the fixed HWND bounds.
+				closedOffset = GetCoreWindow1809SlideDistance(closedOffset);
+				fadeIn = opening;
+			}
 		}
+#endif
+		return CreateTranslationAnimation(opening ? closedOffset : 0, opening ? 0 : closedOffset,
+			duration, controlPoint1, controlPoint2, fadeIn);
+	}
 
+	private IFlyoutAnimation CreateTranslationAnimation(double from, double to, TimeSpan duration,
+		Vector2 controlPoint1, Vector2 controlPoint2, bool? fadeIn = null)
+	{
+		var isVertical = IsVerticalSlide;
 #if UWP
 		if (_host is CoreWindowHostWindow coreHost)
 		{
-			if (!fromCurrentTransform)
-			{
-				duration = TimeSpan.FromMilliseconds(opening ? 500 : 167);
-				controlPoint1 = new Vector2(0.1F, 0.9F);
-				controlPoint2 = new Vector2(0.2F, 1.0F);
-			}
-
 			if (CoreWindowHostWindow.IsWindows1809)
 			{
 				var root = _presenterRootGrid ?? throw new InvalidOperationException($"{DesktopFlyoutPresenter.RootGridPartName} is not initialized.");
 				var property = isVertical ? "Translation.Y" : "Translation.X";
 				// 1809 rejects GetElementVisual on an element that uses UIElement.Translation.
-				var compositor = Window.Current.Compositor;
-				if (fromCurrentTransform)
-				{
-					return CompositionFlyoutAnimation.CreateTranslation(
-						root, property, (float)from, (float)to, duration, controlPoint1, controlPoint2, compositor: compositor);
-				}
-
-				// The layout panel clips both the content and its brush at the fixed HWND bounds.
-				var distance = GetCoreWindow1809SlideDistance(closedOffset);
-				return CompositionFlyoutAnimation.CreateTranslation(root, property,
-					opening ? distance : 0, opening ? 0 : distance, duration, controlPoint1, controlPoint2,
-					fadeIn: opening, compositor: compositor);
+				return CompositionFlyoutAnimation.CreateTranslation(
+					root, property, (float)from, (float)to, duration, controlPoint1, controlPoint2,
+					fadeIn, Window.Current.Compositor);
 			}
 
 			return new CoreWindowHwndSlideAnimation(coreHost, duration, controlPoint1, controlPoint2, progress =>
@@ -148,7 +136,7 @@ public partial class DesktopFlyout
 		var targetProperty = isVertical ? "Translation.Y" : "Translation.X";
 #endif
 		return CompositionFlyoutAnimation.CreateTranslation(
-			rootGrid, targetProperty, (float)from, (float)to, duration, controlPoint1, controlPoint2);
+			rootGrid, targetProperty, (float)from, (float)to, duration, controlPoint1, controlPoint2, fadeIn);
 	}
 
 	private static TimeSpan GetFlyoutSlideTiming(bool opening, bool isVertical, out Vector2 controlPoint1, out Vector2 controlPoint2)
@@ -188,52 +176,18 @@ public partial class DesktopFlyout
 		SetRootTranslation(x, y);
 	}
 
-	private double GetRootTranslationX()
-	{
-#if UWP
-		if (UsesCoreWindow)
-		{
-			return _slideX;
-		}
-		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return 0;
-#endif
-#if HAS_UNO
-		return _presenterRootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(_presenterRootGrid).Offset.X;
-#else
-		return _presenterRootGrid?.Translation.X ?? 0;
-#endif
-	}
-
-	private double GetRootTranslationY()
-	{
-#if UWP
-		if (UsesCoreWindow)
-		{
-			return _slideY;
-		}
-		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return 0;
-#endif
-#if HAS_UNO
-		return _presenterRootGrid is null ? 0 : ElementCompositionPreview.GetElementVisual(_presenterRootGrid).Offset.Y;
-#else
-		return _presenterRootGrid?.Translation.Y ?? 0;
-#endif
-	}
-
 	private void SetRootTranslation(double x, double y)
 	{
 #if UWP
 		if (UsesCoreWindow)
 		{
-			_slideX = x;
-			_slideY = y;
 			if (CoreWindowHostWindow.IsWindows1809)
 			{
 				if (_presenterRootGrid is { } root) root.Translation = new Vector3((float)x, (float)y, 0);
 			}
 			else
 			{
-				ApplyCoreWindowSlideOffset();
+				ApplyCoreWindowSlideOffset(x, y);
 			}
 			return;
 		}
@@ -250,14 +204,17 @@ public partial class DesktopFlyout
 	}
 
 #if UWP
-	private static float GetCoreWindow1809SlideDistance(double offset) => 80 * Math.Sign(offset);
+	private static float GetCoreWindow1809SlideDistance(double offset)
+	{
+		return 80 * Math.Sign(offset);
+	}
 
-	private void ApplyCoreWindowSlideOffset()
+	private void ApplyCoreWindowSlideOffset(double x, double y)
 	{
 		if (_host is CoreWindowHostWindow host)
 		{
 			var scale = GetLayoutScale();
-			host.SetSlideOffset((int)Math.Round(_slideX * scale), (int)Math.Round(_slideY * scale));
+			host.SetSlideOffset((int)Math.Round(x * scale), (int)Math.Round(y * scale));
 		}
 	}
 #endif

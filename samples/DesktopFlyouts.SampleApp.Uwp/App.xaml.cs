@@ -64,11 +64,20 @@ public sealed partial class App : Application, IXamlMetadataProvider
 		}
 	}
 
-	IXamlType IXamlMetadataProvider.GetXamlType(Type type) => Metadata.GetXamlType(type);
+	IXamlType IXamlMetadataProvider.GetXamlType(Type type)
+	{
+		return Metadata.GetXamlType(type);
+	}
 
-	IXamlType IXamlMetadataProvider.GetXamlType(string fullName) => Metadata.GetXamlType(fullName);
+	IXamlType IXamlMetadataProvider.GetXamlType(string fullName)
+	{
+		return Metadata.GetXamlType(fullName);
+	}
 
-	XmlnsDefinition[] IXamlMetadataProvider.GetXmlnsDefinitions() => Metadata.GetXmlnsDefinitions();
+	XmlnsDefinition[] IXamlMetadataProvider.GetXmlnsDefinitions()
+	{
+		return Metadata.GetXmlnsDefinitions();
+	}
 
 	private IXamlMetadataProvider Metadata => _metadata ??= Program.UseXamlIslands
 		? CreateIslandMetadata()
