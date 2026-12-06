@@ -36,6 +36,7 @@ public partial class DesktopFlyout
 	/// Gets or sets whether the flyout can be dismissed by swiping in the opposite direction of the active popup direction.
 	/// </summary>
 	/// <value><see langword="true"/> to allow swipe-to-dismiss; otherwise, <see langword="false"/>. The default is <see langword="false"/>.</value>
+	/// <remarks>The library selects the swipe animation for the Windows build.</remarks>
 	[GeneratedDependencyProperty(DefaultValue = false)]
 	public partial bool IsSwipeToDismissEnabled { get; set; }
 
@@ -45,7 +46,7 @@ public partial class DesktopFlyout
 	/// <value>The swipe threshold in device-independent pixels. The default is <c>80</c>.</value>
 	/// <remarks>
 	/// The effective threshold is clamped to the available dismiss distance. <see cref="double.NaN"/>
-	/// and infinity use half the flyout's size along the swipe axis.
+	/// and infinity use 20% of the flyout's size along the swipe axis on Windows 10 and 50% on other supported platforms.
 	/// </remarks>
 	[GeneratedDependencyProperty(DefaultValue = 80.0D)]
 	public partial double SwipeDismissThreshold { get; set; }

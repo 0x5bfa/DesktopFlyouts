@@ -29,7 +29,10 @@
 - Fix swipe tracking in XAML islands. Swipes follow the pointer on the active axis, settle back
   below the dismissal threshold, and leave interactive controls available. Timed swipe-enabled
   flyouts pause while hovered, keyboard-focused, pressed, or being dragged.
-- Resolve non-finite swipe thresholds to half the flyout's size along the swipe axis.
+- Select swipe animations within the library. Windows 10 uses a discrete drop to 50% opacity at
+  the dismissal threshold, with a linear return on early builds and a 210 ms rebound from 1809
+  onward. Non-finite thresholds use 20% of the flyout's size along the swipe axis on Windows 10
+  and 50% on other supported platforms.
 - Keep the remaining islands at the anchor or work-area position when items are removed from a
   stretched flyout.
 
@@ -40,7 +43,7 @@
 - Derive the CoreWindow sample notification-area icon identifier from its executable path.
 - Open App Notification at the bottom right by default. Selecting the result or pressing Enter
   or Space on it plays the activation exit. View details expands the result in place. A
-  half-width swipe or Delete dismisses it. Use the Windows notification duration on Windows
+  swipe past the platform threshold or Delete dismisses it. Use the Windows notification duration on Windows
   and five seconds on Uno.
 
 - Restore the Start Menu visuals and center it at the bottom, update the Notification Center and

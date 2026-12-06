@@ -89,12 +89,13 @@ public partial class DesktopFlyout
 		var from = opening
 			? fromCurrentTransform ? currentOffset : closedOffset
 			: fromCurrentTransform ? currentOffset : 0;
-		var to = opening ? 0 : closedOffset;
+		var to = opening ? 0 : fromCurrentTransform ? GetSwipeDismissEndOffset() : closedOffset;
 		var duration = GetFlyoutSlideTiming(opening, isVertical, out var controlPoint1, out var controlPoint2);
-		if (!opening && fromCurrentTransform)
+		if (fromCurrentTransform && (!opening || s_swipeDismissStyle == SwipeDismissStyle.Windows10Early))
 		{
-			// Continue the drag's linear travel through the remaining distance.
-			duration = TimeSpan.FromMilliseconds(Math.Max(1, Math.Truncate(Math.Abs(to - from) * 0.4D)));
+			// The swipe timeline uses 0.4 ms per DIP. Early Windows 10 also reverses this timeline to restore.
+			var ticks = Math.Abs((long)(to * 4) - (long)(from * 4)) * 1000;
+			duration = TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerMillisecond, ticks));
 			controlPoint1 = Vector2.Zero;
 			controlPoint2 = Vector2.One;
 		}

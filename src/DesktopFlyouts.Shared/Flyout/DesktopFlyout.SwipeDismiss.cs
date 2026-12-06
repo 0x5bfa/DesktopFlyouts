@@ -2,6 +2,9 @@
 // Licensed under the MIT license.
 
 using System;
+#if !HAS_UNO
+using System.Diagnostics;
+#endif
 
 #if UWP
 using Windows.Devices.Input;
@@ -24,6 +27,28 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
+	private enum SwipeDismissStyle
+	{
+		Default,
+		Windows10Early,
+		Windows10Late,
+	}
+
+	private static readonly SwipeDismissStyle s_swipeDismissStyle = GetSwipeDismissStyle();
+
+	private static SwipeDismissStyle GetSwipeDismissStyle()
+	{
+#if !HAS_UNO
+		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240) &&
+			!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+		{
+			return OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)
+				? SwipeDismissStyle.Windows10Late : SwipeDismissStyle.Windows10Early;
+		}
+#endif
+		return SwipeDismissStyle.Default;
+	}
+
 	private IFlyoutAnimation? _swipeDismissRestoreAnimation;
 #if !HAS_UNO
 	private SwipeDismissPointerCapture? _swipeDismissPointerCapture;
@@ -335,7 +360,12 @@ public partial class DesktopFlyout
 
 	private double GetSwipeDismissEndOffset()
 	{
-		return IsVerticalSlide ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
+		var offset = IsVerticalSlide ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
+		if (offset != 0 && s_swipeDismissStyle != SwipeDismissStyle.Default)
+		{
+			return Math.CopySign(Math.Max(Math.Abs(offset), GetSwipeDismissSize() + 35), offset);
+		}
+		return offset;
 	}
 
 	private void UpdateSwipeDismiss(double cumulativeTranslation)
@@ -344,9 +374,15 @@ public partial class DesktopFlyout
 		var direction = Math.Sign(endOffset);
 		var distance = Math.Max(0, Math.Min(direction * cumulativeTranslation, Math.Abs(endOffset)));
 		var offset = direction * distance;
-		SetRootTranslation(IsVerticalSlide ? 0 : offset, IsVerticalSlide ? offset : 0);
+		SetSwipeDismissOffset(offset);
 		// Windows marks the commit point with a discrete opacity change.
-		_presenterRootGrid!.Opacity = distance >= GetResolvedSwipeDismissThreshold() ? 0.99 : 1;
+		var dismissedOpacity = s_swipeDismissStyle == SwipeDismissStyle.Default ? 0.99 : 0.5;
+		_presenterRootGrid!.Opacity = distance >= GetResolvedSwipeDismissThreshold() ? dismissedOpacity : 1;
+	}
+
+	private void SetSwipeDismissOffset(double offset)
+	{
+		SetRootTranslation(IsVerticalSlide ? 0 : offset, IsVerticalSlide ? offset : 0);
 	}
 
 	private void CancelSwipeDismiss()
@@ -367,31 +403,36 @@ public partial class DesktopFlyout
 		}
 	}
 
+	private double GetSwipeDismissOffset() => IsVerticalSlide ? GetRootTranslationY() : GetRootTranslationX();
 
-	private double GetSwipeDismissDistance()
-	{
-		return Math.Abs(IsVerticalSlide ? GetRootTranslationY() : GetRootTranslationX());
-	}
+	private double GetSwipeDismissSize() => IsVerticalSlide ? _layoutPanel.ContentBounds.Height : _layoutPanel.ContentBounds.Width;
 
 	private double GetResolvedSwipeDismissThreshold()
 	{
-		var bounds = _layoutPanel.ContentBounds;
-		var size = IsVerticalSlide ? bounds.Height : bounds.Width;
-		var threshold = double.IsNaN(SwipeDismissThreshold) || double.IsInfinity(SwipeDismissThreshold) ? size / 2 : SwipeDismissThreshold;
+		var threshold = double.IsFinite(SwipeDismissThreshold)
+			? SwipeDismissThreshold
+			: GetSwipeDismissSize() * (s_swipeDismissStyle == SwipeDismissStyle.Default ? 0.5 : 0.2);
 		return Math.Max(1.0D, Math.Min(threshold, Math.Abs(GetSwipeDismissEndOffset())));
 	}
 
 	private void AnimateSwipeDismissRestore()
 	{
 		_presenterRootGrid!.Opacity = 1;
+		var offset = GetSwipeDismissOffset();
 
-		if (!AreTransitionAnimationsEnabled || GetSwipeDismissDistance() == 0)
+		if (!AreTransitionAnimationsEnabled || offset == 0)
 		{
 			CompleteSwipeDismissRestore();
 			return;
 		}
 
+#if !HAS_UNO
+		_swipeDismissRestoreAnimation = s_swipeDismissStyle == SwipeDismissStyle.Windows10Late
+			? new SwipeDismissRestoreAnimation(offset, SetSwipeDismissOffset)
+			: CreateFlyoutTranslationAnimation(opening: true, fromCurrentTransform: true);
+#else
 		_swipeDismissRestoreAnimation = CreateFlyoutTranslationAnimation(opening: true, fromCurrentTransform: true);
+#endif
 		_swipeDismissRestoreAnimation.Completed += SwipeDismissRestoreAnimation_Completed;
 		_swipeDismissRestoreAnimation.Start();
 	}
@@ -422,7 +463,7 @@ public partial class DesktopFlyout
 	private void FinishSwipeDismiss()
 	{
 		_isSwipeDismissDragging = false;
-		if (GetSwipeDismissDistance() >= GetResolvedSwipeDismissThreshold())
+		if (Math.Abs(GetSwipeDismissOffset()) >= GetResolvedSwipeDismissThreshold())
 		{
 			Hide(CloseTransition.Swipe);
 		}
@@ -447,4 +488,58 @@ public partial class DesktopFlyout
 			CompleteSwipeDismissRestore();
 		}
 	}
+
+#if !HAS_UNO
+	private sealed class SwipeDismissRestoreAnimation(double from, Action<double> setOffset) : IFlyoutAnimation
+	{
+		private readonly Stopwatch _clock = new();
+		private bool _running;
+
+		public event EventHandler? Completed;
+
+		public void Start()
+		{
+			_running = true;
+			_clock.Start();
+			CompositionTarget.Rendering += OnRendering;
+		}
+
+		private void OnRendering(object? sender, object args)
+		{
+			var milliseconds = _clock.Elapsed.TotalMilliseconds;
+			var rebound = Math.CopySign(4, from);
+			// CancelingDrag uses CubicEase, SineEase, and CubicEase with their default EaseOut mode.
+			if (milliseconds < 150)
+			{
+				setOffset(from * Cube(1 - milliseconds / 150));
+			}
+			else if (milliseconds < 180)
+			{
+				setOffset(rebound * Math.Sin(Math.PI / 2 * ((milliseconds - 150) / 30)));
+			}
+			else if (milliseconds < 210)
+			{
+				setOffset(rebound * Cube(1 - (milliseconds - 180) / 30));
+			}
+			else
+			{
+				Dispose();
+				setOffset(0);
+				Completed?.Invoke(this, EventArgs.Empty);
+			}
+		}
+
+		private static double Cube(double value) => value * value * value;
+
+		public void Dispose()
+		{
+			if (_running)
+			{
+				_running = false;
+				CompositionTarget.Rendering -= OnRendering;
+				_clock.Stop();
+			}
+		}
+	}
+#endif
 }

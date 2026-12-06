@@ -349,8 +349,9 @@ A full countdown starts when interaction ends.
 
 Swipe opposite the active popup direction and release to dismiss. Moving back below
 `SwipeDismissThreshold` before release returns the flyout to its original position. The threshold
-is measured in DIPs. Set it to `double.NaN` to use half the flyout's width or height along the
-swipe axis. Buttons and other interactive controls keep their own gestures. Construct, operate,
+is measured in DIPs. Set it to `double.NaN` to use 20% of the flyout's width or height along the
+swipe axis on Windows 10 and 50% on other supported platforms. The library selects the swipe
+animation for the Windows build. Buttons and other interactive controls keep their own gestures. Construct, operate,
 and dispose the flyout on its owning UI thread.
 
 ## Position requests
