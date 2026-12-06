@@ -33,17 +33,20 @@ public sealed class DesktopFlyoutsResources : ResourceDictionary
 
 	internal static Style GetPresenterStyle(string presenterStyle)
 	{
-#if UWP
-		const string path = "ms-appx:///DesktopFlyouts.Uwp/Themes/DesktopFlyouts.xaml";
-#elif HAS_UNO
-		const string path = "ms-appx:///Themes/DesktopFlyouts.xaml";
-#else
-		const string path = "ms-appx:///DesktopFlyouts.WinUI/Themes/DesktopFlyouts.xaml";
-#endif
 #if HAS_UNO
 		const string prefix = "Linux";
 #else
 		var prefix = System.OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? "Windows11" : "Windows10";
+#endif
+#if UWP
+		// Older System XAML must load a dictionary compiled without Windows 11 templates.
+		var path = prefix == "Windows11"
+			? "ms-appx:///DesktopFlyouts.Uwp/Themes/DesktopFlyouts.xaml"
+			: "ms-appx:///DesktopFlyouts.Uwp/Themes/DesktopFlyouts.Windows10.xaml";
+#elif HAS_UNO
+		const string path = "ms-appx:///Themes/DesktopFlyouts.xaml";
+#else
+		const string path = "ms-appx:///DesktopFlyouts.WinUI/Themes/DesktopFlyouts.xaml";
 #endif
 		var styles = _styles ??= new ResourceDictionary { Source = new System.Uri(path) };
 		return (Style)styles[prefix + presenterStyle];

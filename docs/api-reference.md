@@ -79,6 +79,7 @@ current flavor, so applications do not need to know its URI.
 ```
 
 Each flavor's `DesktopFlyouts.xaml` also loads these resources for the library's own templates.
+On Windows 10, the UWP library loads its presenter templates from `DesktopFlyouts.Windows10.xaml`.
 
 The platform dictionaries are the source of truth for resource names and defaults:
 
