@@ -2,37 +2,81 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Windows.System;
 using Windows.UI.Xaml;
-using Windows.UI.Xaml.Markup;
+using Windows.UI.Xaml.Hosting;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace DesktopFlyouts;
 
-public sealed partial class App : Application, IXamlMetadataProvider
+public sealed partial class App : Application
 {
-	private IXamlMetadataProvider? _metadata;
+	private static DispatcherQueue? _dispatcherQueue;
+	private static MainWindow? _window;
+	private static bool _closing;
 
-	IXamlType IXamlMetadataProvider.GetXamlType(Type type)
+	public unsafe App()
 	{
-		return Metadata.GetXamlType(type);
+		WindowsXamlManager.InitializeForCurrentThread();
+		_dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+		SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(_dispatcherQueue));
+
+		InitializeComponent();
+
+		TrayIconManager.Default.Initialize(new SystemTrayIcon(
+			Path.Combine(AppContext.BaseDirectory, "Assets\\Tray.ico"),
+			"DesktopFlyouts sample app (UWP)",
+			new Guid("022F5158-F05A-4FE1-B356-34F14B363625")));
+
+		_window = new MainWindow();
+		_window.Show();
+
+		MSG message;
+		while (PInvoke.GetMessage(&message, HWND.Null, 0U, 0U))
+		{
+			if (!(_window?.TryPreTranslateMessage((nint)(&message)) ?? false) &&
+				!TrayIconManager.Default.TryPreTranslateMessage((nint)(&message)))
+			{
+				PInvoke.TranslateMessage(&message);
+				PInvoke.DispatchMessage(&message);
+			}
+		}
 	}
 
-	IXamlType IXamlMetadataProvider.GetXamlType(string fullName)
+	internal static void ExitApplication()
 	{
-		return Metadata.GetXamlType(fullName);
+		_ = _dispatcherQueue?.TryEnqueue(async () => await ShutdownAsync());
 	}
 
-	XmlnsDefinition[] IXamlMetadataProvider.GetXmlnsDefinitions()
+	private static async Task ShutdownAsync()
 	{
-		return Metadata.GetXmlnsDefinitions();
-	}
+		if (_closing)
+		{
+			return;
+		}
 
-	private IXamlMetadataProvider Metadata => _metadata ??= CreateIslandMetadata();
+		_closing = true;
 
-	private static IXamlMetadataProvider CreateIslandMetadata()
-	{
-		// The sample provider is generated after the first XAML compiler pass.
-		const string provider = "DesktopFlyouts.DesktopFlyouts_SampleApp_Uwp_XamlTypeInfo.XamlMetaDataProvider, DesktopFlyouts.SampleApp.Uwp";
-		return (IXamlMetadataProvider)Activator.CreateInstance(Type.GetType(provider, throwOnError: true)!)!;
+		try
+		{
+			await TrayIconManager.Default.ShutdownAsync();
+		}
+		catch (Exception exception)
+		{
+			Debug.WriteLine(exception);
+		}
+		finally
+		{
+			_window?.Dispose();
+			_window = null;
+			PInvoke.PostQuitMessage(0);
+		}
 	}
 
 }

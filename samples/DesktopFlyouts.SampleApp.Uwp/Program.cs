@@ -13,6 +13,6 @@ public class Program
 	static void Main()
 	{
 		PInvoke.RoInitialize(RO_INIT_TYPE.RO_INIT_SINGLETHREADED);
-		new App().RunXamlIslands();
+		_ = new App();
 	}
 }
