@@ -14,8 +14,9 @@ hosting path that can initialize System XAML without the desktop Islands APIs.
 
 Ship both hosting backends in the .NET 10 `DesktopFlyouts.Uwp` package. Use
 XamlHostingKit's CoreWindow host for desktop flyouts on Windows 10 and the
-desktop XAML Islands backend on Windows 11. Keep the library and sample
-projects shared across the two backends.
+desktop XAML Islands backend on Windows 11. Keep one library project and
+package, with separate sample hosts for CoreWindow and XAML Islands so each
+sample can target its supported Windows generation and dependencies.
 
 Use one hosting path across the Windows 10 support range. This makes the
 startup sequence consistent and avoids a second Windows 10 compatibility
@@ -29,23 +30,23 @@ documented desktop hosting APIs.
   Windows 10 while retaining CoreWindow for earlier releases.
 - **Ship CoreWindow in a separate package.** This would give each backend its
   own package and dependencies. A unified package keeps the common flyout API
-  and sample in one place and gives consumers targeting both generations a
-  single package reference.
+  and gives consumers targeting both generations a single package reference.
 
 ## Consequences
 
-- The application selects its startup path. Windows 10 apps start the
-  CoreWindow host through `DesktopFlyouts.XamlApplication.Start`. The UWP
-  sample demonstrates both startup paths in `Program.Main`.
+- Applications select the appropriate hosting path for their target OS.
+  The CoreWindow sample starts through `DesktopFlyouts.XamlApplication.Start`;
+  the Windows 11 sample starts the desktop XAML Islands host.
 - The CoreWindow path relies on private System XAML APIs through XamlHostingKit.
   Its compatibility needs to be tested on the Windows builds it targets. The
   two backends require separate runtime checks even though they ship together.
-- Windows 10 1507 deployments use unpackaged, self-contained output with
-  `resources.pri` beside the executable. Application deployment requirements
-  depend on the target build and deployment mode.
+- Windows 10 1507 deployments use unpackaged output with `resources.pri` beside
+  the executable. Framework-dependent builds require the matching .NET Desktop
+  Runtime; Native AOT publishing produces self-contained output.
 
 ## References
 
 - [Windows 10 flyout research](../windows-compatibility-research.md)
 - [UWP sample and VM setup](../development.md#test-on-older-windows-builds)
-- [UWP sample startup](../../samples/DesktopFlyouts.SampleApp.Uwp/Program.cs)
+- [CoreWindow sample project](../../samples/DesktopFlyouts.SampleApp.UwpCoreWindow/)
+- [XAML Islands sample startup](../../samples/DesktopFlyouts.SampleApp.Uwp/Program.cs)

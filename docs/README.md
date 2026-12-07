@@ -37,10 +37,11 @@ window changes visibility immediately. Swipe tracking updates a XAML transform d
 release and restoration use XAML Storyboards without requesting DWM.
 A flyout anchored to the taskbar sits flush against its edge.
 
-On 1507, use an unpackaged self-contained app. Set `ProjectPriFileName` to `resources.pri`
-in the app project so XamlHostingKit can load the compiled XAML beside the executable.
-Test on your minimum Windows build because .NET 10 support and native dependencies vary by
-Windows release.
+On 1507, use the unpackaged `DesktopFlyouts.SampleApp.UwpCoreWindow` project. Set
+`ProjectPriFileName` to `resources.pri` so XamlHostingKit can load compiled XAML beside the
+executable. Its framework-dependent build requires the matching .NET Desktop Runtime in the
+guest; a Native AOT publish is self-contained. Test on the target Windows build because native
+dependencies vary by release.
 See the [UWP sample instructions](development.md#run-the-uwp-sample) and the
 [XamlApplication API](api-reference.md#xamlapplication).
 
@@ -194,8 +195,8 @@ while (PInvoke.GetMessage(&message, HWND.Null, 0U, 0U))
 ```
 
 Dispatch later operations to the owning XAML thread when calling from another thread. The UWP
-sample combines the executable, MSIX manifest, and tray assets in
-`samples/DesktopFlyouts.SampleApp.Uwp`.
+samples use separate hosts: `samples/DesktopFlyouts.SampleApp.UwpCoreWindow` for Windows 10
+CoreWindow and `samples/DesktopFlyouts.SampleApp.Uwp` for the Windows 11 XAML Islands host.
 
 ## Sample apps
 

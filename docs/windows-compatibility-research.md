@@ -443,7 +443,7 @@ and WinRT activations on the guest. A later managed release requires its
 own 10240-capable build, runtime, and packaging test. Treat it as a
 separate legacy target until that test passes.
 [UWP library project](../src/DesktopFlyouts.Uwp/DesktopFlyouts.Uwp.csproj)
-· [Sample manifest](../samples/DesktopFlyouts.SampleApp.Uwp/Package.appxmanifest)
+· [CoreWindow sample manifest](../samples/DesktopFlyouts.SampleApp.UwpCoreWindow/Package.appxmanifest)
 · [.NET 10 support matrix](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md#windows)
 · [WinUI 2.8 requirements](https://learn.microsoft.com/en-us/windows/uwp/get-started/winui2/release-notes/winui-2.8)
 · [Packaged desktop app requirements](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-prepare)

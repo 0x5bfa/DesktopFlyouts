@@ -26,35 +26,40 @@ volume and network flyout hosting on builds 10240, 17763, and 18362.
 
 ### Run the UWP sample
 
-Set `DesktopFlyouts.SampleApp.Uwp` as the startup project in Visual Studio.
-[`Program.Main`](../samples/DesktopFlyouts.SampleApp.Uwp/Program.cs) selects XamlHostingKit
-CoreWindow on Windows 10 and XAML Islands on Windows 11 (build 22000 or later). On Windows 10,
-left-click the tray icon to show Control Center and right-click it to exit. On Windows 11,
-use the **Local Machine (Packaged)** profile to start the Islands sample with its
-`Microsoft.UI.Xaml.2.8` framework dependency. Both paths share one `App.xaml`.
+The existing `DesktopFlyouts.SampleApp.Uwp` project is the WinUI 2.8 / XAML Islands sample for
+Windows 11, with a minimum target of build 22000. Select it as the startup project, use x64, and
+launch with **Local Machine (Packaged)** so the `Microsoft.UI.Xaml.2.8` framework dependency is
+present.
 
-For Windows 10 1507 and 1809, use the default startup mode and choose the corresponding
-**Unpackaged** profile with x64. The profile launches the sample's `.exe` app host.
-Deploy the self-contained output with its native DLLs and `resources.pri`. Build or publish with
-Visual Studio MSBuild so that the XAML compiler runs. The packaged sample manifest targets
-Windows 10 build 18362 or later.
+For the legacy CoreWindow host, select `DesktopFlyouts.SampleApp.UwpCoreWindow` as the startup
+project and choose `Debug|x64` with the **Windows 10 1507 (Unpackaged)** or **Windows 10 1809
+(Unpackaged)** launch profile. This separate project targets 10.0.10240 and has no WinUI 2.8
+reference. Its UI is a code-built `UserControl` containing a single button; there is no
+`MainPage`. The tray icon opens the flyout and right-click exits. The **Local Machine
+(Unpackaged)** profile runs it on the host.
+
+The 10.0.10240 target controls the Windows API surface used to compile the CoreWindow sample.
+Its framework-dependent build requires the matching .NET Desktop Runtime installed in the guest.
+
+Build with Visual Studio MSBuild so the UWP XAML compiler runs. When debugging remotely, make the
+build output, native DLLs, and `resources.pri` available to the guest.
 
 For remote debugging, start `msvsmon.exe` with Windows Authentication in the guest.
 On the host, run `subst V: D:\` in the session running Visual Studio. In the guest debugger's
 session, run `net use V: "\\vmware-host\Shared Folders\D" /persistent:yes` to map the same
-repository. Choose the profile and press F5 after making the self-contained output accessible
-to the guest.
+repository. Choose the profile and press F5 after making the build output accessible to the
+guest and installing the required .NET Desktop Runtime for framework-dependent builds.
 
 If the 1809 guest reports `0xC0000006` when running from the VMware share, copy the
-entire self-contained build output to `C:\Users\Public\Documents\DesktopFlyouts1809`
+entire build output to `C:\Users\Public\Documents\DesktopFlyouts1809`
 on both the host and guest. Visual Studio checks the host path before launching the
-executable on the guest. Select **Windows 10 1809 (Guest-local)** to debug the guest's
-local copy. Copy the output to both machines again after each rebuild.
+executable on the guest. Select **Windows 10 1809 (Unpackaged)** in the CoreWindow sample to
+debug the guest's local copy. Copy the output to both machines again after each rebuild.
 
 For an unpackaged x64 Native AOT publish of the sample:
 
 ```powershell
-msbuild samples/DesktopFlyouts.SampleApp.Uwp/DesktopFlyouts.SampleApp.Uwp.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:WindowsPackageType=None /p:DesktopFlyoutsPackageVersion= /p:AppxBundle=Never
+msbuild samples/DesktopFlyouts.SampleApp.UwpCoreWindow/DesktopFlyouts.SampleApp.UwpCoreWindow.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:WindowsPackageType=None /p:AppxBundle=Never
 ```
 
 ### Local VMware lab

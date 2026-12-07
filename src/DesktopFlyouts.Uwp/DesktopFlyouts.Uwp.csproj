@@ -5,12 +5,13 @@
 		<TargetFramework>net10.0-windows$(TargetWindowsVersion)</TargetFramework>
 		<SupportedOSPlatformVersion>10.0.10240.0</SupportedOSPlatformVersion>
 		<!-- Select the modern XAML compiler for both resource dictionaries. The CoreWindow dictionary uses 1507 APIs. -->
-		<TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
+		<TargetPlatformMinVersion>10.0.10240.0</TargetPlatformMinVersion>
 		<NoWarn>$(NoWarn);CS8305;NU5104;CS1591</NoWarn>
 		<DefineConstants>$(DefineConstants);UWP</DefineConstants>
 
 		<UseUwp>true</UseUwp>
 		<DisableEmbeddedXbf>false</DisableEmbeddedXbf>
+		<WindowsKitsXamlCompilerTargetsPath Condition="!Exists('$(WindowsKitsXamlCompilerTargetsPath)') And Exists('$(MSBuildProgramFiles32)\Windows Kits\10\bin\$(TargetWindowsVersion)\XamlCompiler\Microsoft.Windows.UI.Xaml.Common.targets')">$(MSBuildProgramFiles32)\Windows Kits\10\bin\$(TargetWindowsVersion)\XamlCompiler\Microsoft.Windows.UI.Xaml.Common.targets</WindowsKitsXamlCompilerTargetsPath>
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
 		<Deterministic>true</Deterministic>

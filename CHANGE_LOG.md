@@ -39,7 +39,12 @@
 
 ### Sample apps
 
-- Launch the UWP sample's executable in the Windows 10 1507 and 1809 remote debug profiles.
+- Add a separate `DesktopFlyouts.SampleApp.UwpCoreWindow` project for the Windows 10 CoreWindow
+  host. It targets build 10240 without WinUI 2.8 and contains a code-built `UserControl` with a
+  single button.
+- Set the WinUI 2.8 / XAML Islands UWP sample's minimum Windows version to build 22000.
+- Move the Windows 10 remote debug profiles to the CoreWindow sample and keep only the packaged
+  profile on the Windows 11 XAML Islands sample.
 - Load the sample's WinUI 2 dictionaries only when starting the XAML Islands host.
 - Derive the CoreWindow sample notification-area icon identifier from its executable path.
 - Open App Notification at the bottom right by default. Selecting the result or pressing Enter
