@@ -8,6 +8,6 @@ public static class Program
 	[System.STAThread]
 	private static void Main()
 	{
-		XamlApplication.Start(_ => new App());
+		XamlHostingKit.XamlApplication.Start(_ => new App());
 	}
 }

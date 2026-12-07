@@ -17,14 +17,15 @@ Release history and migration notes are in the [changelog](../CHANGE_LOG.md).
 
 ## Hosted CoreWindow on older Windows
 
-The .NET 10 `DesktopFlyouts.Uwp` package provides a [XamlHostingKit](https://github.com/COM-plicated/XamlHostingKit)
-CoreWindow backend for desktop apps targeting Windows 10. On the application's STA, call
-`XamlApplication.Start(_ => new App())` from `Main` to start System XAML and run its message loop.
-Create the `DesktopFlyout`, its content, and any tray icon in `App.OnLaunched`, after the window is ready.
+The .NET 10 `DesktopFlyouts.Uwp` package selects its flyout host from the Windows build:
+XamlHostingKit CoreWindow on Windows 10 and desktop XAML Islands on Windows 11. For a Windows 10
+desktop app, start System XAML on the application's STA with
+`XamlHostingKit.XamlApplication.Start(_ => new App())` from `Main`. Create the `DesktopFlyout`, its
+content, and any tray icon in `App.OnLaunched`, after the window is ready.
 
 Add the flyout's content to `Islands`. A tray click can call
 `flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray))`. Dispose the flyout and tray icon before
-calling `XamlApplication.Exit()` to close the hosted application. The XamlHostingKit main window can host
+calling `XamlHostingKit.XamlApplication.Close()` to close the hosted application. The XamlHostingKit main window can host
 one `DesktopFlyout` at a time. The CoreWindow path uses System XAML controls and has a
 separate compiled template for older Windows builds. On UWP, `DesktopMenuFlyout` and
 `DesktopFlyout.NavigateFocus` require Windows 10 version 1809 (build 17763) or later.
@@ -42,8 +43,7 @@ On 1507, use the unpackaged `DesktopFlyouts.SampleApp.UwpCoreWindow` project. Se
 executable. Its framework-dependent build requires the matching .NET Desktop Runtime in the
 guest; a Native AOT publish is self-contained. Test on the target Windows build because native
 dependencies vary by release.
-See the [UWP sample instructions](development.md#run-the-uwp-sample) and the
-[XamlApplication API](api-reference.md#xamlapplication).
+See the [UWP sample instructions](development.md#run-the-uwp-sample).
 
 ## Getting started
 

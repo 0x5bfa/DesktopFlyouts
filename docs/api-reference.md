@@ -10,22 +10,9 @@ examples, see the [usage guide](README.md). Release history is in the [changelog
 - [DesktopFlyoutPosition](#desktopflyoutposition)
 - [DesktopMenuFlyout](#desktopmenuflyout)
 - [SystemTrayIcon](#systemtrayicon)
-- [XamlApplication](#xamlapplication)
 - [Event arguments](#event-arguments)
 - [Enumerations](#enumerations)
 - [Template and hosting types](#template-and-hosting-types)
-
-## XamlApplication
-
-`DesktopFlyouts.XamlApplication` starts the XamlHostingKit CoreWindow backend in
-`DesktopFlyouts.Uwp`. Call it on an STA and construct the application's XAML `Application`
-in the initialization callback. Create a `DesktopFlyout` and its visual tree in
-`Application.OnLaunched`, once the main window exists. One flyout can use that window at a time.
-
-| Member | Behavior |
-| --- | --- |
-| `static void Start(ApplicationInitializationCallback initializeApplication)` | Initializes hosted System XAML on the calling STA and runs the XamlHostingKit message loop until its windows close. |
-| `static void Exit()` | Posts a close request to the hosted main HWND on the calling STA. Dispose the application's flyout and tray icon before calling it. |
 
 ## Conventions and availability
 

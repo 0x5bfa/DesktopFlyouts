@@ -5,18 +5,18 @@
 ### UWP hosting
 
 - Ship the XamlHostingKit CoreWindow backend and the existing XAML Islands backend in
-  `DesktopFlyouts.Uwp` for .NET 10. The UWP sample opens Control Center through CoreWindow on
-  Windows 10 and opens the XAML Islands sample on Windows 11.
+  `DesktopFlyouts.Uwp` for .NET 10. The library selects CoreWindow on Windows 10 and XAML Islands
+  on Windows 11. The separate samples each initialize their respective host.
+- Update the XamlHostingKit dependency to 0.2.0.
 - Load the UWP presenter templates from a separate Windows 10 dictionary to avoid a System XAML startup crash.
 - Keep taskbar-edge placement and native blur in the CoreWindow backend. Use DWM transitions for
   CoreWindow opening and closing on x64 Windows 10 1507 through 22H2; show or hide immediately when
   DWM is unavailable or rejects a request, without an HWND animation fallback.
 - Preserve the borderless tool-window style so CoreWindow flyouts meet the taskbar edge
   and stay out of the taskbar app list.
-- **Breaking change:** Replace the experimental .NET Framework CoreWindow project and its
-  disposable startup scope with `DesktopFlyouts.Uwp` and `XamlApplication.Start(_ => new App())`.
-  Create the flyout in `OnLaunched`, dispose it before shutdown, and call
-  `XamlApplication.Exit()` to close the host.
+- **Breaking change:** Remove the `DesktopFlyouts.XamlApplication` startup wrapper. Windows 10
+  desktop apps start and close their CoreWindow host with `XamlHostingKit.XamlApplication`; the
+  library chooses the flyout backend from the OS build.
 - Report tray callback-window and shell registration failures, and use the same module
   instance to register and create the callback window.
 - Annotate the Windows 10 version 1809 requirement for UWP `DesktopMenuFlyout` and

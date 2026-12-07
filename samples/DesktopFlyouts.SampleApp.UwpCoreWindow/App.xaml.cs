@@ -55,7 +55,7 @@ public sealed partial class App : Application, IXamlMetadataProvider
 		tray.RightClicked += (_, _) =>
 		{
 			DisposeFlyout();
-			XamlApplication.Exit();
+			XamlHostingKit.XamlApplication.Close();
 		};
 
 		Window.Current.Closed += (_, _) => DisposeFlyout();

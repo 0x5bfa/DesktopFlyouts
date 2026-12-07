@@ -34,9 +34,10 @@ documented desktop hosting APIs.
 
 ## Consequences
 
-- Applications select the appropriate hosting path for their target OS.
-  The CoreWindow sample starts through `DesktopFlyouts.XamlApplication.Start`;
-  the Windows 11 sample starts the desktop XAML Islands host.
+- The library selects the flyout backend from the running OS build. Applications
+  targeting Windows 10 start the system XAML application through
+  `XamlHostingKit.XamlApplication`; the Windows 11 sample starts the desktop
+  XAML Islands host.
 - The CoreWindow path relies on private System XAML APIs through XamlHostingKit.
   Its compatibility needs to be tested on the Windows builds it targets. The
   two backends require separate runtime checks even though they ship together.
