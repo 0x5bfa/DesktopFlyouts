@@ -30,7 +30,6 @@ namespace DesktopFlyouts;
 internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 {
 	private const uint ProcessPostedActionMessage = PInvoke.WM_APP + 1;
-	private const nuint SlideTimerId = 1;
 	private const nuint SubclassId = 1;
 	private const int BlurBehind = 3;
 	private const int AcrylicHostBackdrop = 5;
@@ -43,11 +42,9 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	private readonly HWND _host, _child;
 	private readonly Queue<Action> _postedActions = new();
 	private UIElement? _content;
-	private Action? _slideTick;
 	private bool _blurred, _positioning, _neverActivate, _transitionCloaked, _disposed;
 	private Rectangle? _windowRegion;
 	private Rectangle? _windowBounds;
-	private Point _slideOffset;
 	private HWND _preservedForeground, _preservedActive, _preservedFocus;
 
 	public event EventHandler? WindowInactivated;
@@ -151,56 +148,24 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	public void MoveAndResize(Rectangle rect, bool activate = true)
 	{
 		if (_disposed || _host.IsNull || _windowBounds?.Equals(rect) == true) return;
-		PositionWindows(rect, _slideOffset, activate, resizeChild: true);
+		PositionWindows(rect, activate);
 		_windowBounds = rect;
 	}
 
 	internal Point ContentOrigin => _windowBounds is { } bounds
-		? new(bounds.X + _slideOffset.X, bounds.Y + _slideOffset.Y)
+		? new(bounds.X, bounds.Y)
 		: Point.Empty;
 
-	internal void SetSlideOffset(int x, int y)
+	private void PositionWindows(Rectangle bounds, bool activate)
 	{
-		var offset = new Point(x, y);
-		if (_disposed || _slideOffset == offset) return;
-		if (_windowBounds is { } bounds)
-		{
-			PositionWindows(bounds, offset, activate: false, resizeChild: false);
-		}
-		_slideOffset = offset;
-	}
-
-	internal unsafe bool TryStartSlideTimer(Action tick)
-	{
-		if (PInvoke.SetTimer(_host, SlideTimerId, 15, null) == 0)
-		{
-			return false;
-		}
-		_slideTick = tick;
-		return true;
-	}
-
-	internal void StopSlideTimer()
-	{
-		if (_slideTick is null) return;
-		_slideTick = null;
-		PInvoke.KillTimer(_host, SlideTimerId);
-	}
-
-	private void PositionWindows(Rectangle bounds, Point offset, bool activate, bool resizeChild)
-	{
-		var left = bounds.X + Math.Max(0, Math.Min(bounds.Width, offset.X));
-		var top = bounds.Y + Math.Max(0, Math.Min(bounds.Height, offset.Y));
-		var width = bounds.Width - Math.Min(bounds.Width, Math.Abs(offset.X));
-		var height = bounds.Height - Math.Min(bounds.Height, Math.Abs(offset.Y));
+		var left = bounds.X;
+		var top = bounds.Y;
 		var flags = SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE;
-		var childFlags = resizeChild ? flags : flags | SET_WINDOW_POS_FLAGS.SWP_NOSIZE;
 
-		// DWM blurs the parent HWND. Its client area clips the full-size child.
 		_positioning = true;
 		try
 		{
-			if (!PInvoke.SetWindowPos(_host, HWND.Null, left, top, width, height,
+			if (!PInvoke.SetWindowPos(_host, HWND.Null, left, top, bounds.Width, bounds.Height,
 				activate ? SET_WINDOW_POS_FLAGS.SWP_NOZORDER : flags))
 			{
 				int error = Marshal.GetLastPInvokeError();
@@ -211,8 +176,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		{
 			_positioning = false;
 		}
-		if (!PInvoke.SetWindowPos(_child, HWND.Null,
-			bounds.X + offset.X - left, bounds.Y + offset.Y - top, bounds.Width, bounds.Height, childFlags))
+		if (!PInvoke.SetWindowPos(_child, HWND.Null, 0, 0, bounds.Width, bounds.Height, flags))
 		{
 			int error = Marshal.GetLastPInvokeError();
 			throw new Win32Exception(error, $"Position the CoreWindow child: {new Win32Exception(error).Message}");
@@ -439,7 +403,6 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			_disposed = true;
 			_postedActions.Clear();
 		}
-		StopSlideTimer();
 		PInvoke.RemoveWindowSubclass(_host, &WindowProcedure, SubclassId);
 		_currentHost = null;
 		if (_content is not null && PInvoke.IsWindow(_host))
@@ -465,7 +428,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 						styles->styleNew = (uint)host.GetFlyoutExtendedStyles((WindowExtendedStyles)styles->styleNew);
 						break;
 					case PInvoke.WM_SIZE when host._positioning:
-						// The hosted child keeps its full size while the parent clips the slide and its backdrop.
+						// Position the hosted child after changing the parent bounds.
 						return default;
 					case ProcessPostedActionMessage:
 						Action? action;
@@ -474,9 +437,6 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 							host._postedActions.TryDequeue(out action);
 						}
 						action?.Invoke();
-						return default;
-					case PInvoke.WM_TIMER when wParam.Value == SlideTimerId:
-						host._slideTick?.Invoke();
 						return default;
 					case PInvoke.WM_ACTIVATE when (ushort)wParam.Value == PInvoke.WA_INACTIVE && PInvoke.IsWindowVisible(window):
 						if (PInvoke.GetAncestor((HWND)lParam.Value, GET_ANCESTOR_FLAGS.GA_ROOT) != window)

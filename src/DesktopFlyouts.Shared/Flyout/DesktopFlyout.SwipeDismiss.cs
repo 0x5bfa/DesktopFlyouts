@@ -2,10 +2,6 @@
 // Licensed under the MIT license.
 
 using System;
-using System.Numerics;
-#if !HAS_UNO
-using System.Diagnostics;
-#endif
 
 #if UWP
 using Windows.Devices.Input;
@@ -15,6 +11,7 @@ using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Animation;
 #elif WASDK
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -22,6 +19,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 #endif
 
 namespace DesktopFlyouts;
@@ -38,6 +36,8 @@ public partial class DesktopFlyout
 #endif
 
 	private IFlyoutAnimation? _swipeDismissRestoreAnimation;
+	private TranslateTransform? _swipeDismissTransform;
+	private Transform? _swipeDismissOriginalTransform;
 #if !HAS_UNO
 	private SwipeDismissPointerCapture? _swipeDismissPointerCapture;
 #endif
@@ -256,6 +256,7 @@ public partial class DesktopFlyout
 		_swipeDismissOffset = 0;
 		_isSwipeDismissDragging = true;
 		StopAutoCloseTimer();
+		EnsureSwipeDismissTransform();
 	}
 
 	private void HostContainer_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
@@ -363,13 +364,52 @@ public partial class DesktopFlyout
 	{
 		var endOffset = GetSwipeDismissEndOffset();
 		_swipeDismissOffset = SwipeDismissProfile.ClampOffset(cumulativeTranslation, endOffset);
+		var threshold = s_swipeDismissProfile.GetThreshold(SwipeDismissThreshold, GetSwipeDismissSize(), endOffset);
+		EnsureSwipeDismissTransform();
 		SetSwipeDismissOffset(_swipeDismissOffset);
-		_presenterRootGrid!.Opacity = HasReachedSwipeDismissThreshold(endOffset) ? s_swipeDismissProfile.ThresholdOpacity : 1;
+		_presenterRootGrid!.Opacity = Math.Abs(_swipeDismissOffset) >= threshold
+			? s_swipeDismissProfile.ThresholdOpacity : 1;
 	}
 
 	private void SetSwipeDismissOffset(double offset)
 	{
-		SetRootTranslation(IsVerticalSlide ? 0 : offset, IsVerticalSlide ? offset : 0);
+		if (_swipeDismissTransform is { } transform)
+		{
+			if (IsVerticalSlide)
+			{
+				transform.Y = offset;
+			}
+			else
+			{
+				transform.X = offset;
+			}
+		}
+	}
+
+	private void EnsureSwipeDismissTransform()
+	{
+		if (_swipeDismissTransform is not null || _presenterRootGrid is not { } root)
+		{
+			return;
+		}
+
+		_swipeDismissOriginalTransform = root.RenderTransform;
+		_swipeDismissTransform = new TranslateTransform();
+		root.RenderTransform = _swipeDismissTransform;
+	}
+
+	private void ResetSwipeDismissTransform()
+	{
+		if (_presenterRootGrid is { } root && _swipeDismissTransform is not null)
+		{
+			root.RenderTransform = _swipeDismissOriginalTransform;
+		}
+		_swipeDismissTransform = null;
+		_swipeDismissOriginalTransform = null;
+		if (_presenterRootGrid is not null)
+		{
+			_presenterRootGrid.Opacity = 1;
+		}
 	}
 
 	private void CancelSwipeDismiss()
@@ -403,11 +443,11 @@ public partial class DesktopFlyout
 
 	private void AnimateSwipeDismissRestore()
 	{
-		_presenterRootGrid!.Opacity = 1;
 		var offset = _swipeDismissOffset;
 
 		if (!AreTransitionAnimationsEnabled || offset == 0)
 		{
+			ResetSwipeDismissTransform();
 			CompleteSwipeDismissRestore();
 			return;
 		}
@@ -419,32 +459,77 @@ public partial class DesktopFlyout
 
 	private IFlyoutAnimation CreateSwipeRestoreAnimation(double offset)
 	{
-#if !HAS_UNO
+		EnsureSwipeDismissTransform();
+		var storyboard = new Storyboard();
+		var duration = s_swipeDismissProfile.GetRestoreDuration(offset, IsVerticalSlide);
+		var track = new DoubleAnimationUsingKeyFrames { EnableDependentAnimation = true };
+		track.KeyFrames.Add(new LinearDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.Zero), Value = offset });
 		switch (s_swipeDismissProfile.Restore)
 		{
 			case SwipeDismissRestore.Rebound:
-				return new SwipeDismissRestoreAnimation(offset, SetSwipeDismissOffset);
-			case SwipeDismissRestore.Linear:
-				return CreateLinearSwipeAnimation(offset, 0);
+				AddEasingKeyFrame(150, 0, new CubicEase { EasingMode = EasingMode.EaseOut });
+				AddEasingKeyFrame(180, Math.CopySign(4, offset), new SineEase { EasingMode = EasingMode.EaseOut });
+				AddEasingKeyFrame(210, 0, new CubicEase { EasingMode = EasingMode.EaseOut });
+				break;
+			case SwipeDismissRestore.Slide:
+				GetFlyoutSlideTiming(opening: true, IsVerticalSlide, out var controlPoint1, out var controlPoint2);
+				track.KeyFrames.Add(new SplineDoubleKeyFrame
+				{
+					KeyTime = KeyTime.FromTimeSpan(duration),
+					Value = 0,
+					KeySpline = new KeySpline
+					{
+						ControlPoint1 = new(controlPoint1.X, controlPoint1.Y),
+						ControlPoint2 = new(controlPoint2.X, controlPoint2.Y),
+					},
+				});
+				break;
+			default:
+				track.KeyFrames.Add(new LinearDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(duration), Value = 0 });
+				break;
 		}
-#endif
-		var duration = GetFlyoutSlideTiming(opening: true, IsVerticalSlide, out var controlPoint1, out var controlPoint2);
-		return CreateTranslationAnimation(offset, 0, duration, controlPoint1, controlPoint2);
+		track.Duration = new Duration(duration);
+		Storyboard.SetTarget(track, _swipeDismissTransform);
+		Storyboard.SetTargetProperty(track, IsVerticalSlide ? nameof(TranslateTransform.Y) : nameof(TranslateTransform.X));
+		storyboard.Duration = new Duration(duration);
+		storyboard.Children.Add(track);
+		return new SwipeDismissStoryboardAnimation(storyboard);
+
+		void AddEasingKeyFrame(int milliseconds, double value, EasingFunctionBase easing)
+		{
+			track.KeyFrames.Add(new EasingDoubleKeyFrame
+			{
+				KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(milliseconds)),
+				Value = value,
+				EasingFunction = easing,
+			});
+		}
 	}
 
 	private IFlyoutAnimation CreateSwipeExitAnimation()
 	{
-		return CreateLinearSwipeAnimation(_swipeDismissOffset, GetSwipeDismissEndOffset());
-	}
-
-	private IFlyoutAnimation CreateLinearSwipeAnimation(double from, double to)
-	{
-		var duration = SwipeDismissProfile.GetLinearDuration(from, to);
-		return CreateTranslationAnimation(from, to, duration, Vector2.Zero, Vector2.One);
+		var offset = _swipeDismissOffset;
+		var distance = GetSwipeDismissEndOffset();
+		var duration = SwipeDismissProfile.GetLinearDuration(offset, distance);
+		EnsureSwipeDismissTransform();
+		var storyboard = new Storyboard();
+		var track = new DoubleAnimation
+		{
+			From = offset,
+			To = distance,
+			Duration = new Duration(duration),
+			EnableDependentAnimation = true,
+		};
+		Storyboard.SetTarget(track, _swipeDismissTransform);
+		Storyboard.SetTargetProperty(track, IsVerticalSlide ? nameof(TranslateTransform.Y) : nameof(TranslateTransform.X));
+		storyboard.Duration = new Duration(duration);
+		storyboard.Children.Add(track);
+		return new SwipeDismissStoryboardAnimation(storyboard);
 	}
 
 	private void CompleteSwipeDismissRestore()
 	{
+		ResetSwipeDismissTransform();
 		SetOpenTransform();
 		RestartAutoCloseTimer();
 		if (_layoutUpdatePending || _placementUpdatePending)
@@ -495,60 +580,43 @@ public partial class DesktopFlyout
 		}
 	}
 
-#if !HAS_UNO
-	private sealed class SwipeDismissRestoreAnimation(double from, Action<double> setOffset) : IFlyoutAnimation
+	private sealed class SwipeDismissStoryboardAnimation(Storyboard storyboard) : IFlyoutAnimation
 	{
-		private readonly Stopwatch _clock = new();
-		private bool _running;
+		private bool _started;
+		private bool _disposed;
 
 		public event EventHandler? Completed;
 
 		public void Start()
 		{
-			_running = true;
-			_clock.Start();
-			CompositionTarget.Rendering += OnRendering;
+			if (_disposed)
+			{
+				return;
+			}
+
+			if (_started)
+			{
+				storyboard.Resume();
+				return;
+			}
+
+			_started = true;
+			storyboard.Completed += OnCompleted;
+			storyboard.Begin();
 		}
 
-		private void OnRendering(object? sender, object args)
-		{
-			var milliseconds = _clock.Elapsed.TotalMilliseconds;
-			var rebound = Math.CopySign(4, from);
-			// CancelingDrag uses CubicEase, SineEase, and CubicEase with their default EaseOut mode.
-			if (milliseconds < 150)
-			{
-				setOffset(from * Cube(1 - milliseconds / 150));
-			}
-			else if (milliseconds < 180)
-			{
-				setOffset(rebound * Math.Sin(Math.PI / 2 * ((milliseconds - 150) / 30)));
-			}
-			else if (milliseconds < 210)
-			{
-				setOffset(rebound * Cube(1 - (milliseconds - 180) / 30));
-			}
-			else
-			{
-				Dispose();
-				setOffset(0);
-				Completed?.Invoke(this, EventArgs.Empty);
-			}
-		}
-
-		private static double Cube(double value)
-		{
-			return value * value * value;
-		}
+		private void OnCompleted(object? sender, object e) => Completed?.Invoke(this, EventArgs.Empty);
 
 		public void Dispose()
 		{
-			if (_running)
+			if (_disposed)
 			{
-				_running = false;
-				CompositionTarget.Rendering -= OnRendering;
-				_clock.Stop();
+				return;
 			}
+
+			_disposed = true;
+			storyboard.Completed -= OnCompleted;
+			storyboard.Stop();
 		}
 	}
-#endif
 }

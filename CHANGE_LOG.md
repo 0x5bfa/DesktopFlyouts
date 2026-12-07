@@ -8,10 +8,9 @@
   `DesktopFlyouts.Uwp` for .NET 10. The UWP sample opens Control Center through CoreWindow on
   Windows 10 and opens the XAML Islands sample on Windows 11.
 - Load the UWP presenter templates from a separate Windows 10 dictionary to avoid a System XAML startup crash.
-- Keep taskbar-edge placement, native blur, and slide animations in the CoreWindow backend.
-- Use the native DWM slide and fade with a work-area clip for CoreWindow flyouts on x64 Windows 10
-  1507 through 22H2 when DWM accepts the request. The 1809 fallback slides and fades the content and
-  its system XAML Acrylic backdrop inside a fixed viewport.
+- Keep taskbar-edge placement and native blur in the CoreWindow backend. Use DWM transitions for
+  CoreWindow opening and closing on x64 Windows 10 1507 through 22H2; show or hide immediately when
+  DWM is unavailable or rejects a request, without an HWND animation fallback.
 - Preserve the borderless tool-window style so CoreWindow flyouts meet the taskbar edge
   and stay out of the taskbar app list.
 - **Breaking change:** Replace the experimental .NET Framework CoreWindow project and its
@@ -26,14 +25,15 @@
 
 ### Flyout interaction
 
-- Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition.
+- Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition on XAML
+  Islands; CoreWindow uses its DWM close transition.
 - Fix swipe tracking in XAML islands. Swipes follow the pointer on the active axis, settle back
   below the dismissal threshold, and leave interactive controls available. Timed swipe-enabled
   flyouts pause while hovered, keyboard-focused, pressed, or being dragged.
-- Select swipe animations within the library. Windows 10 uses a discrete drop to 50% opacity at
-  the dismissal threshold, with a linear return on early builds and a 210 ms rebound from 1809
-  onward. Non-finite thresholds use 20% of the flyout's size along the swipe axis on Windows 10
-  and 50% on other supported platforms.
+- Apply pointer movement directly to a XAML `TranslateTransform` during swipe tracking, then use
+  XAML Storyboards for dismissal and restoration, including hosted CoreWindow on Windows 10 1507
+  without calling `Windows.UI.Composition`. Select threshold, opacity, exit distance, and restore
+  timing from the running Windows build's swipe profile.
 - Keep the remaining islands at the anchor or work-area position when items are removed from a
   stretched flyout.
 

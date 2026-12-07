@@ -160,7 +160,7 @@ public void Dispose();
 | --- | --- |
 | `Show(position)` | Resolves a required position request and begins opening. `position == null` throws `ArgumentNullException`. A live tray request with no initial icon bounds is ignored. Opening completes asynchronously; observe `TransitionStateChanged`. Calls after disposal are ignored. |
 | `Hide()` | Begins closing. During opening, defers closing until opening completes. During closing, cancels a queued reopen. Calls after disposal are ignored. |
-| `HideAfterActivation()` | Follows the `Hide()` lifecycle and uses the notification activation transition when animations are enabled. Scales the card around its center to 90% in 333 ms, then translates it 400 DIPs horizontally between 500 and 667 ms. |
+| `HideAfterActivation()` | Follows the `Hide()` lifecycle. XAML Islands use the notification activation transition when animations are enabled. CoreWindow uses the DWM close transition, or closes immediately when that transition is unavailable. |
 | `NavigateFocus(reason)` | Requests focus navigation using the supplied platform navigation reason. UWP requires Windows 10 version 1809 (build 17763) or later. Focus is suppressed in `NeverActivate` mode. |
 | `Dispose()` | Releases the host, islands' owned backdrop resources, timers, and environment monitoring. Cancels queued opening work. Repeated calls are safe; do not reuse the disposed instance. |
 

@@ -31,9 +31,11 @@ separate compiled template for older Windows builds. On UWP, `DesktopMenuFlyout`
 `DesktopMenuFlyout` requires a desktop XAML Islands host.
 
 When desktop transparency is enabled, the CoreWindow backend uses DWM blur on 1507 and system
-XAML Acrylic on 1809. On x64 Windows 10 1507 through 22H2, the flyout requests the native DWM
-slide and fade with a work-area clip. When the native transition is unavailable on 1809, the flyout slides and
-fades inside a fixed viewport. A flyout anchored to the taskbar sits flush against its edge.
+XAML Acrylic on 1809. On x64 Windows 10 1507 through 22H2, CoreWindow opening and closing request
+the native DWM transition with a work-area clip. When DWM is unavailable or rejects a request, the
+window changes visibility immediately. Swipe tracking updates a XAML transform directly, while
+release and restoration use XAML Storyboards without requesting DWM.
+A flyout anchored to the taskbar sits flush against its edge.
 
 On 1507, use an unpackaged self-contained app. Set `ProjectPriFileName` to `resources.pri`
 in the app project so XamlHostingKit can load the compiled XAML beside the executable.
@@ -339,8 +341,9 @@ it changes. `IsOpen` becomes true after opening completes and false after closin
 - `Show` during closing queues reopening; a newer `Hide` cancels it.
 
 Call `HideAfterActivation()` after the flyout content's primary action to close with the Windows
-notification activation animation. The card scales to 90% around its center in 333 ms, then
-slides horizontally from 500 to 667 ms. The method follows the same lifecycle rules as `Hide`.
+notification activation animation. XAML Islands scale the card to 90% around its center in 333 ms,
+then slide it horizontally from 500 to 667 ms. CoreWindow uses its DWM close transition instead.
+The method follows the same lifecycle rules as `Hide`.
 
 Windows hosts also respect the system animation setting. `AutoCloseDelay` starts after opening;
 zero or negative values disable it. Changing it while open restarts the timer. With swipe dismissal
@@ -350,8 +353,10 @@ A full countdown starts when interaction ends.
 Swipe opposite the active popup direction and release to dismiss. Moving back below
 `SwipeDismissThreshold` before release returns the flyout to its original position. The threshold
 is measured in DIPs. Set it to `double.NaN` to use 20% of the flyout's width or height along the
-swipe axis on Windows 10 and 50% on other supported platforms. The library selects the swipe
-animation for the Windows build. Buttons and other interactive controls keep their own gestures. Construct, operate,
+swipe axis on Windows 10 and 50% on other supported platforms. The transform follows pointer
+movement directly; XAML Storyboards animate dismissal and restoration using the Windows build
+profile.
+Buttons and other interactive controls keep their own gestures. Construct, operate,
 and dispose the flyout on its owning UI thread.
 
 ## Position requests

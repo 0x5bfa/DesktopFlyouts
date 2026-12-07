@@ -81,23 +81,8 @@ public partial class DesktopFlyout
 	{
 		var closedOffset = IsVerticalSlide ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
 		var duration = GetFlyoutSlideTiming(opening, IsVerticalSlide, out var controlPoint1, out var controlPoint2);
-		bool? fadeIn = null;
-#if UWP
-		if (UsesCoreWindow)
-		{
-			duration = TimeSpan.FromMilliseconds(opening ? 500 : 167);
-			controlPoint1 = new Vector2(0.1F, 0.9F);
-			controlPoint2 = new Vector2(0.2F, 1.0F);
-			if (CoreWindowHostWindow.IsWindows1809)
-			{
-				// The layout panel clips both the content and its brush at the fixed HWND bounds.
-				closedOffset = GetCoreWindow1809SlideDistance(closedOffset);
-				fadeIn = opening;
-			}
-		}
-#endif
 		return CreateTranslationAnimation(opening ? closedOffset : 0, opening ? 0 : closedOffset,
-			duration, controlPoint1, controlPoint2, fadeIn);
+			duration, controlPoint1, controlPoint2);
 	}
 
 	private IFlyoutAnimation CreateTranslationAnimation(double from, double to, TimeSpan duration,
@@ -105,25 +90,6 @@ public partial class DesktopFlyout
 	{
 		var isVertical = IsVerticalSlide;
 #if UWP
-		if (_host is CoreWindowHostWindow coreHost)
-		{
-			if (CoreWindowHostWindow.IsWindows1809)
-			{
-				var root = _presenterRootGrid ?? throw new InvalidOperationException($"{DesktopFlyoutPresenter.RootGridPartName} is not initialized.");
-				var property = isVertical ? "Translation.Y" : "Translation.X";
-				// 1809 rejects GetElementVisual on an element that uses UIElement.Translation.
-				return CompositionFlyoutAnimation.CreateTranslation(
-					root, property, (float)from, (float)to, duration, controlPoint1, controlPoint2,
-					fadeIn, Window.Current.Compositor);
-			}
-
-			return new CoreWindowHwndSlideAnimation(coreHost, duration, controlPoint1, controlPoint2, progress =>
-			{
-				var offset = from + (to - from) * progress;
-				SetRootTranslation(isVertical ? 0 : offset, isVertical ? offset : 0);
-			});
-		}
-
 		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
 		{
 			throw new PlatformNotSupportedException("Composition flyout animations require Windows build 17763 or later.");
@@ -150,6 +116,7 @@ public partial class DesktopFlyout
 
 	private void SetOpenTransform()
 	{
+		ResetSwipeDismissTransform();
 		if (_presenterRootGrid is not null)
 		{
 			_presenterRootGrid.Opacity = 1;
@@ -159,16 +126,15 @@ public partial class DesktopFlyout
 
 	private void SetClosedTransform(DesktopFlyoutPopupDirection popupDirection)
 	{
-		var x = GetClosedXOffset(popupDirection);
-		var y = GetClosedYOffset(popupDirection);
+		ResetSwipeDismissTransform();
 #if UWP
-		if (UsesCoreWindow && CoreWindowHostWindow.IsWindows1809)
+		if (UsesCoreWindow)
 		{
-			if (_presenterRootGrid is { } root) root.Opacity = 0;
-			SetRootTranslation(GetCoreWindow1809SlideDistance(x), GetCoreWindow1809SlideDistance(y));
 			return;
 		}
 #endif
+		var x = GetClosedXOffset(popupDirection);
+		var y = GetClosedYOffset(popupDirection);
 		if (_presenterRootGrid is not null)
 		{
 			_presenterRootGrid.Opacity = 1;
@@ -181,14 +147,6 @@ public partial class DesktopFlyout
 #if UWP
 		if (UsesCoreWindow)
 		{
-			if (CoreWindowHostWindow.IsWindows1809)
-			{
-				if (_presenterRootGrid is { } root) root.Translation = new Vector3((float)x, (float)y, 0);
-			}
-			else
-			{
-				ApplyCoreWindowSlideOffset(x, y);
-			}
 			return;
 		}
 		if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return;
@@ -202,22 +160,6 @@ public partial class DesktopFlyout
 #endif
 		}
 	}
-
-#if UWP
-	private static float GetCoreWindow1809SlideDistance(double offset)
-	{
-		return 80 * Math.Sign(offset);
-	}
-
-	private void ApplyCoreWindowSlideOffset(double x, double y)
-	{
-		if (_host is CoreWindowHostWindow host)
-		{
-			var scale = GetLayoutScale();
-			host.SetSlideOffset((int)Math.Round(x * scale), (int)Math.Round(y * scale));
-		}
-	}
-#endif
 
 	private double GetClosedXOffset(DesktopFlyoutPopupDirection popupDirection)
 	{

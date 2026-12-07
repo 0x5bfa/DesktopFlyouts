@@ -25,6 +25,7 @@ public partial class DesktopFlyout
 		var wasAnimating = IsTransitionAnimationRunning;
 		StopTransitionAnimation();
 		StopSwipeDismissRestoreAnimation();
+		ResetSwipeDismissTransform();
 		RestoreFocusSuppression();
 		_isSwipeDismissDragging = false;
 		_pressPointerId = null;

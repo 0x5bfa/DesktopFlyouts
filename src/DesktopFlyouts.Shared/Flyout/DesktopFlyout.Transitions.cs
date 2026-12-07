@@ -141,7 +141,6 @@ public partial class DesktopFlyout
 						opening: true, activate: shouldActivateOnOpen) : null;
 					if (windowAnimation is null)
 					{
-						if (animate) SetClosedTransform(_activePopupDirection);
 						_ = coreHost.UpdateWindowVisibility(true, shouldActivateOnOpen);
 					}
 					FinishOpening(windowAnimation);
@@ -211,7 +210,7 @@ public partial class DesktopFlyout
 				RestartRestoreActivationTimer();
 			}
 
-			if (windowAnimation is not null || AreTransitionAnimationsEnabled)
+			if (windowAnimation is not null || (AreTransitionAnimationsEnabled && !UsesCoreWindow))
 			{
 				var animation = windowAnimation ?? CreateFlyoutTranslationAnimation(opening: true);
 				_transitionAnimation = animation;
@@ -311,17 +310,26 @@ public partial class DesktopFlyout
 			return;
 		}
 
-		IFlyoutAnimation? windowAnimation = null;
 #if UWP
-		if (transition is CloseTransition.Default && _host is CoreWindowHostWindow coreHost)
+		if (transition is not CloseTransition.Swipe && _host is CoreWindowHostWindow coreHost)
 		{
-			windowAnimation = coreHost.TryAnimateVisibility(
+			var windowAnimation = coreHost.TryAnimateVisibility(
 				_activePopupDirection, _coreWindowTransitionClip, opening: false);
+			if (windowAnimation is null)
+			{
+				CompleteClose();
+				return;
+			}
+
+			_transitionAnimation = windowAnimation;
+			windowAnimation.Completed += CloseAnimation_Completed;
+			windowAnimation.Start();
+			return;
 		}
 #endif
-		var animation = windowAnimation ?? (transition is CloseTransition.Swipe
+		var animation = transition is CloseTransition.Swipe
 			? CreateSwipeExitAnimation()
-			: CreateFlyoutTranslationAnimation(opening: false));
+			: CreateFlyoutTranslationAnimation(opening: false);
 		_transitionAnimation = animation;
 		animation.Completed += CloseAnimation_Completed;
 		animation.Start();

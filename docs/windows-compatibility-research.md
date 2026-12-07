@@ -698,12 +698,12 @@ top-level view HWND belongs to ShellExperienceHost. `GetWindowBand` reported
 `ZBID_DESKTOP` for `Shell_TrayWnd` on both the 17763.1 guest and 26300.10075 host.
 
 DesktopFlyouts passes the display work area to DWM on x64 1507 and 1809.
-In the 1809 fallback, both HWNDs stay at the resolved flyout bounds and the
-XAML root uses the system flyout's translation and opacity curves.
-The layout panel's stationary rectangle clips the translating content and its
-`AcrylicBrush`. The brush uses `BackgroundSource="Backdrop"` and the project's
-theme colors. The taskbar-edge clipping was confirmed on 1809 with the
-`4.0.0-native1809.1` verification build.
+The earlier 1809 fallback kept both HWNDs at the resolved flyout bounds and
+used the XAML root's translation and opacity curves. The layout panel's
+stationary rectangle clipped the translating content and its `AcrylicBrush`.
+That animated fallback has been removed: CoreWindow opening and closing now
+use the native DWM request, and visibility changes immediately if DWM is
+unavailable or rejects it. Swipe motion remains a separate XAML Storyboard.
 
 For an **experimental UWP** path on 1809, try the preview system
 island with Native1 for `AttachToWindow` and `get_WindowHandle`.

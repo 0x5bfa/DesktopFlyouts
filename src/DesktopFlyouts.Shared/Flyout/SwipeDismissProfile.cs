@@ -43,6 +43,16 @@ internal readonly record struct SwipeDismissProfile(
 		return Math.Max(1, Math.Min(threshold, Math.Abs(endOffset)));
 	}
 
+	internal TimeSpan GetRestoreDuration(double offset, bool isVertical)
+	{
+		return Restore switch
+		{
+			SwipeDismissRestore.Linear => GetLinearDuration(offset, 0),
+			SwipeDismissRestore.Rebound => TimeSpan.FromMilliseconds(210),
+			_ => TimeSpan.FromMilliseconds(isVertical ? 267 : 167),
+		};
+	}
+
 	internal static double ClampOffset(double translation, double endOffset)
 	{
 		return Math.Clamp(translation, Math.Min(0, endOffset), Math.Max(0, endOffset));
