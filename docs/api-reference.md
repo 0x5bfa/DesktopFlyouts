@@ -75,7 +75,8 @@ The platform dictionaries are the source of truth for resource names and default
 - [Uno](../src/DesktopFlyouts.Uno/Themes/DesktopFlyouts_ThemeResources.xaml)
 
 Applications can override resources in their theme dictionaries. Windows applies Acrylic to the
-island surface; Uno uses its solid theme background.
+island surface. UWP XAML Islands use an opaque background when Windows transparency effects
+are off or Acrylic is unavailable. Uno uses its solid theme background.
 
 ## DesktopFlyout
 

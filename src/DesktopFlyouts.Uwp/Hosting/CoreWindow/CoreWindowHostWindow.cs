@@ -10,7 +10,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
-using Microsoft.Win32;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Hosting;
@@ -358,9 +357,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			transparent = false;
 		}
 
-		_blurred = transparent && !new AccessibilitySettings().HighContrast &&
-			!Equals(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-				"EnableTransparency", 1), 0);
+		_blurred = transparent && !new AccessibilitySettings().HighContrast && TaskbarTheme.IsTransparencyEnabled();
 		_blurred = SetBackdropVisibility(true) && _blurred;
 		if (_transitionCloaked || !PInvoke.IsWindowVisible(_host)) SetBackdropVisibility(false);
 	}

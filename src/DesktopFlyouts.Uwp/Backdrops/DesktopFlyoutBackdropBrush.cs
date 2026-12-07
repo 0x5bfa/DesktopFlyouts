@@ -14,7 +14,6 @@ using Windows.UI;
 using Windows.UI.Composition;
 using Windows.UI.Core;
 using Windows.UI.ViewManagement;
-using Windows.UI.Xaml;
 using Windows.UI.Xaml.Media;
 
 namespace DesktopFlyouts;
@@ -24,6 +23,7 @@ namespace DesktopFlyouts;
 [SupportedOSPlatform("windows10.0.15063")]
 internal sealed partial class DesktopFlyoutBackdropBrush : XamlCompositionBrushBase
 {
+	private readonly Compositor _compositor;
 	private readonly bool _canUseHostBackdrop;
 	private readonly CoreDispatcher _dispatcher;
 	private readonly UISettings _uiSettings = new();
@@ -39,8 +39,9 @@ internal sealed partial class DesktopFlyoutBackdropBrush : XamlCompositionBrushB
 	internal bool UseAccent { get; }
 	internal DesktopFlyoutBackdropKind Kind { get; }
 
-	internal DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind kind, bool useLightTheme, bool useAccent, bool canUseHostBackdrop)
+	internal DesktopFlyoutBackdropBrush(Compositor compositor, DesktopFlyoutBackdropKind kind, bool useLightTheme, bool useAccent, bool canUseHostBackdrop)
 	{
+		_compositor = compositor;
 		Kind = kind;
 		UseLightTheme = useLightTheme;
 		UseAccent = useAccent;
@@ -105,51 +106,55 @@ internal sealed partial class DesktopFlyoutBackdropBrush : XamlCompositionBrushB
 		var palette = GetPalette();
 		UpdateFallbackColor(palette.FallbackColor);
 		ClearCompositionResources();
+		// Give XAML Islands an explicit, opaque brush when no material can render.
+		CompositionBrush = TryCreateMaterialBrush(palette) ?? _compositor.CreateColorBrush(FallbackColor);
+	}
+
+	private CompositionBrush? TryCreateMaterialBrush(DesktopFlyoutBackdropPalette palette)
+	{
 		if ((Kind is not DesktopFlyoutBackdropKind.Mica && !_canUseHostBackdrop)
-			|| _accessibilitySettings.HighContrast || !_uiSettings.AdvancedEffectsEnabled
+			|| _accessibilitySettings.HighContrast || !TaskbarTheme.IsTransparencyEnabled() || !_uiSettings.AdvancedEffectsEnabled
 			|| PowerManager.EnergySaverStatus is EnergySaverStatus.On
 			|| _capabilities?.AreEffectsSupported() != true || !_capabilities.AreEffectsFast())
 		{
-			return;
+			return null;
 		}
 
 		try
 		{
-			var compositor = Window.Current.Compositor;
 			if (Kind is DesktopFlyoutBackdropKind.Mica)
 			{
 				if (!IsBlurredWallpaperBackdropSupported)
 				{
-					return;
+					return null;
 				}
 
-				_backdrop = compositor.TryCreateBlurredWallpaperBackdropBrush();
+				_backdrop = _compositor.TryCreateBlurredWallpaperBackdropBrush();
 				if (_backdrop is null)
 				{
-					return;
+					return null;
 				}
 
-				CompositionBrush = DesktopFlyoutMicaEffect.Create(
-					compositor, _backdrop, palette.TintColor, palette.TintOpacity, palette.LuminosityOpacity);
+				return DesktopFlyoutMicaEffect.Create(
+					_compositor, _backdrop, palette.TintColor, palette.TintOpacity, palette.LuminosityOpacity);
 			}
-			else
-			{
-				_backdrop = compositor.CreateHostBackdropBrush();
-				CreateNoiseBrush(compositor);
-				CompositionBrush = DesktopFlyoutAcrylicEffect.Create(
-					compositor, _backdrop, _noiseBrush!, palette.TintColor, palette.TintOpacity, palette.LuminosityOpacity);
-			}
+
+			_backdrop = _compositor.CreateHostBackdropBrush();
+			CreateNoiseBrush();
+			return DesktopFlyoutAcrylicEffect.Create(
+				_compositor, _backdrop, _noiseBrush!, palette.TintColor, palette.TintOpacity, palette.LuminosityOpacity);
 		}
 		catch (COMException exception)
 		{
 			Debug.WriteLine($"Could not create the UWP {Kind} effect: 0x{exception.HResult:X8}.");
 			ClearCompositionResources();
+			return null;
 		}
 	}
 
-	private void CreateNoiseBrush(Compositor compositor)
+	private void CreateNoiseBrush()
 	{
-		_noiseGraphicsDevice = CanvasComposition.CreateCompositionGraphicsDevice(compositor, CanvasDevice.GetSharedDevice());
+		_noiseGraphicsDevice = CanvasComposition.CreateCompositionGraphicsDevice(_compositor, CanvasDevice.GetSharedDevice());
 		_noiseGraphicsDevice.RenderingDeviceReplaced += NoiseGraphicsDevice_RenderingDeviceReplaced;
 		_noiseSurface = _noiseGraphicsDevice.CreateDrawingSurface(
 			new Size(64, 64), DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
@@ -168,7 +173,7 @@ internal sealed partial class DesktopFlyoutBackdropBrush : XamlCompositionBrushB
 				}
 			}
 		}
-		_noiseBrush = compositor.CreateSurfaceBrush(_noiseSurface);
+		_noiseBrush = _compositor.CreateSurfaceBrush(_noiseSurface);
 		_noiseBrush.Stretch = CompositionStretch.None;
 	}
 

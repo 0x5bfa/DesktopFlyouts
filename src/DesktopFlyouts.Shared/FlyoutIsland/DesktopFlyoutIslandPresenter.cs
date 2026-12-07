@@ -228,9 +228,12 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 		}
 		else if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
 		{
-			if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != TaskbarTheme.UsesAccentColor())
+			var useAccent = TaskbarTheme.UsesAccentColor();
+			if (force || _root.Background is not DesktopFlyoutBackdropBrush brush || brush.UseLightTheme != light || brush.UseAccent != useAccent)
 			{
-				_root.Background = new DesktopFlyoutBackdropBrush(DesktopFlyoutBackdropKind.DesktopAcrylic, light, TaskbarTheme.UsesAccentColor(), _owner.IsHostBackdropBrushEnabled);
+				var compositor = ElementCompositionPreview.GetElementVisual(_root).Compositor;
+				_root.Background = new DesktopFlyoutBackdropBrush(compositor, DesktopFlyoutBackdropKind.DesktopAcrylic,
+					light, useAccent, _owner.IsHostBackdropBrushEnabled);
 			}
 		}
 #else

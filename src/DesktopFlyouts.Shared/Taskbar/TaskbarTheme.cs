@@ -25,5 +25,12 @@ internal static class TaskbarTheme
 		return value is int v && v != 0;
 	}
 
+#if UWP
+	internal static bool IsTransparencyEnabled()
+	{
+		using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKeyPath);
+		return key?.GetValue("EnableTransparency") is not 0;
+	}
+#endif
 }
 #endif

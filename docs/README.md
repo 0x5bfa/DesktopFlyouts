@@ -325,8 +325,8 @@ application XAML, merge
 resource URI. See the [theme resource reference](api-reference.md#theme-resources) for the complete
 example and key list. WinUI and UWP use Desktop Acrylic with the same tint and solid fallback colors.
 WinUI uses the solid fallback until its Acrylic controller attaches and whenever the controller is
-unavailable. UWP applies Acrylic through its Composition brush. Uno uses the shared solid theme
-background.
+unavailable. UWP XAML Islands flyouts use a solid background when Windows transparency effects
+are off or Acrylic is unavailable. Uno uses the shared solid theme background.
 
 ### Closing and transitions
 
