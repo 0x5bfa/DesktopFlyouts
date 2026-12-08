@@ -22,7 +22,13 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
-	private bool IsVerticalSlide => _activePopupDirection is DesktopFlyoutPopupDirection.BottomToTop or DesktopFlyoutPopupDirection.TopToBottom;
+	private bool IsVerticalSlide
+	{
+		get
+		{
+			return _activePopupDirection is DesktopFlyoutPopupDirection.BottomToTop or DesktopFlyoutPopupDirection.TopToBottom;
+		}
+	}
 
 	private Storyboard? _activationCloseStoryboard;
 

@@ -25,9 +25,21 @@ public partial class DesktopFlyout
 		}
 	}
 
-	private bool IsTransitionAnimationRunning => _transitionAnimation is not null;
+	private bool IsTransitionAnimationRunning
+	{
+		get
+		{
+			return _transitionAnimation is not null;
+		}
+	}
 
-	private bool AreTransitionAnimationsEnabled => IsTransitionAnimationEnabled && AreSystemAnimationsEnabled;
+	private bool AreTransitionAnimationsEnabled
+	{
+		get
+		{
+			return IsTransitionAnimationEnabled && AreSystemAnimationsEnabled;
+		}
+	}
 
 	private bool _isTransitionInProgress;
 	private CloseTransition? _closeAfterOpen;

@@ -53,7 +53,13 @@ public sealed class DesktopFlyoutPosition
 
 	internal DesktopFlyoutPopupDirection TransitionDirection { get; }
 
-	internal bool IsAnchored => Anchor.HasValue;
+	internal bool IsAnchored
+	{
+		get
+		{
+			return Anchor.HasValue;
+		}
+	}
 
 	/// <summary>
 	/// Creates a position request relative to a screen-space anchor rectangle.

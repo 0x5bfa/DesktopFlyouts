@@ -18,7 +18,14 @@ namespace DesktopFlyouts;
 
 public partial class DesktopFlyout
 {
-	private double HostShadowMargin => UsesCoreWindow ? 0 : DesktopFlyoutChromeMetrics.ShadowMargin;
+	private double HostShadowMargin
+	{
+		get
+		{
+			return UsesCoreWindow ? 0 : DesktopFlyoutChromeMetrics.ShadowMargin;
+		}
+	}
+
 	private DesktopFlyoutPopupDirection _activePopupDirection = DesktopFlyoutPopupDirection.BottomToTop;
 	private bool _isApplyingOpenLayout;
 	private bool _isOpenLayoutUpdateQueued;

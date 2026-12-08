@@ -50,7 +50,14 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	public event EventHandler? SystemSettingsChanged;
 	public event EventHandler? DisplayAreaChanged;
 
-	public bool IsReady => !_disposed && PInvoke.IsWindow(_host) && PInvoke.IsWindow(_child);
+	public bool IsReady
+	{
+		get
+		{
+			return !_disposed && PInvoke.IsWindow(_host) && PInvoke.IsWindow(_child);
+		}
+	}
+
 	public double XamlIslandRasterizationScale
 	{
 		get
@@ -60,7 +67,13 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			return GetMonitorScale(monitor);
 		}
 	}
-	public bool IsHostBackdropBrushEnabled => _blurred;
+	public bool IsHostBackdropBrushEnabled
+	{
+		get
+		{
+			return _blurred;
+		}
+	}
 
 	[SupportedOSPlatformGuard("windows10.0.17763")]
 	internal static bool IsWindows1809 { get; } = Environment.OSVersion.Version is { Major: 10, Build: 17763 };
@@ -151,9 +164,15 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		_windowBounds = rect;
 	}
 
-	internal Point ContentOrigin => _windowBounds is { } bounds
+	internal Point ContentOrigin
+	{
+		get
+		{
+			return _windowBounds is { } bounds
 		? new(bounds.X, bounds.Y)
 		: Point.Empty;
+		}
+	}
 
 	private void PositionWindows(Rectangle bounds, bool activate)
 	{

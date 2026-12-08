@@ -32,10 +32,37 @@ internal partial class RootViewModel : ObservableObject
 	private int _selectedDirectionIndex;
 	private int _selectedSeverityIndex;
 
-	internal bool CanEditPosition => _sampleConfiguration.CanEditPosition;
-	internal bool CanEditDirection => _sampleConfiguration.CanEditDirection;
-	internal bool CanEditSeverity => _sampleConfiguration.CanEditSeverity;
-	internal bool IsTransferQueueSelected => _sampleKind == DesktopFlyoutSampleKind.DataTemplate;
+	internal bool CanEditPosition
+	{
+		get
+		{
+			return _sampleConfiguration.CanEditPosition;
+		}
+	}
+
+	internal bool CanEditDirection
+	{
+		get
+		{
+			return _sampleConfiguration.CanEditDirection;
+		}
+	}
+
+	internal bool CanEditSeverity
+	{
+		get
+		{
+			return _sampleConfiguration.CanEditSeverity;
+		}
+	}
+
+	internal bool IsTransferQueueSelected
+	{
+		get
+		{
+			return _sampleKind == DesktopFlyoutSampleKind.DataTemplate;
+		}
+	}
 
 	internal string[] PopupDirections { get; } = ["Automatic", "From top", "From bottom", "From left", "From right"];
 	internal string[] NotificationSeverities { get; } = ["Success", "Warning", "Error"];

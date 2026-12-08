@@ -85,7 +85,13 @@ public sealed partial class App : Application, IXamlMetadataProvider
 		return Metadata.GetXmlnsDefinitions();
 	}
 
-	private IXamlMetadataProvider Metadata => _metadata ??= new DesktopFlyouts_Uwp_XamlTypeInfo.XamlMetaDataProvider();
+	private IXamlMetadataProvider Metadata
+	{
+		get
+		{
+			return _metadata ??= new DesktopFlyouts_Uwp_XamlTypeInfo.XamlMetaDataProvider();
+		}
+	}
 
 	private void DisposeFlyout()
 	{

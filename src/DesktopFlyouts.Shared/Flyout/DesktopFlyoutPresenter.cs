@@ -27,7 +27,14 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 	private Size _viewportLimit = new(double.PositiveInfinity, double.PositiveInfinity);
 	internal DesktopFlyout Owner { get; }
 	internal Grid? RootGrid { get; private set; }
-	internal IEnumerable<DesktopFlyoutIslandPresenter> Containers => _containers;
+	internal IEnumerable<DesktopFlyoutIslandPresenter> Containers
+	{
+		get
+		{
+			return _containers;
+		}
+	}
+
 	internal event EventHandler? TemplateChanged;
 	internal event EventHandler? LayoutInvalidated;
 

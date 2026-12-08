@@ -93,8 +93,13 @@ internal sealed partial class DesktopFlyoutBackdropBrush : XamlCompositionBrushB
 	}
 
 	[SupportedOSPlatformGuard("windows10.0.22000.0")]
-	private static bool IsBlurredWallpaperBackdropSupported =>
-		ApiInformation.IsMethodPresent("Windows.UI.Composition.Compositor", "TryCreateBlurredWallpaperBackdropBrush");
+	private static bool IsBlurredWallpaperBackdropSupported
+	{
+		get
+		{
+			return ApiInformation.IsMethodPresent("Windows.UI.Composition.Compositor", "TryCreateBlurredWallpaperBackdropBrush");
+		}
+	}
 
 	private void UpdateBrush()
 	{

@@ -38,9 +38,21 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 #if UWP
 	[SupportedOSPlatformGuard("windows10.0.22000")]
 	internal static bool UsesXamlIslands { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
-	internal bool UsesCoreWindow => !UsesXamlIslands;
+	internal bool UsesCoreWindow
+	{
+		get
+		{
+			return !UsesXamlIslands;
+		}
+	}
 #else
-	internal bool UsesCoreWindow => false;
+	internal bool UsesCoreWindow
+	{
+		get
+		{
+			return false;
+		}
+	}
 #endif
 #if !HAS_UNO
 	// Keep the native viewport monitor-sized; only content and the input region change.
@@ -78,10 +90,22 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 
 	/// <summary>Gets the directly supplied island definitions, UI elements, or data items.</summary>
 	/// <remarks>Mutation is prohibited while IslandsSource is non-null.</remarks>
-	public IList<object> Islands => _islands;
+	public IList<object> Islands
+	{
+		get
+		{
+			return _islands;
+		}
+	}
 
 #if UWP
-	internal bool IsHostBackdropBrushEnabled => _host?.IsHostBackdropBrushEnabled == true;
+	internal bool IsHostBackdropBrushEnabled
+	{
+		get
+		{
+			return _host?.IsHostBackdropBrushEnabled == true;
+		}
+	}
 #endif
 
 	/// <summary>Initializes a flyout without creating a native window.</summary>

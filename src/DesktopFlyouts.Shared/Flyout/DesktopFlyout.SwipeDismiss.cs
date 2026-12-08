@@ -48,7 +48,13 @@ public partial class DesktopFlyout
 	private int _swipeDismissGesture;
 	private bool _isSwipeDismissDragging;
 	private double _swipeDismissOffset;
-	private bool IsSwipeDismissInProgress => _isSwipeDismissDragging || _swipeDismissRestoreAnimation is not null;
+	private bool IsSwipeDismissInProgress
+	{
+		get
+		{
+			return _isSwipeDismissDragging || _swipeDismissRestoreAnimation is not null;
+		}
+	}
 
 #if !HAS_UNO
 	private readonly struct SwipeDismissPointerCapture(UIElement element, Pointer pointer)

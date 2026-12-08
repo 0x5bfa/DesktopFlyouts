@@ -132,7 +132,13 @@ public class SystemTrayIcon : IDisposable
 	/// Gets the full path to the current icon file.
 	/// </summary>
 	/// <value>The full path to an icon file.</value>
-	public string IconPath => _iconPath;
+	public string IconPath
+	{
+		get
+		{
+			return _iconPath;
+		}
+	}
 
 	/// <summary>
 	/// Tries to get the tray icon bounds in physical screen pixels.
@@ -263,7 +269,13 @@ public class SystemTrayIcon : IDisposable
 	/// Gets the stable identifier used for the tray icon.
 	/// </summary>
 	/// <value>The identifier used by the StatusNotifierWatcher to identify this notification icon.</value>
-	public string Id => _id;
+	public string Id
+	{
+		get
+		{
+			return _id;
+		}
+	}
 
 	/// <summary>
 	/// Occurs when the tray icon receives a left-click (activation).

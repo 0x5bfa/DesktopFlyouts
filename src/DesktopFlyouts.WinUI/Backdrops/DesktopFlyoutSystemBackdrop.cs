@@ -19,14 +19,41 @@ namespace DesktopFlyouts;
 
 internal abstract partial class DesktopFlyoutSystemBackdrop : SystemBackdrop
 {
-	private static UISettings UISettings => field ??= new UISettings();
+	private static UISettings UISettings
+	{
+		get
+		{
+			return field ??= new UISettings();
+		}
+	}
 
 	private readonly SystemBackdropTheme _theme;
 	private readonly Dictionary<ICompositionSupportsSystemBackdrop, TargetState> _targets = [];
 
-	internal bool UseLightTheme => _theme is SystemBackdropTheme.Light;
-	internal Color FallbackColor => GetPalette().FallbackColor;
-	internal bool HasConnectedController => _targets.Values.Any(static state => state.Controller is not null);
+	internal bool UseLightTheme
+	{
+		get
+		{
+			return _theme is SystemBackdropTheme.Light;
+		}
+	}
+
+	internal Color FallbackColor
+	{
+		get
+		{
+			return GetPalette().FallbackColor;
+		}
+	}
+
+	internal bool HasConnectedController
+	{
+		get
+		{
+			return _targets.Values.Any(static state => state.Controller is not null);
+		}
+	}
+
 	internal event Action? ControllerConnectionChanged;
 
 	protected DesktopFlyoutSystemBackdrop(bool useLightTheme)

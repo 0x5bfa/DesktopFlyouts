@@ -85,7 +85,13 @@ internal unsafe partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 		private set;
 	}
 
-	public bool IsReady => !_disposed && DesktopWindowXamlSource is not null;
+	public bool IsReady
+	{
+		get
+		{
+			return !_disposed && DesktopWindowXamlSource is not null;
+		}
+	}
 
 	internal Rect WindowSize
 	{

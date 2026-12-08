@@ -34,8 +34,21 @@ internal partial class XamlIslandHostWindow : IDesktopFlyoutHostWindow
 
 	internal object? DesktopWindowXamlSource { get; private set; }
 
-	internal bool IsInitialized => DesktopWindowXamlSource is not null;
-	public bool IsReady => !_disposed && IsInitialized;
+	internal bool IsInitialized
+	{
+		get
+		{
+			return DesktopWindowXamlSource is not null;
+		}
+	}
+
+	public bool IsReady
+	{
+		get
+		{
+			return !_disposed && IsInitialized;
+		}
+	}
 
 	internal Rect WindowSize
 	{
