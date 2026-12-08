@@ -14,6 +14,7 @@ using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Dwm;
@@ -40,7 +41,9 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	private readonly XamlWindow _window;
 	private readonly HWND _host, _child;
 	private readonly Queue<Action> _postedActions = new();
+	private Action? _cancelFirstFrameWait;
 	private UIElement? _content;
+	private bool _hasShown;
 	private bool _blurred, _positioning, _neverActivate, _transitionCloaked, _disposed;
 	private Rectangle? _windowRegion;
 	private Rectangle? _windowBounds;
@@ -224,6 +227,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 	public Task UpdateWindowVisibility(bool isVisible, bool activate = true)
 	{
 		if (_disposed) return Task.CompletedTask;
+		_hasShown |= isVisible;
 		var command = isVisible
 			? activate ? SHOW_WINDOW_CMD.SW_SHOW : SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE
 			: SHOW_WINDOW_CMD.SW_HIDE;
@@ -242,16 +246,74 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		return Task.CompletedTask;
 	}
 
+	internal void AnimateOpening(DesktopFlyoutPopupDirection direction, Rectangle clip, bool activate,
+		Action<IFlyoutAnimation?> complete)
+	{
+		if (_hasShown)
+		{
+			complete(TryAnimateVisibility(direction, clip, opening: true, activate: activate));
+			return;
+		}
+		if (!CanAnimateVisibility(clip) || !TrySetTransitionCloak(true))
+		{
+			complete(null);
+			return;
+		}
+
+		// Let System XAML render its first frame while the window is still cloaked.
+		// Some systems do not render cloaked windows, so bound the wait.
+		var timeout = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+		_cancelFirstFrameWait = CancelWait;
+		if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134))
+			CompositionTarget.Rendered += FrameReady;
+		else
+			CompositionTarget.Rendering += FrameReady;
+		timeout.Tick += FrameReady;
+		timeout.Start();
+		_ = UpdateWindowVisibility(true, activate: false);
+
+		void FrameReady(object? sender, object args)
+		{
+			if (_cancelFirstFrameWait is null) return;
+			CancelWait();
+			// On versions with only Rendering, finish the current render tick first.
+			if (!TryPost(StartTransition)) StartTransition();
+		}
+
+		void CancelWait()
+		{
+			_cancelFirstFrameWait = null;
+			timeout.Stop();
+			timeout.Tick -= FrameReady;
+			if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134))
+				CompositionTarget.Rendered -= FrameReady;
+			else
+				CompositionTarget.Rendering -= FrameReady;
+		}
+
+		void StartTransition()
+		{
+			if (_disposed) return;
+			complete(TryAnimateVisibility(direction, clip, opening: true, activate: activate));
+		}
+	}
+
+	private bool CanAnimateVisibility(Rectangle clip)
+	{
+		return CoreWindowDwmAnimation.IsSupported && IsReady && clip.Width > 0 && clip.Height > 0 &&
+			PInvoke.GetWindowRect(_host, out RECT bounds) && bounds.right > bounds.left && bounds.bottom > bounds.top;
+	}
+
 	internal IFlyoutAnimation? TryAnimateVisibility(DesktopFlyoutPopupDirection direction, Rectangle clip,
 		bool opening, bool activate = false)
 	{
-		if (!CoreWindowDwmAnimation.IsSupported || !IsReady || clip.Width <= 0 || clip.Height <= 0 ||
-			!PInvoke.GetWindowRect(_host, out RECT bounds) || bounds.right <= bounds.left || bounds.bottom <= bounds.top)
+		if (!CanAnimateVisibility(clip))
 		{
+			if (opening && _transitionCloaked) _ = UpdateWindowVisibility(false);
 			return null;
 		}
 
-		if (opening)
+		if (opening && !_transitionCloaked)
 		{
 			// Give DWM a full-size window to animate while keeping the initial frame hidden.
 			if (!TrySetTransitionCloak(true)) return null;
@@ -265,7 +327,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 		}
 
 		if (opening && activate) ActivateWindow();
-		return new CoreWindowDwmAnimation(opening);
+		return new CoreWindowDwmAnimation(this, opening);
 
 		bool ChangeVisibility()
 		{
@@ -413,6 +475,7 @@ internal sealed unsafe class CoreWindowHostWindow : IDesktopFlyoutHostWindow
 			return;
 		}
 
+		_cancelFirstFrameWait?.Invoke();
 		_ = UpdateWindowVisibility(false);
 		lock (_postedActions)
 		{

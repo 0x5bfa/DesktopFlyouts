@@ -5,7 +5,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
-using Windows.UI.Xaml;
+using System.Threading;
 using Windows.Win32.Foundation;
 
 namespace DesktopFlyouts;
@@ -23,30 +23,36 @@ internal sealed unsafe partial class CoreWindowDwmAnimation : IFlyoutAnimation
 	internal static bool IsSupported { get; } = RuntimeInformation.ProcessArchitecture == Architecture.X64
 		&& Environment.OSVersion.Version is { Major: 10, Minor: 0, Build: >= 10240 and <= 19045 };
 
-	private readonly DispatcherTimer _timer;
+	private readonly Timer _timer;
+	private readonly TimeSpan _duration;
+	private bool _disposed;
 	public event EventHandler? Completed;
 
-	internal CoreWindowDwmAnimation(bool opening)
+	internal CoreWindowDwmAnimation(CoreWindowHostWindow host, bool opening)
 	{
-		_timer = new() { Interval = GetDuration(opening) };
-		_timer.Tick += Timer_Tick;
+		_duration = GetDuration(opening);
+		// DWM runs independently of the XAML dispatcher. Complete on the HWND's
+		// message loop even when the CoreWindow is cloaked or XAML stops ticking.
+		_timer = new Timer(_ => host.TryPost(Complete));
 	}
 
 	public void Start()
 	{
-		_timer.Start();
+		_timer.Change(_duration, Timeout.InfiniteTimeSpan);
 	}
 
 	public void Dispose()
 	{
-		_timer.Stop();
-		_timer.Tick -= Timer_Tick;
+		_disposed = true;
+		_timer.Dispose();
 	}
 
-	private void Timer_Tick(object? sender, object args)
+	private void Complete()
 	{
-		_timer.Stop();
-		Completed?.Invoke(this, EventArgs.Empty);
+		if (!_disposed)
+		{
+			Completed?.Invoke(this, EventArgs.Empty);
+		}
 	}
 
 	internal static bool TryAnimate(HWND window, Rectangle clipBounds, DesktopFlyoutPopupDirection direction,

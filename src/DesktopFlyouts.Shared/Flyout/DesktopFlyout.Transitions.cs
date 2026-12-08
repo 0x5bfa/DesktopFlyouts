@@ -146,17 +146,22 @@ public partial class DesktopFlyout
 				coreHost.Post(() =>
 				{
 					if (_disposed) return;
-					var animate = AreTransitionAnimationsEnabled;
 					SetOpenTransform();
-					var windowAnimation = animate ? coreHost.TryAnimateVisibility(
-						_activePopupDirection, _coreWindowTransitionClip,
-						opening: true, activate: shouldActivateOnOpen) : null;
+					if (AreTransitionAnimationsEnabled)
+						coreHost.AnimateOpening(_activePopupDirection, _coreWindowTransitionClip,
+							shouldActivateOnOpen, ShowCoreWindow);
+					else
+						ShowCoreWindow(null);
+				});
+
+				void ShowCoreWindow(IFlyoutAnimation? windowAnimation)
+				{
 					if (windowAnimation is null)
 					{
 						_ = coreHost.UpdateWindowVisibility(true, shouldActivateOnOpen);
 					}
 					FinishOpening(windowAnimation);
-				});
+				}
 			});
 			return;
 		}

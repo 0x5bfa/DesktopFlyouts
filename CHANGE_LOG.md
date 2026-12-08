@@ -16,6 +16,9 @@
 - Keep taskbar-edge placement and native blur in the CoreWindow backend. Use DWM transitions for
   CoreWindow opening and closing on x64 Windows 10 1507 through 22H2; show or hide immediately when
   DWM is unavailable or rejects a request, without an HWND animation fallback.
+- Give System XAML a chance to render the first CoreWindow flyout frame before starting the
+  DWM opening transition. Complete DWM transitions through the host window's message loop so
+  dismissals can finish even if XAML stops ticking.
 - Preserve the borderless tool-window style so CoreWindow flyouts meet the taskbar edge
   and stay out of the taskbar app list.
 - **Breaking change:** Remove the `DesktopFlyouts.XamlApplication` startup wrapper. Windows 10

@@ -33,7 +33,8 @@ separate compiled template for older Windows builds. On UWP, `DesktopMenuFlyout`
 
 When desktop transparency is enabled, the CoreWindow backend uses DWM blur on 1507 and system
 XAML Acrylic on 1809. On x64 Windows 10 1507 through 22H2, CoreWindow opening and closing request
-the native DWM transition with a work-area clip. When DWM is unavailable or rejects a request, the
+the native DWM transition with a work-area clip. The first animated opening briefly waits for a
+XAML frame before starting the transition. When DWM is unavailable or rejects a request, the
 window changes visibility immediately. Swipe tracking updates a XAML transform directly, while
 release and restoration use XAML Storyboards without requesting DWM.
 A flyout anchored to the taskbar sits flush against its edge.
