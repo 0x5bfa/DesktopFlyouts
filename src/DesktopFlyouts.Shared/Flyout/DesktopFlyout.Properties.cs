@@ -45,6 +45,18 @@ public partial class DesktopFlyout
 	[GeneratedDependencyProperty(DefaultValue = false)]
 	public partial bool IsSwipeToDismissEnabled { get; set; }
 
+	/// <summary>Identifies the attached property that excludes an element and its descendants from swipe dismissal.</summary>
+	public static readonly DependencyProperty IsSwipeDismissExcludedProperty = DependencyProperty.RegisterAttached(
+		"IsSwipeDismissExcluded", typeof(bool), typeof(DesktopFlyout), new PropertyMetadata(false));
+
+	/// <summary>Gets whether the element and its descendants are excluded from swipe dismissal.</summary>
+	public static bool GetIsSwipeDismissExcluded(DependencyObject element) =>
+		(bool)element.GetValue(IsSwipeDismissExcludedProperty);
+
+	/// <summary>Sets whether the element and its descendants are excluded from swipe dismissal.</summary>
+	public static void SetIsSwipeDismissExcluded(DependencyObject element, bool value) =>
+		element.SetValue(IsSwipeDismissExcludedProperty, value);
+
 	/// <summary>
 	/// Gets or sets the swipe distance in DIPs at which releasing dismisses the flyout.
 	/// </summary>

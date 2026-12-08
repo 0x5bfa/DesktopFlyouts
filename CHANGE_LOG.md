@@ -28,6 +28,8 @@
 ### Flyout interaction
 
 - Add opt-in `DesktopFlyout.Click` handling for clicks and taps on the flyout surface.
+- Keep child-handled presses and same-axis scrolling available to embedded controls. Use
+  `DesktopFlyout.IsSwipeDismissExcluded` to reserve gestures in custom content.
 - Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition on XAML
   Islands; CoreWindow uses its DWM close transition.
 - Fix swipe tracking in XAML islands. Swipes follow the pointer on the active axis, settle back

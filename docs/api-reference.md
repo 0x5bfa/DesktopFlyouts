@@ -128,6 +128,10 @@ leaves unused space follows the requested anchor or work-area position along tha
 | `IsSwipeToDismissEnabled` | `bool` | `false` | Get/set, DP | Enables dismissal by swiping opposite the active popup direction. The library selects the animation for the Windows build. |
 | `SwipeDismissThreshold` | `double` | `80.0` | Get/set, DP | Required distance in DIPs at release, constrained by the available dismiss distance. NaN or infinity uses 20% of the flyout's size along the swipe axis on Windows 10 and 50% on other supported platforms. |
 
+The attached `DesktopFlyout.IsSwipeDismissExcluded` property (`bool`, default `false`) excludes
+an element and its descendants as swipe sources. Set it in XAML or use
+`DesktopFlyout.SetIsSwipeDismissExcluded(element, true)` from code.
+
 Background, border, corner radius, shadow, outer margin, presenter/container styles, and templates
 are not public configuration points. Library chrome uses a private dictionary, system theme and
 accessibility behavior, 12-DIP island spacing, a 12-DIP visible screen-edge gap, and a separately

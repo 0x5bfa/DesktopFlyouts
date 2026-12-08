@@ -74,7 +74,7 @@ public partial class DesktopFlyout
 			_layoutPanel.ManipulationCompleted += HostContainer_ManipulationCompleted;
 		}
 		_layoutPanel.PointerPressed += HostContainer_PointerPressed;
-		_layoutPanel.PointerReleased += HostContainer_PointerReleased;
+		_layoutPanel.AddHandler(UIElement.PointerReleasedEvent, (PointerEventHandler)HostContainer_PointerReleased, true);
 		_layoutPanel.PointerCaptureLost += HostContainer_PointerCaptureLost;
 		_layoutPanel.PointerCanceled += HostContainer_PointerCanceled;
 	}
@@ -95,14 +95,14 @@ public partial class DesktopFlyout
 			_layoutPanel.ManipulationCompleted -= HostContainer_ManipulationCompleted;
 		}
 		_layoutPanel.PointerPressed -= HostContainer_PointerPressed;
-		_layoutPanel.PointerReleased -= HostContainer_PointerReleased;
+		_layoutPanel.RemoveHandler(UIElement.PointerReleasedEvent, (PointerEventHandler)HostContainer_PointerReleased);
 		_layoutPanel.PointerCaptureLost -= HostContainer_PointerCaptureLost;
 		_layoutPanel.PointerCanceled -= HostContainer_PointerCanceled;
 	}
 
 	private void HostContainer_PointerPressed(object sender, PointerRoutedEventArgs e)
 	{
-		if (_pressPointerId.HasValue || !CanStartSwipeDismiss() ||
+		if (e.Handled || _pressPointerId.HasValue || !CanStartSwipeDismiss() ||
 			e.OriginalSource is not UIElement element || !IsSwipeDismissSource(element))
 		{
 			return;
@@ -227,7 +227,9 @@ public partial class DesktopFlyout
 
 	private void HostContainer_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
 	{
-		if (!ReferenceEquals(e.Container, _layoutPanel) || !CanStartSwipeDismiss() || _presenterRootGrid is not { } rootGrid)
+		// The container can get a manipulation even when a child handled the original press.
+		if (!_pressPointerId.HasValue || !ReferenceEquals(e.Container, _layoutPanel) ||
+			!CanStartSwipeDismiss() || _presenterRootGrid is not { } rootGrid)
 		{
 			return;
 		}
@@ -340,7 +342,15 @@ public partial class DesktopFlyout
 		for (var element = source as DependencyObject; element is not null && element != _layoutPanel;
 			element = VisualTreeHelper.GetParent(element))
 		{
-			if (element is ButtonBase or TextBox or RichEditBox or PasswordBox or ComboBox or Slider or ScrollBar or ToggleSwitch)
+			if (GetIsSwipeDismissExcluded(element) ||
+				element is ButtonBase or TextBox or RichEditBox or PasswordBox or Selector or Slider or ScrollBar or Thumb or ToggleSwitch)
+			{
+				return false;
+			}
+
+			if (element is ScrollViewer scrollViewer && (IsVerticalSlide
+				? scrollViewer.VerticalScrollMode != ScrollMode.Disabled && scrollViewer.ScrollableHeight > 0
+				: scrollViewer.HorizontalScrollMode != ScrollMode.Disabled && scrollViewer.ScrollableWidth > 0))
 			{
 				return false;
 			}

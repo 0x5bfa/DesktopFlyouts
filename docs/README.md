@@ -364,8 +364,10 @@ is measured in DIPs. Set it to `double.NaN` to use 20% of the flyout's width or 
 swipe axis on Windows 10 and 50% on other supported platforms. The transform follows pointer
 movement directly; XAML Storyboards animate dismissal and restoration using the Windows build
 profile.
-Buttons and other interactive controls keep their own gestures. Construct, operate,
-and dispose the flyout on its owning UI thread.
+Controls that handle the pointer press keep their own gestures. The flyout also excludes
+common interactive controls and scroll viewers that can scroll along the swipe axis. Set
+`local:DesktopFlyout.IsSwipeDismissExcluded="True"` on a custom control or region to exclude
+it and its descendants. Construct, operate, and dispose the flyout on its owning UI thread.
 
 ## Position requests
 
