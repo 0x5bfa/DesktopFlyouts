@@ -1,0 +1,12 @@
+<local:DesktopFlyout
+    x:Class="DesktopFlyouts.DesktopSwitchIndicator"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:DesktopFlyouts">
+
+    <local:DesktopFlyoutIsland>
+        <TextBlock x:Name="DesktopNameTextBlock" Margin="32,16" />
+    </local:DesktopFlyoutIsland>
+
+</local:DesktopFlyout>

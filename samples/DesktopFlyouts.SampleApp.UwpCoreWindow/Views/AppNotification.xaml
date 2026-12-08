@@ -1,0 +1,36 @@
+<local:DesktopFlyout
+    x:Class="DesktopFlyouts.AppNotification"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:DesktopFlyouts"
+    Width="360">
+    <StackPanel
+        Margin="16"
+        KeyUp="Notification_KeyUp">
+        <Button x:Name="BackupResult" Click="BackupResult_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <SymbolIcon x:Name="SeverityIcon" Margin="0,0,8,0" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock x:Name="BackupTitle" FontWeight="SemiBold" />
+                    <TextBlock x:Name="BackupMessage" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Button>
+        <StackPanel Margin="0,12,0,12" Orientation="Horizontal">
+            <Button
+                x:Name="DetailsButton"
+                Click="Details_Click"
+                Content="View details" />
+            <Button Margin="8,0,0,0" Click="Dismiss_Click" Content="Dismiss" />
+        </StackPanel>
+        <TextBlock
+            x:Name="Details"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+    </StackPanel>
+</local:DesktopFlyout>

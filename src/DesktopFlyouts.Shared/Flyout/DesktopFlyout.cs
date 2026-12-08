@@ -89,12 +89,20 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 	public event EventHandler? Click;
 
 	/// <summary>Gets the directly supplied island definitions, UI elements, or data items.</summary>
-	/// <remarks>Mutation is prohibited while IslandsSource is non-null.</remarks>
+	/// <remarks>Mutation is prohibited while IslandsSource is non-null. CoreWindow supports at most one island.</remarks>
 	public IList<object> Islands
 	{
 		get
 		{
 			return _islands;
+		}
+	}
+
+	internal void CheckIslandCount(int count)
+	{
+		if (UsesCoreWindow && count > 1)
+		{
+			throw new NotSupportedException("CoreWindow flyouts support at most one island.");
 		}
 	}
 
@@ -195,6 +203,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		}
 
 		_disposed = true;
+		ObserveCoreWindowIslandsSource(null);
 		CancelQueuedOpenLayoutUpdate();
 		StopTransitionAnimation();
 		StopSwipeDismissRestoreAnimation();

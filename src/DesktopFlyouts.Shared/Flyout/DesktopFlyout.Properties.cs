@@ -4,6 +4,7 @@
 using CommunityToolkit.WinUI;
 using System;
 using System.Collections;
+using System.Collections.Specialized;
 
 #if UWP
 using Windows.UI.Xaml;
@@ -173,7 +174,75 @@ public partial class DesktopFlyout
 			SetValue(IslandsSourceProperty, e.OldValue);
 			throw new ArgumentException("IslandsSource must be an enumerable collection.");
 		}
+		if (UsesCoreWindow)
+		{
+			if (HasMultipleIslands(e.NewValue))
+			{
+				SetValue(IslandsSourceProperty, HasMultipleIslands(e.OldValue) ? null : e.OldValue);
+				CheckIslandCount(2);
+			}
+
+			// Subscribe before passing the source to XAML. Old System XAML cannot
+			// safely project ItemsControl.Items from inside OnItemsChanged.
+			ObserveCoreWindowIslandsSource(_disposed ? null : e.NewValue as INotifyCollectionChanged);
+		}
 		OnConfigurationChanged();
+	}
+
+	private INotifyCollectionChanged? _coreWindowIslandsSource;
+
+	private void ObserveCoreWindowIslandsSource(INotifyCollectionChanged? source)
+	{
+		if (ReferenceEquals(source, _coreWindowIslandsSource))
+		{
+			return;
+		}
+
+		if (_coreWindowIslandsSource is not null)
+		{
+			_coreWindowIslandsSource.CollectionChanged -= CoreWindowIslandsSource_CollectionChanged;
+		}
+		_coreWindowIslandsSource = source;
+		if (source is not null)
+		{
+			source.CollectionChanged += CoreWindowIslandsSource_CollectionChanged;
+		}
+	}
+
+	private void CoreWindowIslandsSource_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+	{
+		CheckCoreWindowIslandsSource(_coreWindowIslandsSource);
+	}
+
+	private void CheckCoreWindowIslandsSource(object? source)
+	{
+		if (HasMultipleIslands(source))
+		{
+			CheckIslandCount(2);
+		}
+	}
+
+	private static bool HasMultipleIslands(object? source)
+	{
+		if (source is ICollection collection)
+		{
+			return collection.Count > 1;
+		}
+
+		if (source is not IEnumerable items)
+		{
+			return false;
+		}
+
+		var enumerator = items.GetEnumerator();
+		try
+		{
+			return enumerator.MoveNext() && enumerator.MoveNext();
+		}
+		finally
+		{
+			(enumerator as IDisposable)?.Dispose();
+		}
 	}
 
 	partial void OnIslandTemplatePropertyChanged(DependencyPropertyChangedEventArgs e)

@@ -105,6 +105,9 @@ All settable properties below are DPs. The collection reference itself is read-o
 | `MaxWidth`, `MaxHeight` | `double` | `PositiveInfinity` | Nonnegative maximum dimensions; positive infinity removes the limit. |
 | `HorizontalAlignment`, `VerticalAlignment` | Corresponding XAML enum | `Left`, `Top` | Sizing alignment. Stretch fills an automatic dimension subject to its min/max constraints. Explicit dimensions take precedence. |
 
+CoreWindow flyouts support at most one item in `Islands` or `IslandsSource`. The library throws
+`NotSupportedException` when a second item is added or supplied.
+
 On Windows with dynamic code support disabled, managed `IslandsSource` collections must expose
 generated WinRT collection interfaces. Mark a partial collection class with
 `[WinRT.GeneratedWinRTExposedType]`. Custom `DataTemplateSelector` subclasses and their containing

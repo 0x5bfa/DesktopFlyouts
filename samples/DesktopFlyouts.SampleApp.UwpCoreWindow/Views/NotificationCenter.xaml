@@ -1,0 +1,32 @@
+<local:DesktopFlyout
+    x:Class="DesktopFlyouts.NotificationCenter"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:DesktopFlyouts"
+    Width="380">
+    <local:DesktopFlyoutIsland>
+        <StackPanel>
+            <Grid Margin="20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="22"
+                    FontWeight="SemiBold"
+                    Text="Notifications" />
+                <Button
+                    x:Name="ClearButton"
+                    Grid.Column="1"
+                    Click="Clear_Click"
+                    Content="Clear all" />
+            </Grid>
+            <ScrollViewer MaxHeight="300">
+                <StackPanel
+                    x:Name="Inbox"
+                    Margin="20"/>
+            </ScrollViewer>
+        </StackPanel>
+    </local:DesktopFlyoutIsland>
+</local:DesktopFlyout>

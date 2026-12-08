@@ -1,0 +1,17 @@
+<local:DesktopFlyout
+    x:Class="DesktopFlyouts.SamplePicker"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:DesktopFlyouts"
+    Width="240">
+    <StackPanel Margin="12">
+        <Button HorizontalAlignment="Stretch" Click="Example_Click" Content="Start Menu" Tag="StartMenu" />
+        <Button HorizontalAlignment="Stretch" Click="Example_Click" Content="Control Center" Tag="ControlCenter" />
+        <Button HorizontalAlignment="Stretch" Click="Example_Click" Content="App Notification" Tag="AppNotification" />
+        <Button HorizontalAlignment="Stretch" Click="Example_Click" Content="Notification Center" Tag="NotificationCenter" />
+        <Button HorizontalAlignment="Stretch" Click="Example_Click" Content="Widgets" Tag="Widgets" />
+        <Button HorizontalAlignment="Stretch" Click="Example_Click" Content="Desktop Switch Indicator" Tag="DesktopSwitchIndicator" />
+        <Button HorizontalAlignment="Stretch" Click="Example_Click" Content="Data Template" Tag="DataTemplate" />
+        <Button HorizontalAlignment="Stretch" Click="Exit_Click" Content="Exit" />
+    </StackPanel>
+</local:DesktopFlyout>

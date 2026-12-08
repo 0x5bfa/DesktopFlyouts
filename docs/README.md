@@ -26,7 +26,9 @@ content, and any tray icon in `App.OnLaunched`, after the window is ready.
 Add the flyout's content to `Islands`. A tray click can call
 `flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray))`. Dispose the flyout and tray icon before
 calling `XamlHostingKit.XamlApplication.Close()` to close the hosted application. The XamlHostingKit main window can host
-one `DesktopFlyout` at a time. The CoreWindow path uses System XAML controls and has a
+one `DesktopFlyout` at a time, with at most one island per flyout. Adding a second item to
+`Islands` or supplying multiple items through `IslandsSource` throws `NotSupportedException`.
+Place multiple sections inside the single island with a XAML panel. The CoreWindow path uses System XAML controls and has a
 separate compiled template for older Windows builds. On UWP, `DesktopMenuFlyout` and
 `DesktopFlyout.NavigateFocus` require Windows 10 version 1809 (build 17763) or later.
 `DesktopMenuFlyout` requires a desktop XAML Islands host.

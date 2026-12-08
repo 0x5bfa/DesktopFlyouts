@@ -93,6 +93,11 @@ public partial class DesktopFlyout
 			return;
 		}
 
+		if (UsesCoreWindow)
+		{
+			CheckCoreWindowIslandsSource(IslandsSource);
+		}
+
 		EnsureHost();
 		_requestedPosition = position;
 		position = anchorPosition;

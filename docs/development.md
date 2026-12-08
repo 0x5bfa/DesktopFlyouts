@@ -34,8 +34,8 @@ present.
 For the legacy CoreWindow host, select `DesktopFlyouts.SampleApp.UwpCoreWindow` as the startup
 project and choose `Debug|x64` with the **Windows 10 1507 (Unpackaged)** or **Windows 10 1809
 (Unpackaged)** launch profile. This separate project targets 10.0.10240 and has no WinUI 2.8
-reference. Its UI is a code-built `UserControl` containing a single button; there is no
-`MainPage`. The tray icon opens the flyout and right-click exits. The **Local Machine
+reference. Left-click the tray icon to open or close the current example. Right-click to switch
+among the seven single-island XAML examples or exit. The **Local Machine
 (Unpackaged)** profile runs it on the host.
 
 The 10.0.10240 target controls the Windows API surface used to compile the CoreWindow sample.
