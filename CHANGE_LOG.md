@@ -7,6 +7,7 @@
 - **Breaking change for CoreWindow:** A flyout supports only one island. Move multiple sections into
   a panel inside that island, or provide at most one item through `IslandsSource`.
 - Port the seven UWP XAML flyout examples to the CoreWindow sample, using one island per example.
+- Add a separate XamlHostingKit settings window to the CoreWindow sample.
 
 - Use an opaque background for XAML Islands flyouts when Windows transparency effects are off
   or Acrylic is unavailable.

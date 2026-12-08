@@ -198,11 +198,18 @@ internal partial class RootViewModel : ObservableObject
 
 	public ICommand ToggleFlyoutOpenCommand { get; }
 
+#if UWP_COREWINDOW
+	internal RootViewModel(string? iconPath, string? tooltip)
+	{
+		_iconPath = iconPath;
+		_tooltipText = tooltip;
+#else
 	internal RootViewModel()
 	{
 		var trayIcon = TrayIconManager.Default.SystemTrayIcon;
 		_iconPath = trayIcon?.IconPath;
 		_tooltipText = trayIcon?.Tooltip;
+#endif
 
 		ActivationModes.Add(DesktopFlyoutActivationMode.Activate, "Activate");
 		ActivationModes.Add(DesktopFlyoutActivationMode.NoActivateOnOpen, "No activate on open");
@@ -227,7 +234,7 @@ internal partial class RootViewModel : ObservableObject
 		ApplySampleConfiguration(DesktopFlyoutSampleKind.StartMenu);
 
 		ToggleFlyoutOpenCommand = new RelayCommand(ExecuteToggleFlyoutOpenCommand);
-#if UWP
+#if UWP && !UWP_COREWINDOW
 		TrayIconManager.Default.OperationFailed += (_, message) => ShowError(message);
 		TrayIconManager.Default.SwitchFlyout(DesktopFlyoutSampleKind.StartMenu, GetSettings());
 #endif
@@ -255,7 +262,9 @@ internal partial class RootViewModel : ObservableObject
 		switch (propertyName)
 		{
 			case nameof(IconPath):
-#if HAS_UNO
+#if UWP_COREWINDOW
+				TrayIconManager.Default.SetIcon(IconPath ?? string.Empty);
+#elif HAS_UNO
 				if (System.IO.File.Exists(IconPath))
 				{
 					TrayIconManager.Default.SystemTrayIcon?.SetIcon(IconPath!);
@@ -265,7 +274,11 @@ internal partial class RootViewModel : ObservableObject
 #endif
 				break;
 			case nameof(TooltipText):
+#if UWP_COREWINDOW
+				TrayIconManager.Default.SetTooltip(TooltipText ?? string.Empty);
+#else
 				TrayIconManager.Default.SystemTrayIcon?.Tooltip = TooltipText ?? string.Empty;
+#endif
 				break;
 			case nameof(SelectedFlyoutExampleIndex):
 				SelectFlyout();
@@ -295,7 +308,7 @@ internal partial class RootViewModel : ObservableObject
 	}
 
 #if UWP
-	private void ShowError(string message)
+	internal void ShowError(string message)
 	{
 		ErrorMessage = message;
 		HasError = true;

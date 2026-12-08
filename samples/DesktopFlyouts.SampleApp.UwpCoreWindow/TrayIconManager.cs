@@ -2,12 +2,14 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using DesktopFlyouts.SampleApp.Shared;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
+using XamlHostingKit;
 
 namespace DesktopFlyouts;
 
@@ -19,6 +21,9 @@ internal sealed class TrayIconManager : IDisposable
 	private DesktopFlyout? _flyout;
 	private DesktopFlyoutSampleKind _selectedExample = DesktopFlyoutSampleKind.StartMenu;
 	private Window? _window;
+	private CoreDispatcher? _dispatcher;
+	private SettingsWindow? _settingsWindow;
+	private int _notificationSeverity;
 
 	private TrayIconManager() { }
 
@@ -34,7 +39,7 @@ internal sealed class TrayIconManager : IDisposable
 		var trayId = new Guid(SHA256.HashData(identity).AsSpan(0, 16));
 		var tray = new SystemTrayIcon(
 			Path.Combine(AppContext.BaseDirectory, "Assets", "Tray.ico"),
-			"DesktopFlyouts CoreWindow sample (right-click for examples)",
+			"DesktopFlyouts CoreWindow sample (right-click for settings)",
 			trayId);
 
 		_tray = tray;
@@ -44,8 +49,11 @@ internal sealed class TrayIconManager : IDisposable
 			tray.LeftClicked += TrayIcon_LeftClicked;
 			tray.RightClicked += TrayIcon_RightClicked;
 			_window = Window.Current;
+			// XamlHostingKit captures the dispatcher directly from the hosted CoreWindow.
+			_dispatcher = XamlWindow.Current.Dispatcher;
 			_window.Closed += Window_Closed;
 			tray.Show();
+			Post(OpenSettings);
 		}
 		catch
 		{
@@ -56,100 +64,146 @@ internal sealed class TrayIconManager : IDisposable
 
 	private void TrayIcon_LeftClicked(object? sender, MouseEventReceivedEventArgs e)
 	{
-		if (_flyout is SamplePicker)
-		{
-			ReplaceFlyout(CreateFlyout(_selectedExample));
-		}
-
-		if (_flyout is not { } flyout || _tray is not { } tray)
+		if (_tray is not { } tray)
 		{
 			return;
 		}
 
-		if (flyout.TransitionState is not DesktopFlyoutTransitionState.Closed)
-		{
-			flyout.Hide();
-		}
-		else
-		{
-			ShowFlyout(flyout, tray);
-		}
+		var position = _selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.DesktopSwitchIndicator
+			or DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
+			? FlyoutSampleConfiguration.For(_selectedExample).CreatePosition()
+			: DesktopFlyoutPosition.ForTrayIcon(tray);
+		Toggle(position);
 	}
 
 	private void TrayIcon_RightClicked(object? sender, MouseEventReceivedEventArgs e)
+	{
+		Post(OpenSettings);
+	}
+
+	private void OpenSettings()
 	{
 		if (_tray is not { } tray)
 		{
 			return;
 		}
 
-		if (_flyout is SamplePicker { TransitionState: not DesktopFlyoutTransitionState.Closed } picker)
+		if (_settingsWindow is null)
 		{
-			picker.Hide();
-			return;
+			_settingsWindow = new SettingsWindow(tray.IconPath, tray.Tooltip);
 		}
-
-		var menu = new SamplePicker();
-		menu.ExampleSelected += Menu_ExampleSelected;
-		menu.ExitRequested += Menu_ExitRequested;
-		ReplaceFlyout(menu);
-		menu.Show(DesktopFlyoutPosition.ForTrayIcon(tray));
+		else
+		{
+			_settingsWindow.Show();
+		}
 	}
 
-	private void Menu_ExampleSelected(DesktopFlyoutSampleKind example)
+	internal void SwitchFlyout(DesktopFlyoutSampleKind example, FlyoutSampleSettings settings)
 	{
-		var picker = _flyout;
-		_ = _window?.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+		Post(() =>
 		{
-			if (!ReferenceEquals(_flyout, picker) || _tray is not { } tray)
+			if (example != _selectedExample)
 			{
-				return;
+				var flyout = CreateFlyout(example);
+				_flyout?.Dispose();
+				_flyout = flyout;
+				_selectedExample = example;
 			}
 
-			var flyout = CreateFlyout(example);
-			_selectedExample = example;
-			ReplaceFlyout(flyout);
-			ShowFlyout(flyout, tray);
+			ApplySettings(settings);
 		});
 	}
 
-	private void Menu_ExitRequested()
+	internal void UpdateSettings(FlyoutSampleSettings settings) => Post(() => ApplySettings(settings));
+
+	private void ApplySettings(FlyoutSampleSettings settings)
 	{
-		_ = _window?.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, Exit);
+		if (_flyout is ControlCenter flyout)
+		{
+			settings.Apply(flyout);
+		}
 	}
 
-	private void Exit()
+	internal void ToggleFlyout(DesktopFlyoutPosition position) => Post(() => Toggle(position));
+
+	private void Toggle(DesktopFlyoutPosition position)
 	{
+		if (_flyout is not { } flyout)
+		{
+			return;
+		}
+
+		if (flyout.TransitionState is DesktopFlyoutTransitionState.Closed)
+		{
+			flyout.Show(position);
+		}
+		else
+		{
+			flyout.Hide();
+		}
+	}
+
+	internal void SetNotificationSeverity(int severity) => Post(() =>
+	{
+		_notificationSeverity = severity;
+		if (_flyout is AppNotification notification)
+		{
+			notification.SetSeverity(severity);
+		}
+	});
+
+	internal void UpdateTransferQueue(bool clearCompleted) => Post(() =>
+	{
+		if (_flyout is DataTemplateFlyout transfers)
+		{
+			transfers.UpdateQueue(clearCompleted);
+		}
+	});
+
+	internal void SetIcon(string iconPath) => Post(() => _tray?.SetIcon(iconPath));
+
+	internal void SetTooltip(string tooltip) => Post(() => _tray!.Tooltip = tooltip);
+
+	internal void RequestExit() => Post(() =>
+	{
+		_settingsWindow?.AllowClose();
 		try
 		{
 			Dispose();
 		}
 		finally
 		{
-			XamlHostingKit.XamlApplication.Close();
+			XamlApplication.Close();
 		}
-	}
+	});
 
-	private void ReplaceFlyout(DesktopFlyout flyout)
+	private void Post(Action action)
 	{
-		_flyout?.Dispose();
-		_flyout = flyout;
+		// Only settings values cross threads. The tray icon and flyouts stay on the primary XAML thread.
+		_ = _dispatcher?.RunAsync(CoreDispatcherPriority.Normal, () =>
+		{
+			if (_tray is null)
+			{
+				return;
+			}
+
+			try
+			{
+				action();
+			}
+			catch (Exception error)
+			{
+				Debug.WriteLine(error);
+				_settingsWindow?.ShowError(error.Message);
+			}
+		});
 	}
 
-	private void ShowFlyout(DesktopFlyout flyout, SystemTrayIcon tray)
-	{
-		var position = _selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.DesktopSwitchIndicator
-			or DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
-			? FlyoutSampleConfiguration.For(_selectedExample).CreatePosition()
-			: DesktopFlyoutPosition.ForTrayIcon(tray);
-		flyout.Show(position);
-	}
-
-	private static DesktopFlyout CreateFlyout(DesktopFlyoutSampleKind example)
+	private DesktopFlyout CreateFlyout(DesktopFlyoutSampleKind example)
 	{
 		DesktopFlyout flyout = example switch
 		{
-			DesktopFlyoutSampleKind.AppNotification => new AppNotification(),
+			DesktopFlyoutSampleKind.AppNotification => new AppNotification(_notificationSeverity),
 			DesktopFlyoutSampleKind.DesktopSwitchIndicator => new DesktopSwitchIndicator(),
 			DesktopFlyoutSampleKind.NotificationCenter => new NotificationCenter(),
 			DesktopFlyoutSampleKind.StartMenu => new StartMenu(),
@@ -178,6 +232,9 @@ internal sealed class TrayIconManager : IDisposable
 
 	public void Dispose()
 	{
+		_dispatcher = null;
+		_settingsWindow?.Close();
+		_settingsWindow = null;
 		if (_window is not null)
 		{
 			_window.Closed -= Window_Closed;

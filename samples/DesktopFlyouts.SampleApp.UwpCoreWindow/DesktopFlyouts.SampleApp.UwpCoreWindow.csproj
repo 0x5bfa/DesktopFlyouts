@@ -9,12 +9,11 @@
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<EnableMsixTooling>true</EnableMsixTooling>
 
-		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN;UWP</DefineConstants>
+		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN;UWP;UWP_COREWINDOW</DefineConstants>
 
 		<UseUwp>true</UseUwp>
 		<UseUwpTools>true</UseUwpTools>
 		<DisableEmbeddedXbf>false</DisableEmbeddedXbf>
-		<IncludeSampleRootViewModel>false</IncludeSampleRootViewModel>
 		<!-- XamlHostingKit loads resources.pri beside the executable in unpackaged apps. -->
 		<ProjectPriFileName>resources.pri</ProjectPriFileName>
 
@@ -33,6 +32,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" />
 		<PackageReference Include="Microsoft.Windows.CsWinRT" />
 		<PackageReference Include="XamlHostingKit" />
 		<ProjectReference Include="..\..\src\DesktopFlyouts.Uwp\DesktopFlyouts.Uwp.csproj" AdditionalProperties="WindowsKitsXamlCompilerTargetsPath=$(WindowsKitsXamlCompilerTargetsPath)" />

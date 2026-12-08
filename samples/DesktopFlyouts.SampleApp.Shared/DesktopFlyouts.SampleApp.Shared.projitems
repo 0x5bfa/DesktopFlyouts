@@ -13,6 +13,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)SampleIslandData.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)FlyoutSampleConfiguration.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)FlyoutSampleSettings.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)RootViewModel.cs" Condition="'$(IncludeSampleRootViewModel)' != 'false'" />
+    <Compile Include="$(MSBuildThisFileDirectory)RootViewModel.cs" />
   </ItemGroup>
 </Project>
