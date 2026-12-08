@@ -27,6 +27,7 @@
 
 ### Flyout interaction
 
+- Add opt-in `DesktopFlyout.Click` handling for clicks and taps on the flyout surface.
 - Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition on XAML
   Islands; CoreWindow uses its DWM close transition.
 - Fix swipe tracking in XAML islands. Swipes follow the pointer on the active axis, settle back
@@ -49,8 +50,8 @@
   profile on the Windows 11 XAML Islands sample.
 - Load the sample's WinUI 2 dictionaries only when starting the XAML Islands host.
 - Derive the CoreWindow sample notification-area icon identifier from its executable path.
-- Open App Notification at the bottom right by default. Selecting the result or pressing Enter
-  or Space on it plays the activation exit. View details expands the result in place. A
+- Open App Notification at the bottom right by default. Clicking the flyout surface or pressing
+  Enter or Space on the result plays the activation exit. View details expands the result in place. A
   swipe past the platform threshold or Delete dismisses it. Use the Windows notification duration on Windows
   and five seconds on Uno.
 

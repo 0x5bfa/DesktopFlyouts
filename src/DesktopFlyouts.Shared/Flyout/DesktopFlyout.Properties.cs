@@ -32,6 +32,11 @@ public partial class DesktopFlyout
 	[GeneratedDependencyProperty(DefaultValue = true)]
 	public partial bool IsTransitionAnimationEnabled { get; set; }
 
+	/// <summary>Gets or sets whether the flyout surface raises <see cref="Click"/> when tapped.</summary>
+	/// <value>The default is <see langword="false"/>.</value>
+	[GeneratedDependencyProperty(DefaultValue = false)]
+	public partial bool IsClickable { get; set; }
+
 	/// <summary>
 	/// Gets or sets whether the flyout can be dismissed by swiping in the opposite direction of the active popup direction.
 	/// </summary>

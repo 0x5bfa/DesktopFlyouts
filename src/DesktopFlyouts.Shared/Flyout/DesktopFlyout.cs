@@ -73,6 +73,9 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 	/// <summary>Occurs when the flyout lifecycle state changes.</summary>
 	public event EventHandler? TransitionStateChanged;
 
+	/// <summary>Occurs when the flyout surface is clicked or tapped with <see cref="IsClickable"/> enabled.</summary>
+	public event EventHandler? Click;
+
 	/// <summary>Gets the directly supplied island definitions, UI elements, or data items.</summary>
 	/// <remarks>Mutation is prohibited while IslandsSource is non-null.</remarks>
 	public IList<object> Islands => _islands;

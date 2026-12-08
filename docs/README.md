@@ -328,6 +328,13 @@ WinUI uses the solid fallback until its Acrylic controller attaches and whenever
 unavailable. UWP XAML Islands flyouts use a solid background when Windows transparency effects
 are off or Acrylic is unavailable. Uno uses the shared solid theme background.
 
+### Flyout clicks
+
+Set `IsClickable` to true and subscribe to `Click` to make the flyout surface respond to clicks
+and taps. Buttons keep their own click behavior, and content can handle its routed `Tapped` event
+to keep a tap from reaching the flyout. The notification sample calls `HideAfterActivation()`
+from its `Click` handler.
+
 ### Closing and transitions
 
 `IsLightDismissEnabled` defaults to true and closes the flyout when its host window is deactivated.

@@ -17,6 +17,8 @@ public sealed partial class AppNotification : DesktopFlyout
 	internal AppNotification(int severity)
 	{
 		InitializeComponent();
+		IsClickable = true;
+		Click += (_, _) => HideAfterActivation();
 		IsSwipeToDismissEnabled = true;
 		SwipeDismissThreshold = double.NaN;
 		AutoCloseDelay = TimeSpan.FromSeconds(new UISettings().MessageDuration);
@@ -35,12 +37,6 @@ public sealed partial class AppNotification : DesktopFlyout
 				"24 files (148 MB) were copied to the backup drive. No files were skipped."),
 		};
 		(BackupResult.Severity, BackupResult.Title, BackupResult.Message, Details.Text) = result;
-	}
-
-	private void BackupResult_Tapped(object sender, TappedRoutedEventArgs e)
-	{
-		e.Handled = true;
-		HideAfterActivation();
 	}
 
 	private void Details_Click(object sender, RoutedEventArgs e)
