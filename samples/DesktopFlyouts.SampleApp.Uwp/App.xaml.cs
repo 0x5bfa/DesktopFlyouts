@@ -15,7 +15,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace DesktopFlyouts;
 
-public partial class App : Application
+public sealed partial class App : Application
 {
 	private static DispatcherQueue? _dispatcherQueue;
 	private static MainWindow? _window;
@@ -78,4 +78,5 @@ public partial class App : Application
 			PInvoke.PostQuitMessage(0);
 		}
 	}
+
 }

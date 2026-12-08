@@ -10,9 +10,43 @@ optional tray icon integration.
 - [DesktopMenuFlyout](#desktopmenuflyout)
 - [SystemTrayIcon](#systemtrayicon)
 - [Lifetime and threading](#lifetime-and-threading)
+- [Hosted CoreWindow on older Windows](#hosted-corewindow-on-older-windows)
 - [API reference](api-reference.md)
 
 Release history and migration notes are in the [changelog](../CHANGE_LOG.md).
+
+## Hosted CoreWindow on older Windows
+
+The .NET 10 `DesktopFlyouts.Uwp` package selects its flyout host from the Windows build:
+XamlHostingKit CoreWindow on Windows 10 and desktop XAML Islands on Windows 11. For a Windows 10
+desktop app, start System XAML on the application's STA with
+`XamlHostingKit.XamlApplication.Start(_ => new App())` from `Main`. Create the `DesktopFlyout`, its
+content, and any tray icon in `App.OnLaunched`, after the window is ready.
+
+Add the flyout's content to `Islands`. A tray click can call
+`flyout.Show(DesktopFlyoutPosition.ForTrayIcon(tray))`. Dispose the flyout and tray icon before
+calling `XamlHostingKit.XamlApplication.Close()` to close the hosted application. The XamlHostingKit main window can host
+one `DesktopFlyout` at a time, with at most one island per flyout. Adding a second item to
+`Islands` or supplying multiple items through `IslandsSource` throws `NotSupportedException`.
+Place multiple sections inside the single island with a XAML panel. The CoreWindow path uses System XAML controls and has a
+separate compiled template for older Windows builds. On UWP, `DesktopMenuFlyout` and
+`DesktopFlyout.NavigateFocus` require Windows 10 version 1809 (build 17763) or later.
+`DesktopMenuFlyout` requires a desktop XAML Islands host.
+
+When desktop transparency is enabled, the CoreWindow backend uses DWM blur on 1507 and system
+XAML Acrylic on 1809. On x64 Windows 10 1507 through 22H2, CoreWindow opening and closing request
+the native DWM transition with a work-area clip. The first animated opening briefly waits for a
+XAML frame before starting the transition. When DWM is unavailable or rejects a request, the
+window changes visibility immediately. Swipe tracking updates a XAML transform directly, while
+release and restoration use XAML Storyboards without requesting DWM.
+A flyout anchored to the taskbar sits flush against its edge.
+
+On 1507, use the unpackaged `DesktopFlyouts.SampleApp.UwpCoreWindow` project. Set
+`ProjectPriFileName` to `resources.pri` so XamlHostingKit can load compiled XAML beside the
+executable. Its framework-dependent build requires the matching .NET Desktop Runtime in the
+guest; a Native AOT publish is self-contained. Test on the target Windows build because native
+dependencies vary by release.
+See the [UWP sample instructions](development.md#run-the-uwp-sample).
 
 ## Getting started
 
@@ -21,7 +55,7 @@ Install the package that matches your XAML stack:
 | Package | Target | Minimum Windows version |
 | --- | --- | --- |
 | `DesktopFlyouts.WinUI` | Windows App SDK / WinUI 3 desktop XAML island hosting | Windows 10, version 1809 (build 17763) |
-| `DesktopFlyouts.Uwp` | UWP / WinUI 2 desktop XAML island hosting | Windows 10, version 1903 (build 18362) |
+| `DesktopFlyouts.Uwp` | System XAML via XamlHostingKit on Windows 10 or desktop XAML Islands on Windows 11 | Windows 10, version 1507 (build 10240) for CoreWindow |
 | `DesktopFlyouts.Uno` | Uno Platform on Linux / X11 | N/A |
 
 For Windows apps, set `TargetPlatformMinVersion` in the app project and `MinVersion` in the
@@ -164,8 +198,8 @@ while (PInvoke.GetMessage(&message, HWND.Null, 0U, 0U))
 ```
 
 Dispatch later operations to the owning XAML thread when calling from another thread. The UWP
-sample combines the executable, MSIX manifest, and tray assets in
-`samples/DesktopFlyouts.SampleApp.Uwp`.
+samples use separate hosts: `samples/DesktopFlyouts.SampleApp.UwpCoreWindow` for Windows 10
+CoreWindow and `samples/DesktopFlyouts.SampleApp.Uwp` for the Windows 11 XAML Islands host.
 
 ## Sample apps
 
@@ -288,13 +322,22 @@ backdrop selection, and outer margin overrides are not part of the public flyout
 
 Applications control content inside each frame, including its padding and colors. Content is clipped
 to the frame's interior. The library defines shared surface, overlay, separator, card, and item state
-resources in each flavor's `Themes/Generic.xaml`. To reference them from application XAML, merge
+resources in each flavor's `Themes/DesktopFlyouts_ThemeResources.xaml`. To reference them from
+application XAML, merge
 `<df:DesktopFlyoutsResources />` after `XamlControlsResources`; the public dictionary class hides the
 resource URI. See the [theme resource reference](api-reference.md#theme-resources) for the complete
 example and key list. WinUI and UWP use Desktop Acrylic with the same tint and solid fallback colors.
 WinUI uses the solid fallback until its Acrylic controller attaches and whenever the controller is
-unavailable. UWP applies Acrylic through its Composition brush. Uno uses the shared solid theme
-background.
+unavailable. UWP XAML Islands flyouts use a solid background when Windows transparency effects
+are off or Acrylic is unavailable. They recheck the setting each time they open. Uno uses the
+shared solid theme background.
+
+### Flyout clicks
+
+Set `IsClickable` to true and subscribe to `Click` to make the flyout surface respond to clicks
+and taps. Buttons keep their own click behavior, and content can handle its routed `Tapped` event
+to keep a tap from reaching the flyout. The notification sample calls `HideAfterActivation()`
+from its `Click` handler.
 
 ### Closing and transitions
 
@@ -310,8 +353,9 @@ it changes. `IsOpen` becomes true after opening completes and false after closin
 - `Show` during closing queues reopening; a newer `Hide` cancels it.
 
 Call `HideAfterActivation()` after the flyout content's primary action to close with the Windows
-notification activation animation. The card scales to 90% around its center in 333 ms, then
-slides horizontally from 500 to 667 ms. The method follows the same lifecycle rules as `Hide`.
+notification activation animation. XAML Islands scale the card to 90% around its center in 333 ms,
+then slide it horizontally from 500 to 667 ms. CoreWindow uses its DWM close transition instead.
+The method follows the same lifecycle rules as `Hide`.
 
 Windows hosts also respect the system animation setting. `AutoCloseDelay` starts after opening;
 zero or negative values disable it. Changing it while open restarts the timer. With swipe dismissal
@@ -320,9 +364,14 @@ A full countdown starts when interaction ends.
 
 Swipe opposite the active popup direction and release to dismiss. Moving back below
 `SwipeDismissThreshold` before release returns the flyout to its original position. The threshold
-is measured in DIPs. Set it to `double.NaN` to use half the flyout's width or height along the
-swipe axis. Buttons and other interactive controls keep their own gestures. Construct, operate,
-and dispose the flyout on its owning UI thread.
+is measured in DIPs. Set it to `double.NaN` to use 20% of the flyout's width or height along the
+swipe axis on Windows 10 and 50% on other supported platforms. The transform follows pointer
+movement directly; XAML Storyboards animate dismissal and restoration using the Windows build
+profile.
+Controls that handle the pointer press keep their own gestures. The flyout also excludes
+common interactive controls and scroll viewers that can scroll along the swipe axis. Set
+`local:DesktopFlyout.IsSwipeDismissExcluded="True"` on a custom control or region to exclude
+it and its descendants. Construct, operate, and dispose the flyout on its owning UI thread.
 
 ## Position requests
 

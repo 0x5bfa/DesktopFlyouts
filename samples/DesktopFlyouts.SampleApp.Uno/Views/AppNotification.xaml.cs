@@ -16,6 +16,8 @@ public sealed partial class AppNotification : DesktopFlyout
 	internal AppNotification(int severity)
 	{
 		InitializeComponent();
+		IsClickable = true;
+		Click += (_, _) => HideAfterActivation();
 		IsSwipeToDismissEnabled = true;
 		SwipeDismissThreshold = double.NaN;
 		AutoCloseDelay = TimeSpan.FromSeconds(5);
@@ -36,12 +38,6 @@ public sealed partial class AppNotification : DesktopFlyout
 		(BackupResult.Severity, BackupResult.Title, BackupResult.Message, Details.Text) = result;
 	}
 
-	private void BackupResult_Tapped(object sender, TappedRoutedEventArgs e)
-	{
-		e.Handled = true;
-		HideAfterActivation();
-	}
-
 	private void Details_Click(object sender, RoutedEventArgs e)
 	{
 		var show = Details.Visibility == Visibility.Collapsed;
@@ -49,7 +45,10 @@ public sealed partial class AppNotification : DesktopFlyout
 		DetailsButton.Content = show ? "Hide details" : "View details";
 	}
 
-	private void Dismiss_Click(object sender, RoutedEventArgs e) => Hide();
+	private void Dismiss_Click(object sender, RoutedEventArgs e)
+	{
+		Hide();
+	}
 
 	private void Notification_KeyUp(object sender, KeyRoutedEventArgs e)
 	{

@@ -1,12 +1,19 @@
 {
 	"profiles": {
-		"Run (Packaged)": {
+		"Local Machine (Packaged)": {
 			"commandName": "MsixPackage",
 			"nativeDebugging": true
 		},
-		"Run (Unpackaged)": {
+		"Local Machine (Unpackaged)": {
 			"commandName": "Project",
 			"nativeDebugging": true
+		},
+		"Windows 10 22H2 (Packaged)": {
+			"commandName": "MsixPackage",
+			"nativeDebugging": true,
+			"remoteDebugEnabled": true,
+			"remoteDebugMachine": "10.100.74.101:4026",
+			"authenticationMode": "Windows"
 		}
 	}
 }

@@ -2,21 +2,69 @@
 
 ## Unreleased
 
+### UWP hosting
+
+- **Breaking change for CoreWindow:** A flyout supports only one island. Move multiple sections into
+  a panel inside that island, or provide at most one item through `IslandsSource`.
+- Port the seven UWP XAML flyout examples to the CoreWindow sample, using one island per example.
+- Add a separate XamlHostingKit settings window to the CoreWindow sample.
+
+- Use an opaque background for XAML Islands flyouts when Windows transparency effects are off
+  or Acrylic is unavailable.
+- Refresh XAML Islands flyout backgrounds on reopen so they reflect the current Windows
+  transparency setting.
+- Ship the XamlHostingKit CoreWindow backend and the existing XAML Islands backend in
+  `DesktopFlyouts.Uwp` for .NET 10. The library selects CoreWindow on Windows 10 and XAML Islands
+  on Windows 11. The separate samples each initialize their respective host.
+- Update the XamlHostingKit dependency to 0.2.0.
+- Load the UWP presenter templates from a separate Windows 10 dictionary to avoid a System XAML startup crash.
+- Keep taskbar-edge placement and native blur in the CoreWindow backend. Use DWM transitions for
+  CoreWindow opening and closing on x64 Windows 10 1507 through 22H2; show or hide immediately when
+  DWM is unavailable or rejects a request, without an HWND animation fallback.
+- Give System XAML a chance to render the first CoreWindow flyout frame before starting the
+  DWM opening transition. Complete DWM transitions through the host window's message loop so
+  dismissals can finish even if XAML stops ticking.
+- Preserve the borderless tool-window style so CoreWindow flyouts meet the taskbar edge
+  and stay out of the taskbar app list.
+- **Breaking change:** Remove the `DesktopFlyouts.XamlApplication` startup wrapper. Windows 10
+  desktop apps start and close their CoreWindow host with `XamlHostingKit.XamlApplication`; the
+  library chooses the flyout backend from the OS build.
+- Report tray callback-window and shell registration failures, and use the same module
+  instance to register and create the callback window.
+- Annotate the Windows 10 version 1809 requirement for UWP `DesktopMenuFlyout` and
+  `DesktopFlyout.NavigateFocus`. Apps targeting older builds can guard calls with
+  `OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)`.
+
 ### Flyout interaction
 
-- Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition.
+- Add opt-in `DesktopFlyout.Click` handling for clicks and taps on the flyout surface.
+- Keep child-handled presses and same-axis scrolling available to embedded controls. Use
+  `DesktopFlyout.IsSwipeDismissExcluded` to reserve gestures in custom content.
+- Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition on XAML
+  Islands; CoreWindow uses its DWM close transition.
 - Fix swipe tracking in XAML islands. Swipes follow the pointer on the active axis, settle back
   below the dismissal threshold, and leave interactive controls available. Timed swipe-enabled
   flyouts pause while hovered, keyboard-focused, pressed, or being dragged.
-- Resolve non-finite swipe thresholds to half the flyout's size along the swipe axis.
+- Apply pointer movement directly to a XAML `TranslateTransform` during swipe tracking, then use
+  XAML Storyboards for dismissal and restoration, including hosted CoreWindow on Windows 10 1507
+  without calling `Windows.UI.Composition`. Select threshold, opacity, exit distance, and restore
+  timing from the running Windows build's swipe profile.
 - Keep the remaining islands at the anchor or work-area position when items are removed from a
   stretched flyout.
 
 ### Sample apps
 
-- Open App Notification at the bottom right by default. Selecting the result or pressing Enter
-  or Space on it plays the activation exit. View details expands the result in place. A
-  half-width swipe or Delete dismisses it. Use the Windows notification duration on Windows
+- Add a separate `DesktopFlyouts.SampleApp.UwpCoreWindow` project for the Windows 10 CoreWindow
+  host. It targets build 10240 without WinUI 2.8 and contains a code-built `UserControl` with a
+  single button.
+- Set the WinUI 2.8 / XAML Islands UWP sample's minimum Windows version to build 22000.
+- Move the Windows 10 remote debug profiles to the CoreWindow sample and keep only the packaged
+  profile on the Windows 11 XAML Islands sample.
+- Load the sample's WinUI 2 dictionaries only when starting the XAML Islands host.
+- Derive the CoreWindow sample notification-area icon identifier from its executable path.
+- Open App Notification at the bottom right by default. Clicking the flyout surface or pressing
+  Enter or Space on the result plays the activation exit. View details expands the result in place. A
+  swipe past the platform threshold or Delete dismisses it. Use the Windows notification duration on Windows
   and five seconds on Uno.
 
 - Restore the Start Menu visuals and center it at the bottom, update the Notification Center and
@@ -46,11 +94,7 @@
   [API reference](docs/api-reference.md#theme-resources). Remove direct merges of the old
   `DesktopFlyout.xaml` dictionary. Merge `<df:DesktopFlyoutsResources />` into
   `Application.Resources` after `XamlControlsResources` when application XAML uses these keys.
-  Presenter styles live in `Themes/Generic.xaml`.
-- **Breaking change:** The UWP package now declares Windows 10 version 1903 (build 18362) as
-  its minimum, matching the system XAML hosting APIs it uses. Set the app project's minimum
-  OS version and the package manifest's `MinVersion` to `10.0.18362.0` or later. The WinUI
-  package declares Windows 10 version 1809 (build 17763) as its minimum.
+  Presenter styles live in `Themes/DesktopFlyouts.xaml`.
 - **Breaking change:** `DesktopMenuFlyout` now derives from `DependencyObject` and exposes a
   typed `IList<MenuFlyoutItemBase>` as `Items`. Continue declaring XAML menu items directly or
   populate `Items` in code in place of `ItemsSource`. Remove styles and templates targeting
@@ -59,12 +103,20 @@
 - Keep `DesktopMenuFlyout.IsOpen` aligned with the Windows menu and reopen after native close
   completes. On Uno / X11, rapid show requests use the latest screen point.
 - Include the compiled flyout templates in the UWP NuGet package so apps can load the default styles.
-- Merge presenter styles and shared theme resources into each flavor's `Themes/Generic.xaml`.
+- Select explicit Windows 10 or Windows 11 presenter styles by OS build. Uno uses the Linux styles.
+  Load the styles from `Themes/DesktopFlyouts.xaml` and theme resources from
+  `Themes/DesktopFlyouts_ThemeResources.xaml`.
 - Share acrylic color and opacity settings across WinUI and UWP. Keep WinUI island backgrounds
   opaque when the acrylic controller cannot render the material on its target.
 - Expose standardized theme-aware surface, overlay, separator, card, and item-state resources from
   all library flavors. Apply the surface background and border resources to islands by default, with
   system window and text colors in the high-contrast theme.
+- Document XAML API availability and the built-in volume and network flyouts on Windows 10
+  1507, 1809, and 1903 in the [Windows 10 flyout research](docs/windows-compatibility-research.md).
+- Document the [Windows 10 1507 shell flyout activation path](docs/windows-compatibility-research.md#activation-request-and-experience-selection)
+  and the options for opening a system flyout or showing an app-owned flyout.
+- Retire the separate 1507 native UWP probe. Use the unified UWP sample's
+  CoreWindow startup and unpackaged profiles to test desktop hosting on Windows 10.
 
 ## [4.0.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.0.0)
 

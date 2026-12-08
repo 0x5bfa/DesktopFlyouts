@@ -26,11 +26,14 @@ public sealed partial class SampleIslandDataSource : ObservableCollection<Sample
 		Add(new() { Title = "Design assets", Detail = "Complete · 12 MB", Progress = 100 });
 	}
 
-	internal void AddTransfer() => Add(new()
+	internal void AddTransfer()
 	{
-		Title = $"Project export {_nextTransfer++}.zip",
-		Detail = "Queued · waiting to upload",
-	});
+		Add(new()
+		{
+			Title = $"Project export {_nextTransfer++}.zip",
+			Detail = "Queued · waiting to upload",
+		});
+	}
 
 	internal void ClearCompleted()
 	{

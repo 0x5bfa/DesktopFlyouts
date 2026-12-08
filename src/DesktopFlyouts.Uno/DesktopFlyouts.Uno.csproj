@@ -69,8 +69,8 @@
 
 	<Import Project="..\DesktopFlyouts.Shared\DesktopFlyouts.Shared.projitems" Label="Shared" />
 	<ItemGroup>
-		<Page Include="Themes\Generic.xaml" />
-		<Page Include="Themes\DesktopFlyoutResources.xaml" />
+		<Page Include="Themes\DesktopFlyouts.xaml" />
+		<Page Include="Themes\DesktopFlyouts_ThemeResources.xaml" />
 	</ItemGroup>
 
 </Project>

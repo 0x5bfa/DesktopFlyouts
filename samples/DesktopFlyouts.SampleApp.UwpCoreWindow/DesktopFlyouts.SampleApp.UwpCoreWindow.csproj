@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows$(TargetWindowsVersion)</TargetFramework>
+		<SupportedOSPlatformVersion>10.0.10240.0</SupportedOSPlatformVersion>
+		<TargetPlatformMinVersion>10.0.10240.0</TargetPlatformMinVersion>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<EnableMsixTooling>true</EnableMsixTooling>
+
+		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN;UWP;UWP_COREWINDOW</DefineConstants>
+
+		<UseUwp>true</UseUwp>
+		<UseUwpTools>true</UseUwpTools>
+		<DisableEmbeddedXbf>false</DisableEmbeddedXbf>
+		<!-- XamlHostingKit loads resources.pri beside the executable in unpackaged apps. -->
+		<ProjectPriFileName>resources.pri</ProjectPriFileName>
+
+		<WindowsKitsXamlCompilerTargetsPath Condition="!Exists('$(WindowsKitsXamlCompilerTargetsPath)') And Exists('$(MSBuildProgramFiles32)\Windows Kits\10\bin\$(TargetWindowsVersion)\XamlCompiler\Microsoft.Windows.UI.Xaml.Common.targets')">$(MSBuildProgramFiles32)\Windows Kits\10\bin\$(TargetWindowsVersion)\XamlCompiler\Microsoft.Windows.UI.Xaml.Common.targets</WindowsKitsXamlCompilerTargetsPath>
+
+	</PropertyGroup>
+
+	<ItemGroup>
+		<AppxTargetDeviceFamilyItem Include="Windows.Desktop" />
+		<Manifest Include="Package.appxmanifest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="..\DesktopFlyouts.SampleApp.Uwp\Assets\**" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+		<Content Update="..\DesktopFlyouts.SampleApp.Uwp\Assets\Tray.ico" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" />
+		<PackageReference Include="Microsoft.Windows.CsWinRT" />
+		<PackageReference Include="XamlHostingKit" />
+		<ProjectReference Include="..\..\src\DesktopFlyouts.Uwp\DesktopFlyouts.Uwp.csproj" AdditionalProperties="WindowsKitsXamlCompilerTargetsPath=$(WindowsKitsXamlCompilerTargetsPath)" />
+	</ItemGroup>
+
+	<Import Project="..\DesktopFlyouts.SampleApp.Shared\DesktopFlyouts.SampleApp.Shared.projitems" Label="Shared" />
+
+</Project>

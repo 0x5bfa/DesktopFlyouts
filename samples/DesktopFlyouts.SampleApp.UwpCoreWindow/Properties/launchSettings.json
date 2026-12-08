@@ -1,0 +1,36 @@
+{
+  "profiles": {
+    "Local Machine (Unpackaged)": {
+      "commandName": "Project",
+      "nativeDebugging": true
+    },
+    "Windows 10 1507 (Unpackaged)": {
+      "commandName": "Project",
+      "nativeDebugging": true,
+      "remoteDebugEnabled": true,
+      "remoteDebugMachine": "10.100.40.0:4026",
+      "authenticationMode": "Windows"
+    },
+    "Windows 10 1809 (Unpackaged)": {
+      "commandName": "Project",
+      "nativeDebugging": true,
+      "remoteDebugEnabled": true,
+      "remoteDebugMachine": "10.100.69.99:4026",
+      "authenticationMode": "Windows"
+    },
+    "Windows 10 1903 (Unpackaged)": {
+      "commandName": "Project",
+      "nativeDebugging": true,
+      "remoteDebugEnabled": true,
+      "remoteDebugMachine": "10.100.19.3:4026",
+      "authenticationMode": "Windows"
+    },
+    "Windows 10 22H2 (Unpackaged)": {
+      "commandName": "Project",
+      "nativeDebugging": true,
+      "remoteDebugEnabled": true,
+      "remoteDebugMachine": "10.100.74.101:4026",
+      "authenticationMode": "Windows"
+    }
+  }
+}

@@ -1,0 +1,223 @@
+// Copyright (c) 0x5BFA. All rights reserved.
+// Licensed under the MIT license.
+
+using System;
+using System.Collections.Generic;
+using Windows.Foundation;
+
+#if UWP
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
+#elif WASDK
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+#endif
+
+namespace DesktopFlyouts;
+
+/// <summary>The private visual and item-generation layer of a desktop flyout.</summary>
+internal sealed partial class DesktopFlyoutPresenter : ItemsControl
+{
+	internal const string RootGridPartName = "PART_RootGrid";
+
+	private readonly HashSet<DesktopFlyoutIslandPresenter> _containers = [];
+	private SizeSnapshot _lastSize;
+	private Size _viewportLimit = new(double.PositiveInfinity, double.PositiveInfinity);
+	internal DesktopFlyout Owner { get; }
+	internal Grid? RootGrid { get; private set; }
+	internal IEnumerable<DesktopFlyoutIslandPresenter> Containers
+	{
+		get
+		{
+			return _containers;
+		}
+	}
+
+	internal event EventHandler? TemplateChanged;
+	internal event EventHandler? LayoutInvalidated;
+
+	internal DesktopFlyoutPresenter(DesktopFlyout owner)
+	{
+		Style = DesktopFlyoutsResources.GetPresenterStyle("DesktopFlyoutPresenterStyle");
+		Owner = owner;
+
+		ApplyConfiguration();
+		LayoutUpdated += OnLayoutUpdated;
+	}
+
+	protected override void OnApplyTemplate()
+	{
+		base.OnApplyTemplate();
+
+		RootGrid = GetTemplateChild(RootGridPartName) as Grid
+			?? throw new InvalidOperationException("The library flyout template has no root grid.");
+
+		TemplateChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	protected override bool IsItemItsOwnContainerOverride(object item)
+	{
+		return false;
+	}
+
+	protected override DependencyObject GetContainerForItemOverride()
+	{
+		return new DesktopFlyoutIslandPresenter(Owner);
+	}
+
+	protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
+	{
+		base.PrepareContainerForItemOverride(element, item);
+		var container = (DesktopFlyoutIslandPresenter)element;
+		container.SetItem(item);
+		_containers.Add(container);
+	}
+
+	protected override void ClearContainerForItemOverride(DependencyObject element, object item)
+	{
+		var container = (DesktopFlyoutIslandPresenter)element;
+		container.ClearItem();
+		_containers.Remove(container);
+		base.ClearContainerForItemOverride(element, item);
+	}
+
+	protected override void OnItemsChanged(object e)
+	{
+		base.OnItemsChanged(e);
+		InvalidateLayout();
+	}
+
+	private void OnLayoutUpdated(object? sender, object e)
+	{
+		var size = new SizeSnapshot(DesiredSize.Width, DesiredSize.Height, ActualWidth, ActualHeight);
+		if (size != _lastSize)
+		{
+			_lastSize = size;
+			LayoutInvalidated?.Invoke(this, EventArgs.Empty);
+		}
+	}
+
+	internal void ApplyConfiguration()
+	{
+		MinWidth = Math.Min(Owner.MinWidth, _viewportLimit.Width);
+		MinHeight = Math.Min(Owner.MinHeight, _viewportLimit.Height);
+		MaxWidth = Math.Min(Math.Max(Owner.MinWidth, Owner.MaxWidth), _viewportLimit.Width);
+		MaxHeight = Math.Min(Math.Max(Owner.MinHeight, Owner.MaxHeight), _viewportLimit.Height);
+		Width = double.IsNaN(Owner.Width) ? double.NaN : Math.Max(MinWidth, Math.Min(MaxWidth, Owner.Width));
+		Height = double.IsNaN(Owner.Height) ? double.NaN : Math.Max(MinHeight, Math.Min(MaxHeight, Owner.Height));
+		HorizontalAlignment = Owner.HorizontalAlignment;
+		VerticalAlignment = Owner.VerticalAlignment;
+		ItemTemplate = Owner.IslandTemplate;
+		ItemTemplateSelector = Owner.IslandTemplateSelector;
+		var source = Owner.IslandsSource ?? Owner.Islands;
+		if (!ReferenceEquals(ItemsSource, source))
+		{
+			ItemsSource = source;
+		}
+
+		foreach (var container in _containers)
+		{
+			container.RefreshContent();
+		}
+
+		InvalidateLayout();
+	}
+
+	internal void SetViewportLimit(Size size)
+	{
+		if (_viewportLimit == size)
+		{
+			return;
+		}
+
+		_viewportLimit = size;
+		ApplyConfiguration();
+	}
+
+	internal double GetMainAxisBudget(bool isVertical)
+	{
+		return isVertical
+		? (double.IsNaN(Height) ? MaxHeight : Height)
+		: (double.IsNaN(Width) ? MaxWidth : Width);
+	}
+
+	internal void InvalidateLayout()
+	{
+		InvalidateMeasure();
+		InvalidatePanels(this);
+		LayoutInvalidated?.Invoke(this, EventArgs.Empty);
+	}
+
+	private static void InvalidatePanels(DependencyObject element)
+	{
+		if (element is DesktopFlyoutIslandsPanel panel)
+		{
+			panel.InvalidateMeasure();
+			panel.InvalidateArrange();
+			return;
+		}
+		for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+		{
+			InvalidatePanels(VisualTreeHelper.GetChild(element, index));
+		}
+	}
+
+	internal void UpdateFlyoutTheme(bool forceBackdropUpdate = false)
+	{
+		RequestedTheme = TaskbarTheme.IsLight() ? ElementTheme.Light : ElementTheme.Dark;
+		foreach (var container in _containers)
+		{
+			container.UpdateChrome(forceBackdropUpdate);
+		}
+	}
+
+	internal void ReleasePresentationResources()
+	{
+		foreach (var container in _containers)
+		{
+			container.ClearOwnerBackdrop();
+		}
+	}
+
+	internal void ClearItems()
+	{
+		ItemsSource = null;
+		foreach (var container in _containers)
+		{
+			container.ClearItem();
+		}
+
+		_containers.Clear();
+	}
+
+	private readonly struct SizeSnapshot
+	{
+		internal SizeSnapshot(double desiredWidth, double desiredHeight, double actualWidth, double actualHeight)
+		{
+			DesiredWidth = desiredWidth;
+			DesiredHeight = desiredHeight;
+			ActualWidth = actualWidth;
+			ActualHeight = actualHeight;
+		}
+
+		internal double DesiredWidth { get; }
+		internal double DesiredHeight { get; }
+		internal double ActualWidth { get; }
+		internal double ActualHeight { get; }
+		public static bool operator !=(SizeSnapshot left, SizeSnapshot right) =>
+			left.DesiredWidth != right.DesiredWidth || left.DesiredHeight != right.DesiredHeight ||
+			left.ActualWidth != right.ActualWidth || left.ActualHeight != right.ActualHeight;
+		public static bool operator ==(SizeSnapshot left, SizeSnapshot right) => !(left != right);
+		public override bool Equals(object? obj)
+		{
+			return obj is SizeSnapshot other && this == other;
+		}
+
+		public override int GetHashCode()
+		{
+			return DesiredWidth.GetHashCode() ^ DesiredHeight.GetHashCode() ^ ActualWidth.GetHashCode() ^ ActualHeight.GetHashCode();
+		}
+	}
+}
