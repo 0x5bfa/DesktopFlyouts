@@ -6,6 +6,8 @@
 
 - Use an opaque background for XAML Islands flyouts when Windows transparency effects are off
   or Acrylic is unavailable.
+- Refresh XAML Islands flyout backgrounds on reopen so they reflect the current Windows
+  transparency setting.
 - Ship the XamlHostingKit CoreWindow backend and the existing XAML Islands backend in
   `DesktopFlyouts.Uwp` for .NET 10. The library selects CoreWindow on Windows 10 and XAML Islands
   on Windows 11. The separate samples each initialize their respective host.

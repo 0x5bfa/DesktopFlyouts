@@ -189,7 +189,12 @@ public partial class DesktopFlyout
 #if !HAS_UNO
 			PrepareHostLayout();
 #endif
+#if UWP
+			// A hidden island can keep its brush connected across transparency changes.
+			Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
+#else
 			Presenter.UpdateFlyoutTheme();
+#endif
 			MeasureFlyoutLayout();
 			UpdateFocusSuppression();
 			_activePopupDirection = UpdateFlyoutRegion(shouldActivateOnOpen);

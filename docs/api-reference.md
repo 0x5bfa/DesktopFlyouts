@@ -76,7 +76,8 @@ The platform dictionaries are the source of truth for resource names and default
 
 Applications can override resources in their theme dictionaries. Windows applies Acrylic to the
 island surface. UWP XAML Islands use an opaque background when Windows transparency effects
-are off or Acrylic is unavailable. Uno uses its solid theme background.
+are off or Acrylic is unavailable. They recheck the transparency setting each time they open.
+Uno uses its solid theme background.
 
 ## DesktopFlyout
 
