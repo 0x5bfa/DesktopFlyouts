@@ -39,7 +39,10 @@ the native DWM transition with a work-area clip. The first animated opening brie
 XAML frame before starting the transition. When DWM is unavailable or rejects a request, the
 window changes visibility immediately. Swipe tracking updates a XAML transform directly, while
 release and restoration use XAML Storyboards without requesting DWM.
-A flyout anchored to the taskbar sits flush against its edge.
+`IsFloating` defaults to `false` on CoreWindow. The flyout uses the full work area without
+outer insets. Set `IsFloating = true` for a floating surface such as a notification.
+The Windows 10 frame omits the border along sides where the displayed island touches the
+taskbar or a screen edge, independently of the animation direction.
 
 On 1507, use the unpackaged `DesktopFlyouts.SampleApp.UwpCoreWindow` project. Set
 `ProjectPriFileName` to `resources.pri` so XamlHostingKit can load compiled XAML beside the
@@ -315,7 +318,8 @@ reopening it. Changes during opening are applied after the transition.
 ### Consistent outer appearance
 
 The template uses an 8-DIP corner radius, a platform shadow, 12-DIP island spacing, a 12-DIP shadow
-margin outside the presenter, and a 12-DIP visible screen-edge gap. The surface background and
+margin outside the presenter, and a 12-DIP visible screen-edge gap when `IsFloating` is `true`.
+The flag defaults to `true` outside the Windows 10 CoreWindow host. The surface background and
 border use shared theme resources; the border is 1 DIP normally and 2 DIP in high contrast. The
 islands panel adds no outer inset. Presenter styles, container styles, custom frame templates,
 backdrop selection, and outer margin overrides are not part of the public flyout API.

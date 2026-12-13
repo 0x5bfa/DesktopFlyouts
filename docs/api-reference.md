@@ -128,6 +128,7 @@ leaves unused space follows the requested anchor or work-area position along tha
 | `ActivationMode` | `DesktopFlyoutActivationMode` | `Activate` | Get/set, DP | Controls foreground activation and keyboard focus. |
 | `AutoCloseDelay` | `TimeSpan` | `TimeSpan.Zero` | Get/set, DP | Automatic close delay after opening. Zero or negative disables it. When swipe dismissal is enabled, hover, keyboard focus, pointer presses, and drags defer the countdown. |
 | `IsTransitionAnimationEnabled` | `bool` | `true` | Get/set, DP | Enables opening and closing animations. Windows hosts also respect the system animation setting. |
+| `IsFloating` | `bool` | `false` on Windows 10 CoreWindow, `true` elsewhere | Get/set, DP | Enables the library's outer placement insets. |
 | `IsClickable` | `bool` | `false` | Get/set, DP | Enables the `Click` event on the flyout surface. |
 | `IsSwipeToDismissEnabled` | `bool` | `false` | Get/set, DP | Enables dismissal by swiping opposite the active popup direction. The library selects the animation for the Windows build. |
 | `SwipeDismissThreshold` | `double` | `80.0` | Get/set, DP | Required distance in DIPs at release, constrained by the available dismiss distance. NaN or infinity uses 20% of the flyout's size along the swipe axis on Windows 10 and 50% on other supported platforms. |
@@ -138,8 +139,10 @@ an element and its descendants as swipe sources. Set it in XAML or use
 
 Background, border, corner radius, shadow, outer margin, presenter/container styles, and templates
 are not public configuration points. Library chrome uses a private dictionary, system theme and
-accessibility behavior, 12-DIP island spacing, a 12-DIP visible screen-edge gap, and a separately
+accessibility behavior, 12-DIP island spacing, a 12-DIP visible screen-edge gap when floating, and a separately
 reserved 12-DIP shadow margin outside the presenter. The islands panel adds no outer inset.
+On CoreWindow, the island frame omits its border where it touches the taskbar or a screen edge.
+The border follows the final placement independently of the transition direction.
 There are no inherited FrameworkElement dimensions, DataContext, Resources, or Style on this type.
 
 ### Events

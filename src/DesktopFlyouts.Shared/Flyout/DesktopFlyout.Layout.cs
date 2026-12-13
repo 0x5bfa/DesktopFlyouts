@@ -90,8 +90,9 @@ public partial class DesktopFlyout
 		var shadow = Math.Ceiling(HostShadowMargin * scale);
 		var regionWidth = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Width * scale - 2 * shadow), workArea.Width)));
 		var regionHeight = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Height * scale - 2 * shadow), workArea.Height)));
+		var request = GetPositionWithAnchorGap(scale);
 		var resolvedPosition = DesktopFlyoutPositionResolver.Resolve(
-			GetPositionWithAnchorGap(scale),
+			request,
 			workArea,
 			new Size(regionWidth, regionHeight));
 		var visualBounds = resolvedPosition.Bounds;
@@ -113,6 +114,10 @@ public partial class DesktopFlyout
 			_layoutPanel.Height = bounds.Height / scale;
 			_layoutPanel.Arrange(new(0, 0, _layoutPanel.Width, _layoutPanel.Height));
 			_layoutPanel.UpdateLayout();
+			foreach (var island in Presenter.Containers)
+			{
+				island.UpdateCoreWindowBorder(_layoutPanel, visualBounds, scale, _monitorReferenceBounds, _coreWindowTaskbarBounds);
+			}
 			return resolvedPosition.TransitionDirection;
 		}
 #endif
@@ -185,18 +190,8 @@ public partial class DesktopFlyout
 
 	private Rectangle GetVisualWorkArea(double scale)
 	{
-		var area = DesktopFlyoutChromeMetrics.InsetWorkArea(_activeWorkArea, scale);
-		if (_placeAgainstAnchor && _effectivePosition is not null)
-		{
-			area = _effectivePosition.AnchorSide switch
-			{
-				DesktopFlyoutAnchorSide.Above => Rectangle.FromLTRB(area.Left, area.Top, area.Right, _activeWorkArea.Bottom),
-				DesktopFlyoutAnchorSide.Below => Rectangle.FromLTRB(area.Left, _activeWorkArea.Top, area.Right, area.Bottom),
-				DesktopFlyoutAnchorSide.Left => Rectangle.FromLTRB(area.Left, area.Top, _activeWorkArea.Right, area.Bottom),
-				_ => Rectangle.FromLTRB(_activeWorkArea.Left, area.Top, area.Right, area.Bottom),
-			};
-		}
-		return area;
+		var adjacentSide = _placeAgainstAnchor ? _effectivePosition?.AnchorSide : null;
+		return DesktopFlyoutChromeMetrics.InsetWorkArea(_activeWorkArea, scale, adjacentSide, IsFloating);
 	}
 
 #if !HAS_UNO

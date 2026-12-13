@@ -317,7 +317,13 @@ internal partial class RootViewModel : ObservableObject
 
 	private void ExecuteToggleFlyoutOpenCommand()
 	{
+#if UWP_COREWINDOW
+		var useTrayAnchor = _sampleKind is DesktopFlyoutSampleKind.ControlCenter
+			&& SelectedPositionIndex == (int)_sampleConfiguration.Position;
+		TrayIconManager.Default.ToggleFlyout(GetPreviewPosition(), useTrayAnchor);
+#else
 		TrayIconManager.Default.ToggleFlyout(GetPreviewPosition());
+#endif
 	}
 
 	private void ApplySampleConfiguration(DesktopFlyoutSampleKind kind)

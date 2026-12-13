@@ -17,6 +17,7 @@ public sealed partial class AppNotification : DesktopFlyout
 	internal AppNotification(int severity)
 	{
 		InitializeComponent();
+		IsFloating = true;
 		IsClickable = true;
 		Click += (_, _) => HideAfterActivation();
 		IsSwipeToDismissEnabled = true;

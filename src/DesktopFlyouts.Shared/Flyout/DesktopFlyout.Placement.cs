@@ -31,6 +31,7 @@ public partial class DesktopFlyout
 	private Rectangle _activeWorkArea;
 #if UWP
 	private Rectangle _coreWindowTransitionClip;
+	private Rectangle? _coreWindowTaskbarBounds;
 #endif
 	private bool _placeAgainstAnchor;
 #if !HAS_UNO
@@ -43,7 +44,7 @@ public partial class DesktopFlyout
 	private DesktopFlyoutPosition GetPositionWithAnchorGap(double scale)
 	{
 		var request = _effectivePosition ?? DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
-		if (request.Anchor is Rectangle anchor && !_placeAgainstAnchor)
+		if (IsFloating && request.Anchor is Rectangle anchor && !_placeAgainstAnchor)
 		{
 			var gap = (int)Math.Ceiling(DesktopFlyoutChromeMetrics.AnchorGap * scale);
 			anchor.Offset(request.AnchorSide switch { DesktopFlyoutAnchorSide.Left => -gap, DesktopFlyoutAnchorSide.Right => gap, _ => 0 },
@@ -129,6 +130,20 @@ public partial class DesktopFlyout
 
 		var trayBounds = position.IsTaskbarAnchor ? position.Anchor : null;
 		var reference = position.Anchor ?? _monitorReferenceBounds;
+#if UWP
+		if (UsesCoreWindow && trayBounds is null && position.Anchor.HasValue)
+		{
+			// A line on a shared monitor boundary belongs to the side where the flyout opens.
+			if (position.AnchorSide == DesktopFlyoutAnchorSide.Left && reference.Width == 0)
+			{
+				reference.Offset(-1, 0);
+			}
+			else if (position.AnchorSide == DesktopFlyoutAnchorSide.Above && reference.Height == 0)
+			{
+				reference.Offset(0, -1);
+			}
+		}
+#endif
 		Rectangle monitorBounds;
 		Rectangle workArea;
 		TaskbarEdge? taskbarEdge = null;
@@ -183,7 +198,6 @@ public partial class DesktopFlyout
 #if UWP
 		if (UsesCoreWindow)
 		{
-			placeAgainstAnchor |= trayBounds.HasValue && taskbarEdge.HasValue;
 			scale = CoreWindowHostWindow.GetMonitorScale(monitorBounds);
 		}
 #endif
@@ -191,6 +205,9 @@ public partial class DesktopFlyout
 			|| _effectivePosition?.Anchor != position.Anchor || _effectivePosition?.AnchorSide != position.AnchorSide
 			|| _effectivePosition?.AnchorAlignment != position.AnchorAlignment || _effectivePosition?.WorkAreaPosition != position.WorkAreaPosition
 			|| _placeAgainstAnchor != placeAgainstAnchor
+#if UWP
+			|| (UsesCoreWindow && _coreWindowTaskbarBounds != taskbarBounds)
+#endif
 			|| _lastLayoutScale != scale;
 		if (apply)
 		{
@@ -199,6 +216,7 @@ public partial class DesktopFlyout
 			_activeWorkArea = workArea;
 #if UWP
 			_coreWindowTransitionClip = transitionClip;
+			_coreWindowTaskbarBounds = taskbarBounds;
 #endif
 			_monitorReferenceBounds = monitorBounds;
 			_lastLayoutScale = scale;

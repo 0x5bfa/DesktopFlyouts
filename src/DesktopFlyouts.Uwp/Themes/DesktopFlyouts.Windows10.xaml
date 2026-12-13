@@ -24,6 +24,8 @@
         </Setter>
     </Style>
 
+    <SolidColorBrush x:Key="Windows10DesktopFlyoutBorderBrush" Color="#FF444444" />
+
     <Style x:Key="Windows10DesktopFlyoutIslandPresenterStyle" TargetType="local:DesktopFlyoutIslandPresenter">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -32,18 +34,72 @@
             <Setter.Value>
                 <ControlTemplate TargetType="local:DesktopFlyoutIslandPresenter">
                     <Grid x:Name="PART_RootGrid" Background="#FF202020">
-                        <Border BorderBrush="#FF444444" BorderThickness="1">
-                            <ContentPresenter
-                                x:Name="PART_MainContentPresenter"
-                                Margin="0"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch"
-                                VerticalContentAlignment="Stretch"
-                                Content="{TemplateBinding Content}"
-                                ContentTemplate="{TemplateBinding ContentTemplate}"
-                                ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}" />
-                        </Border>
+                        <ContentPresenter
+                            x:Name="PART_MainContentPresenter"
+                            Margin="1"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}" />
+                        <Grid IsHitTestVisible="False">
+                            <Border
+                                x:Name="LeftLine"
+                                Width="1"
+                                HorizontalAlignment="Left"
+                                Background="{StaticResource Windows10DesktopFlyoutBorderBrush}" />
+                            <Border
+                                x:Name="TopLine"
+                                Height="1"
+                                VerticalAlignment="Top"
+                                Background="{StaticResource Windows10DesktopFlyoutBorderBrush}" />
+                            <Border
+                                x:Name="RightLine"
+                                Width="1"
+                                HorizontalAlignment="Right"
+                                Background="{StaticResource Windows10DesktopFlyoutBorderBrush}" />
+                            <Border
+                                x:Name="BottomLine"
+                                Height="1"
+                                VerticalAlignment="Bottom"
+                                Background="{StaticResource Windows10DesktopFlyoutBorderBrush}" />
+                        </Grid>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="LeftStates">
+                                <VisualState x:Name="LeftVisible" />
+                                <VisualState x:Name="LeftHidden">
+                                    <VisualState.Setters>
+                                        <Setter Target="LeftLine.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="TopStates">
+                                <VisualState x:Name="TopVisible" />
+                                <VisualState x:Name="TopHidden">
+                                    <VisualState.Setters>
+                                        <Setter Target="TopLine.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="RightStates">
+                                <VisualState x:Name="RightVisible" />
+                                <VisualState x:Name="RightHidden">
+                                    <VisualState.Setters>
+                                        <Setter Target="RightLine.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="BottomStates">
+                                <VisualState x:Name="BottomVisible" />
+                                <VisualState x:Name="BottomHidden">
+                                    <VisualState.Setters>
+                                        <Setter Target="BottomLine.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

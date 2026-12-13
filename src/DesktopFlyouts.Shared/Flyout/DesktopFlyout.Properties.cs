@@ -33,6 +33,11 @@ public partial class DesktopFlyout
 	[GeneratedDependencyProperty(DefaultValue = true)]
 	public partial bool IsTransitionAnimationEnabled { get; set; }
 
+	/// <summary>Gets or sets whether the flyout uses the library's outer placement insets.</summary>
+	/// <value>The default is <see langword="false"/> on Windows 10 CoreWindow and <see langword="true"/> elsewhere.</value>
+	[GeneratedDependencyProperty(DefaultValueCallback = nameof(GetDefaultIsFloating))]
+	public partial bool IsFloating { get; set; }
+
 	/// <summary>Gets or sets whether the flyout surface raises <see cref="Click"/> when tapped.</summary>
 	/// <value>The default is <see langword="false"/>.</value>
 	[GeneratedDependencyProperty(DefaultValue = false)]
@@ -303,6 +308,20 @@ public partial class DesktopFlyout
 	private static TimeSpan GetDefaultAutoCloseDelay()
 	{
 		return TimeSpan.Zero;
+	}
+
+	private static bool GetDefaultIsFloating()
+	{
+#if UWP
+		return UsesXamlIslands;
+#else
+		return true;
+#endif
+	}
+
+	partial void OnIsFloatingPropertyChanged(DependencyPropertyChangedEventArgs e)
+	{
+		InvalidatePlacement();
 	}
 
 	private void OnDimensionChanged(DependencyProperty property, DependencyPropertyChangedEventArgs e, bool allowAuto, bool allowInfinity)

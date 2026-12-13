@@ -4,6 +4,11 @@
 
 ### UWP hosting
 
+- Add `DesktopFlyout.IsFloating` to select the library's outer placement insets.
+  **Behavior change for Windows 10 CoreWindow:** The default is now `false`. Set
+  `IsFloating = true` on surfaces that should keep the floating inset, such as toasts. Omit the
+  Windows 10 border where the island touches the taskbar or a screen edge.
+
 - **Breaking change for CoreWindow:** A flyout supports only one island. Move multiple sections into
   a panel inside that island, or provide at most one item through `IslandsSource`.
 - Port the seven UWP XAML flyout examples to the CoreWindow sample, using one island per example.

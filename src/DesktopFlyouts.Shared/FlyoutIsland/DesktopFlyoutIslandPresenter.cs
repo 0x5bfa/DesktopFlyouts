@@ -5,6 +5,8 @@ using System;
 using System.Numerics;
 #if UWP
 using Windows.UI;
+using DrawingRectangle = System.Drawing.Rectangle;
+using Rect = Windows.Foundation.Rect;
 #endif
 
 #if UWP
@@ -36,6 +38,9 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	private DesktopFlyoutIsland? _definition;
 	private Grid? _root;
 	private ContentPresenter? _contentPresenter;
+#if UWP
+	private DesktopFlyoutContactEdges _frameBorderEdges;
+#endif
 	private bool _hasItem;
 #if !HAS_UNO
 	private CompositionRoundedRectangleGeometry? _clipGeometry;
@@ -135,6 +140,9 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 			?? throw new InvalidOperationException($"Could not find PART_RootGrid in the given {nameof(DesktopFlyoutIslandPresenter)}'s style.");
 		_contentPresenter = GetTemplateChild("PART_MainContentPresenter") as ContentPresenter
 			?? throw new InvalidOperationException("The library island template has no main content presenter.");
+#if UWP
+		_frameBorderEdges = DesktopFlyoutContactEdges.None;
+#endif
 
 		_root.SizeChanged += (_, _) => UpdateContentClip();
 		_contentPresenter.SizeChanged += (_, _) => UpdateContentClip();
@@ -157,6 +165,50 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 
 		UpdateChrome();
 	}
+
+#if UWP
+	internal void UpdateCoreWindowBorder(UIElement host, DrawingRectangle windowBounds, double scale,
+		DrawingRectangle screen, DrawingRectangle? taskbar)
+	{
+		if (_root is null)
+		{
+			return;
+		}
+
+		var edges = DesktopFlyoutContactEdges.None;
+		if (ActualWidth > 0 && ActualHeight > 0)
+		{
+			var frame = TransformToVisual(host).TransformBounds(new Rect(0, 0, ActualWidth, ActualHeight));
+			var physicalFrame = DrawingRectangle.FromLTRB(
+				windowBounds.Left + (int)Math.Round(frame.Left * scale),
+				windowBounds.Top + (int)Math.Round(frame.Top * scale),
+				windowBounds.Left + (int)Math.Round(frame.Right * scale),
+				windowBounds.Top + (int)Math.Round(frame.Bottom * scale));
+			edges = DesktopFlyoutChromeMetrics.GetContactEdges(physicalFrame, screen, taskbar);
+		}
+		if (_frameBorderEdges == edges)
+		{
+			return;
+		}
+
+		UpdateEdge(DesktopFlyoutContactEdges.Left, "LeftVisible", "LeftHidden");
+		UpdateEdge(DesktopFlyoutContactEdges.Top, "TopVisible", "TopHidden");
+		UpdateEdge(DesktopFlyoutContactEdges.Right, "RightVisible", "RightHidden");
+		UpdateEdge(DesktopFlyoutContactEdges.Bottom, "BottomVisible", "BottomHidden");
+
+		void UpdateEdge(DesktopFlyoutContactEdges edge, string visible, string hidden)
+		{
+			if (((_frameBorderEdges ^ edges) & edge) == 0)
+			{
+				return;
+			}
+			if (VisualStateManager.GoToState(this, (edges & edge) == 0 ? visible : hidden, useTransitions: false))
+			{
+				_frameBorderEdges ^= edge;
+			}
+		}
+	}
+#endif
 
 	internal void UpdateChrome(bool force = false)
 	{

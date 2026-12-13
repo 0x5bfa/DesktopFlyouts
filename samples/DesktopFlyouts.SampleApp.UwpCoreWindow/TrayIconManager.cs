@@ -124,7 +124,14 @@ internal sealed class TrayIconManager : IDisposable
 		}
 	}
 
-	internal void ToggleFlyout(DesktopFlyoutPosition position) => Post(() => Toggle(position));
+	internal void ToggleFlyout(DesktopFlyoutPosition position, bool useTrayAnchor) => Post(() =>
+	{
+		if (useTrayAnchor && _tray is { } tray && tray.TryGetBounds(out _))
+		{
+			position = DesktopFlyoutPosition.ForTrayIcon(tray);
+		}
+		Toggle(position);
+	});
 
 	private void Toggle(DesktopFlyoutPosition position)
 	{
