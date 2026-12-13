@@ -13,8 +13,7 @@
             x:Name="BackupResult"
             IsClosable="False"
             IsOpen="True"
-            IsTabStop="True"
-            Tapped="BackupResult_Tapped" />
+            IsTabStop="True" />
         <StackPanel Orientation="Horizontal" Spacing="8">
             <Button
                 x:Name="DetailsButton"

@@ -1,0 +1,45 @@
+<local:DesktopFlyout
+    x:Class="DesktopFlyouts.ControlCenter"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:DesktopFlyouts"
+    Width="360">
+    <local:DesktopFlyoutIsland>
+        <StackPanel>
+            <StackPanel Margin="20">
+                <TextBlock
+                    FontSize="24"
+                    FontWeight="SemiBold"
+                    Text="Control Center" />
+                <StackPanel x:Name="QuickSettings">
+                    <Button
+                        x:Name="WifiButton"
+                        Click="Wifi_Click"
+                        Content="Wi-Fi · Studio" />
+                    <ToggleSwitch Header="Bluetooth" IsOn="True" />
+                    <ToggleSwitch Header="Focus mode" />
+                </StackPanel>
+                <StackPanel
+                    x:Name="Networks"
+                   
+                    Visibility="Collapsed">
+                    <Button Click="Back_Click" Content="Back to controls" />
+                    <TextBlock FontWeight="SemiBold" Text="Available networks" />
+                    <ComboBox
+                        x:Name="NetworkPicker"
+                        Header="Wi-Fi network"
+                        SelectedIndex="0">
+                        <x:String>Studio</x:String>
+                        <x:String>Studio Guest</x:String>
+                        <x:String>Disconnected</x:String>
+                    </ComboBox>
+                    <Button Click="Network_Click" Content="Apply" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Margin="20">
+                <Slider Header="Volume" Value="46" />
+                <Slider Header="Brightness" Value="72" />
+            </StackPanel>
+        </StackPanel>
+    </local:DesktopFlyoutIsland>
+</local:DesktopFlyout>

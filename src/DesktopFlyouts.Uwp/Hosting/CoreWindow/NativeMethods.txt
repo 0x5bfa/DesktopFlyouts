@@ -1,0 +1,4 @@
+DefSubclassProc
+RemoveWindowSubclass
+SetWindowSubclass
+STYLESTRUCT

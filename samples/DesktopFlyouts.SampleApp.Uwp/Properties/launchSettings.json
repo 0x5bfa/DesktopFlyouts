@@ -1,12 +1,8 @@
 {
-	"profiles": {
-		"Run (Packaged)": {
-			"commandName": "MsixPackage",
-			"nativeDebugging": true
-		},
-		"Run (Unpackaged)": {
-			"commandName": "Project",
-			"nativeDebugging": true
-		}
-	}
+    "profiles": {
+        "Local Machine (Packaged)": {
+            "commandName": "MsixPackage",
+            "nativeDebugging": true
+        }
+    }
 }

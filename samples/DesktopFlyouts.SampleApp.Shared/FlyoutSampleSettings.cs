@@ -28,5 +28,8 @@ internal sealed record FlyoutSampleSettings(
 		flyout.Height = ToLength(Height);
 	}
 
-	private static double ToLength(double value) => double.IsFinite(value) && value > 0 ? value : double.NaN;
+	private static double ToLength(double value)
+	{
+		return double.IsFinite(value) && value > 0 ? value : double.NaN;
+	}
 }

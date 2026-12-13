@@ -10,7 +10,13 @@ namespace DesktopFlyouts;
 internal partial class TrayIconManager : IDisposable
 {
 	private static readonly Lazy<TrayIconManager> _default = new(() => new TrayIconManager());
-	internal static TrayIconManager Default => _default.Value;
+	internal static TrayIconManager Default
+	{
+		get
+		{
+			return _default.Value;
+		}
+	}
 
 	internal SystemTrayIcon? SystemTrayIcon { get; set; }
 	internal DesktopFlyout? Flyout { get; set; }

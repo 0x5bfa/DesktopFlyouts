@@ -11,20 +11,26 @@ internal sealed record FlyoutSampleConfiguration(
 	bool CanEditSeverity = false,
 	bool CanEditBehavior = false)
 {
-	internal static FlyoutSampleConfiguration For(DesktopFlyoutSampleKind kind) => kind switch
+	internal static FlyoutSampleConfiguration For(DesktopFlyoutSampleKind kind)
 	{
-		DesktopFlyoutSampleKind.StartMenu => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
-		DesktopFlyoutSampleKind.ControlCenter => new(CanEditPosition: true, CanEditBehavior: true),
-		DesktopFlyoutSampleKind.AppNotification => new(
-			DesktopFlyoutWorkAreaPosition.BottomRight, DesktopFlyoutPopupDirection.RightToLeft,
-			CanEditPosition: true, CanEditDirection: true, CanEditSeverity: true),
-		DesktopFlyoutSampleKind.NotificationCenter => new(Direction: DesktopFlyoutPopupDirection.RightToLeft),
-		DesktopFlyoutSampleKind.Widgets => new(
-			DesktopFlyoutWorkAreaPosition.BottomLeft, DesktopFlyoutPopupDirection.LeftToRight),
-		DesktopFlyoutSampleKind.DesktopSwitchIndicator => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
-		_ => new(),
-	};
+		return kind switch
+		{
+			DesktopFlyoutSampleKind.StartMenu => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
+			DesktopFlyoutSampleKind.ControlCenter => new(CanEditPosition: true, CanEditBehavior: true),
+			DesktopFlyoutSampleKind.AppNotification => new(
+				DesktopFlyoutWorkAreaPosition.BottomRight, DesktopFlyoutPopupDirection.RightToLeft,
+				CanEditPosition: true, CanEditDirection: true, CanEditSeverity: true),
+			DesktopFlyoutSampleKind.NotificationCenter => new(Direction: DesktopFlyoutPopupDirection.RightToLeft),
+			DesktopFlyoutSampleKind.Widgets => new(
+				DesktopFlyoutWorkAreaPosition.BottomLeft, DesktopFlyoutPopupDirection.LeftToRight),
+			DesktopFlyoutSampleKind.DesktopSwitchIndicator => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
+			_ => new(),
+		};
+	}
 
-	internal DesktopFlyoutPosition CreatePosition() => DesktopFlyoutPosition.InWorkArea(
+	internal DesktopFlyoutPosition CreatePosition()
+	{
+		return DesktopFlyoutPosition.InWorkArea(
 		Position, DesktopFlyoutMonitorSelection.Cursor, Direction);
+	}
 }

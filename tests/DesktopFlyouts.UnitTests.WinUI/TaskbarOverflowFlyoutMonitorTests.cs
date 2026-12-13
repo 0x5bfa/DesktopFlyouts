@@ -238,7 +238,13 @@ public sealed unsafe class TaskbarOverflowFlyoutMonitorTests
 	{
 		private readonly Queue<Action> _pending = new();
 
-		internal int Count => _pending.Count;
+		internal int Count
+		{
+			get
+			{
+				return _pending.Count;
+			}
+		}
 
 		internal bool TryEnqueue(Action callback)
 		{
