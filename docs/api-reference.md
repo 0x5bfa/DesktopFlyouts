@@ -241,6 +241,9 @@ Taskbar or notification-area overflow geometry determines the contact side. With
 edge, placement estimates the nearest monitor edge, then falls back to `Above` if monitor bounds
 are unavailable. The flyout follows icon movement and desktop layout changes.
 
+On Windows, `SystemTrayIcon` uses tray clicks to detect horizontally mirrored shell bounds.
+When a click confirms the reflection, subsequent bounds lookups use the corrected position.
+
 Uno's StatusNotifierItem implementation does not provide icon bounds, so this factory cannot
 produce a usable initial anchor there. Use `ForAnchor` with the tray event's screen point instead.
 

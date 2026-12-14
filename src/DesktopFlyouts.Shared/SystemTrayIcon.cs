@@ -39,6 +39,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	private bool _created;
 	private bool _disposed;
 	private HICON _hIcon;
+	private HWND _taskbarWithMirroredIconBounds;
 
 	/// <summary>
 	/// Gets the full path to the current icon file, or <see langword="null"/> if the icon was set
@@ -108,6 +109,25 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	/// cannot provide its bounds. No estimated coordinates are returned as a successful result.
 	/// </remarks>
 	public bool TryGetBounds(out Rectangle bounds)
+	{
+		if (!TryGetShellBounds(out bounds))
+		{
+			return false;
+		}
+
+		bounds = CorrectShellBounds(bounds);
+		return true;
+	}
+
+	private Rectangle CorrectShellBounds(Rectangle bounds)
+	{
+		return !_taskbarWithMirroredIconBounds.IsNull &&
+			WindowHelpers.TryGetBarBounds(_taskbarWithMirroredIconBounds, out var taskbarBounds)
+			? WindowHelpers.ReflectHorizontalTaskbarIconBounds(bounds, taskbarBounds)
+			: bounds;
+	}
+
+	private bool TryGetShellBounds(out Rectangle bounds)
 	{
 		bounds = Rectangle.Empty;
 		if (_disposed || !_created || !_IsVisible || _hWnd.IsNull)
@@ -321,6 +341,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 	{
 		if (!_created)
 		{
+			_taskbarWithMirroredIconBounds = HWND.Null;
 			NOTIFYICONDATAW data = GetNotifyIconData();
 			PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_DELETE, &data);
 			if (PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, &data))
@@ -396,12 +417,34 @@ public unsafe partial class SystemTrayIcon : IDisposable
 
 	private Point GetCenterPointOfTrayIcon()
 	{
-		if (TryGetBounds(out var bounds))
+		Point cursor = default;
+		bool hasCursor = PInvoke.GetCursorPos(&cursor);
+		if (!TryGetShellBounds(out var bounds))
 		{
-			return new Point(bounds.Left + (bounds.Width / 2), bounds.Top + (bounds.Height / 2));
+			return Point.Empty;
 		}
 
-		return Point.Empty;
+		// Some RTL taskbars report the icon rectangle on the opposite side. Confirm
+		// the reflection against the pointer so already-correct shell bounds are kept.
+		if (hasCursor)
+		{
+			var taskbar = WindowHelpers.FindTaskbarAtPoint(cursor, out var taskbarBounds);
+			if (!taskbar.IsNull)
+			{
+				var reflected = WindowHelpers.ReflectHorizontalTaskbarIconBounds(bounds, taskbarBounds);
+				if (bounds.Contains(cursor))
+				{
+					_taskbarWithMirroredIconBounds = HWND.Null;
+				}
+				else if (reflected.Contains(cursor))
+				{
+					_taskbarWithMirroredIconBounds = taskbar;
+				}
+			}
+		}
+
+		bounds = CorrectShellBounds(bounds);
+		return new Point(bounds.Left + (bounds.Width / 2), bounds.Top + (bounds.Height / 2));
 	}
 
 	private LRESULT WndProc(HWND hWnd, uint uMsg, WPARAM wParam, LPARAM lParam)

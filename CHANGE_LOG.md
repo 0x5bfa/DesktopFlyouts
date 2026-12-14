@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Tray icon placement
+
+- Anchor tray-triggered flyouts to the icon's visible position when a mirrored Windows taskbar
+  reports the icon on the opposite side.
+
 ### Flyout interaction
 
 - Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition.

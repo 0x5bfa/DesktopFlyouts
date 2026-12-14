@@ -370,6 +370,9 @@ The icon must have shell-reported bounds when first shown, or the show request i
 temporary lookup failure while open retains the last known anchor. The caller continues to own
 the tray icon.
 
+For tray clicks, use `ForTrayIcon` from the click handler. On a mirrored Windows taskbar the
+library can use the click to detect and correct a shell-reported rectangle on the opposite side.
+
 For an icon registered by your app or another library, supply a callback that returns its
 current bounds in physical screen pixels. Return `null` when the bounds are unavailable.
 

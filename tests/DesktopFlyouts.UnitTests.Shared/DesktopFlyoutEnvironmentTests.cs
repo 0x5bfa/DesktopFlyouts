@@ -10,6 +10,35 @@ namespace DesktopFlyouts.UnitTests;
 public sealed class DesktopFlyoutEnvironmentTests
 {
 	[TestMethod]
+	[DataRow(0, 3437, 3203, 210)]
+	[DataRow(-1200, 1200, -72, -1152)]
+	public void Mirrored_taskbar_bounds_place_the_flyout_over_the_physical_icon(
+		int taskbarX, int taskbarWidth, int shellIconX, int physicalIconX)
+	{
+		var taskbar = new Rectangle(taskbarX, 760, taskbarWidth, 40);
+		var icon = WindowHelpers.ReflectHorizontalTaskbarIconBounds(new(shellIconX, 770, 24, 24), taskbar);
+		Assert.AreEqual(new Rectangle(physicalIconX, 770, 24, 24), icon);
+
+		var workArea = new Rectangle(taskbarX, 0, taskbarWidth, 760);
+		var monitor = new Rectangle(taskbarX, 0, taskbarWidth, 800);
+		var edgeAnchor = WindowHelpers.GetTaskbarEdgeAnchor(icon, taskbar, monitor, out var edge);
+		var position = DesktopFlyoutPosition.FromTaskbarBounds(edgeAnchor).ResolveTaskbarAnchor(edge, monitor);
+		var placement = DesktopFlyoutPositionResolver.Resolve(position, workArea, new(80, 120));
+		Assert.AreEqual(new Rectangle(physicalIconX - 28, 640, 80, 120), placement.Bounds);
+	}
+
+	[TestMethod]
+	public void Reflection_preserves_overflow_and_vertical_taskbar_bounds()
+	{
+		var overflowIcon = new Rectangle(900, 720, 24, 24);
+		var verticalIcon = new Rectangle(8, 720, 24, 24);
+		Assert.AreEqual(overflowIcon,
+			WindowHelpers.ReflectHorizontalTaskbarIconBounds(overflowIcon, new(0, 760, 1000, 40)));
+		Assert.AreEqual(verticalIcon,
+			WindowHelpers.ReflectHorizontalTaskbarIconBounds(verticalIcon, new(0, 0, 40, 800)));
+	}
+
+	[TestMethod]
 	[DataRow(0, 0, 40, 800, 40, 0, 960, 800)]
 	[DataRow(0, 0, 1000, 40, 0, 40, 1000, 760)]
 	[DataRow(960, 0, 40, 800, 0, 0, 960, 800)]

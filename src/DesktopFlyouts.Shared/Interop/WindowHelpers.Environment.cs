@@ -14,6 +14,8 @@ namespace DesktopFlyouts;
 
 internal unsafe static partial class WindowHelpers
 {
+	private static readonly string[] TaskbarWindowClasses = ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+
 	internal static Rectangle ReadDisplayArea(Rectangle reference, out Rectangle monitorBounds,
 		out Rectangle? taskbarBounds, out List<HWND> barWindows)
 	{
@@ -40,7 +42,7 @@ internal unsafe static partial class WindowHelpers
 			}
 		}
 
-		foreach (var className in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
+		foreach (var className in TaskbarWindowClasses)
 		{
 			var window = FindDesktopBarWindow(className, HWND.Null);
 			while (!window.IsNull)
@@ -73,7 +75,27 @@ internal unsafe static partial class WindowHelpers
 		return workArea;
 	}
 
-	private static bool TryGetBarBounds(HWND window, out Rectangle bounds)
+	internal static HWND FindTaskbarAtPoint(Point point, out Rectangle bounds)
+	{
+		foreach (var className in TaskbarWindowClasses)
+		{
+			var window = FindDesktopBarWindow(className, HWND.Null);
+			while (!window.IsNull)
+			{
+				if (PInvoke.IsWindowVisible(window) && TryGetBarBounds(window, out bounds) && bounds.Contains(point))
+				{
+					return window;
+				}
+
+				window = FindDesktopBarWindow(className, window);
+			}
+		}
+
+		bounds = default;
+		return HWND.Null;
+	}
+
+	internal static bool TryGetBarBounds(HWND window, out Rectangle bounds)
 	{
 		bounds = default;
 		RECT rect;

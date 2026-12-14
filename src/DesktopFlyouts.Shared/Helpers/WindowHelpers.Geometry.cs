@@ -10,6 +10,17 @@ namespace DesktopFlyouts;
 
 internal static partial class WindowHelpers
 {
+	internal static Rectangle ReflectHorizontalTaskbarIconBounds(Rectangle iconBounds, Rectangle taskbarBounds)
+	{
+		if (taskbarBounds.Width <= taskbarBounds.Height || !taskbarBounds.Contains(iconBounds))
+		{
+			return iconBounds;
+		}
+
+		return new Rectangle(taskbarBounds.Left + (taskbarBounds.Right - iconBounds.Right),
+			iconBounds.Top, iconBounds.Width, iconBounds.Height);
+	}
+
 	internal static Rectangle ExcludeTaskbarFromWorkArea(
 		Rectangle workArea,
 		Rectangle taskbarBounds,
