@@ -53,7 +53,11 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	internal DesktopFlyoutIslandPresenter(DesktopFlyout owner)
 	{
 		_owner = owner;
+#if WASDK && !HAS_UNO
+		Style = DesktopFlyoutsResources.GetPresenterStyle("DesktopFlyoutIslandPresenterStyle");
+#else
 		DefaultStyleKey = typeof(DesktopFlyoutIslandPresenter);
+#endif
 
 		Loaded += (_, _) => { UpdateChrome(force: true); UpdateContentClip(); };
 		Unloaded += (_, _) => { ClearOwnerBackdrop(); ReleaseClip(); };

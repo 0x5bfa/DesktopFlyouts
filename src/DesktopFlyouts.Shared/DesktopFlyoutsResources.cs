@@ -14,6 +14,20 @@ namespace DesktopFlyouts;
 /// </summary>
 public sealed class DesktopFlyoutsResources : ResourceDictionary
 {
+#if WASDK && !HAS_UNO
+	[System.ThreadStatic]
+	private static ResourceDictionary? _presenterStyles;
+
+	internal static Style GetPresenterStyle(string key)
+	{
+		var styles = _presenterStyles ??= new ResourceDictionary
+		{
+			Source = new System.Uri("ms-appx:///DesktopFlyouts.WinUI/Themes/DesktopFlyouts.xaml"),
+		};
+		return (Style)styles[key];
+	}
+#endif
+
 	/// <summary>
 	/// Loads the theme resources packaged with the current DesktopFlyouts flavor.
 	/// </summary>

@@ -31,7 +31,11 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 
 	internal DesktopFlyoutPresenter(DesktopFlyout owner)
 	{
+#if WASDK && !HAS_UNO
+		Style = DesktopFlyoutsResources.GetPresenterStyle("DesktopFlyoutPresenterStyle");
+#else
 		DefaultStyleKey = typeof(DesktopFlyoutPresenter);
+#endif
 		Owner = owner;
 
 		ApplyConfiguration();

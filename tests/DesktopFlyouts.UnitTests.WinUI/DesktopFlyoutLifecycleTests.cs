@@ -21,6 +21,26 @@ namespace DesktopFlyouts.UnitTests.WinUI;
 public sealed class DesktopFlyoutLifecycleTests
 {
 	[UITestMethod]
+	public async Task First_show_opens_before_any_window_content_loads()
+	{
+		var check = ((UnitTestApp)Application.Current).ColdStartCheck;
+		Assert.IsNotNull(check);
+		await check;
+	}
+
+	internal static async Task CheckColdStartAsync()
+	{
+		using var flyout = CreateFlyout();
+		flyout.Show(DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight));
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+
+		var island = flyout.Presenter.ContainerFromIndex(0) as DesktopFlyoutIslandPresenter;
+		Assert.IsNotNull(island);
+		await WaitForLoaded(island);
+		Assert.IsNotNull(FindBackdropElement(island));
+	}
+
+	[UITestMethod]
 	public async Task Repeated_open_close_reuses_connected_backdrops_on_the_UI_thread()
 	{
 		using var errors = new WrongThreadErrors();

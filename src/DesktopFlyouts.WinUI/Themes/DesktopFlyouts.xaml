@@ -68,7 +68,4 @@
         </Setter>
     </Style>
 
-    <Style BasedOn="{StaticResource DesktopFlyoutPresenterStyle}" TargetType="local:DesktopFlyoutPresenter" />
-    <Style BasedOn="{StaticResource DesktopFlyoutIslandPresenterStyle}" TargetType="local:DesktopFlyoutIslandPresenter" />
-
 </ResourceDictionary>

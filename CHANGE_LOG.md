@@ -9,6 +9,7 @@
 
 ### Flyout interaction
 
+- Fix the first WinUI desktop flyout opening in apps that have not loaded any window content yet.
 - Add `HideAfterActivation()` with the Windows notification shrink-and-slide transition.
 - Fix swipe tracking in XAML islands. Swipes follow the pointer on the active axis, settle back
   below the dismissal threshold, and leave interactive controls available. Timed swipe-enabled
