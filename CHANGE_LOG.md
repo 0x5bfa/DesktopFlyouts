@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [4.1.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.1.0)
+
 ### Tray icon placement
 
 - Anchor tray-triggered flyouts to the icon's visible position when a mirrored Windows taskbar
@@ -18,25 +20,6 @@
 - Keep the remaining islands at the anchor or work-area position when items are removed from a
   stretched flyout.
 
-### Sample apps
-
-- Open App Notification at the bottom right by default. Selecting the result or pressing Enter
-  or Space on it plays the activation exit. View details expands the result in place. A
-  half-width swipe or Delete dismisses it. Use the Windows notification duration on Windows
-  and five seconds on Uno.
-
-- Restore the Start Menu visuals and center it at the bottom, update the Notification Center and
-  Widgets placements, and use a non-activating opening mode for the UWP Desktop Switch Indicator to avoid its
-  `NeverActivate` input hooks.
-
-- Add interactive Start Menu, Control Center, Notification Center, App Notification, and Transfer
-  Queue examples, and show desktop names in the Desktop Switch Indicator.
-- Use per-sample configuration for preview placement and editable settings.
-
-- Rename the WinUI, UWP, and Uno examples to App Notification, Control Center, Desktop Switch
-  Indicator, Notification Center, Start Menu, and Widgets. Remove the Severity and Sticky small
-  examples.
-
 ### Theme resources
 
 - Align flyout default colors with Windows Fluent theme tokens. WinUI and Uno use the token resources
@@ -49,8 +32,9 @@
   `FlyoutOverlayBackgroundBrush`, `FlyoutSeparatorPrimaryBackgroundBrush`,
   `FlyoutSeparatorSecondaryBackgroundBrush`, `DesktopFlyoutIslandBorderBrush`, and
   `DesktopFlyoutIslandBorderThickness` to the keys listed in the
-  [API reference](docs/api-reference.md#theme-resources). Remove direct merges of the old
-  `DesktopFlyout.xaml` dictionary. Merge `<df:DesktopFlyoutsResources />` into
+  [4.1.0 API reference](https://github.com/0x5bfa/DesktopFlyouts/blob/v4.1.0/docs/api-reference.md#theme-resources).
+  Remove direct merges of the old `DesktopFlyout.xaml` dictionary. Merge
+  `<df:DesktopFlyoutsResources />` into
   `Application.Resources` after `XamlControlsResources` when application XAML uses these keys.
   Presenter styles live in `Themes/Generic.xaml`.
 - **Breaking change:** The UWP package now declares Windows 10 version 1903 (build 18362) as
@@ -82,11 +66,9 @@
 - Rename `DesktopFlyoutIsland.IslandWidth` and `IslandHeight` to `Width` and
   `Height`. Update XAML attributes and C# property references on `DesktopFlyoutIsland` instances.
 
-### Misc
+### Flyouts and tray icons
 
-- Define presenter styles in XAML, place default styles after their base styles, and add the
-  missing Uno island presenter style.
-- Use dependency property generation for WinUI, UWP, and Uno.
+- Add the default island presenter style on Uno so islands render with their built-in styling.
 - Keep the Windows notification-area overflow open while interacting with an open
   `DesktopMenuFlyout` on Windows builds that honor menu popup notifications.
 

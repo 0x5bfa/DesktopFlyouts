@@ -4,7 +4,9 @@
 name: CD
 
 on:
-  workflow_dispatch:
+  push:
+    tags:
+    - 'v*'
 
 run-name: 'Publish package to NuGet.org'
 
@@ -20,7 +22,7 @@ jobs:
     runs-on: windows-latest
     environment: nuget.org
     permissions:
-      contents: read
+      contents: write
       id-token: write
 
     steps:
@@ -65,3 +67,30 @@ jobs:
         dotnet nuget push ${{ env.OUTPUT_DIR }}\*.snupkg --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
       env:
         NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+
+    - name: Publish GitHub Release
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $tag = $env:GITHUB_REF_NAME
+        $repository = $env:GITHUB_REPOSITORY
+        $version = $tag -creplace '^v', ''
+        $changelog = Get-Content -LiteralPath CHANGE_LOG.md -Raw
+        $heading = '\[' + [regex]::Escape($version) + '\]\([^\r\n]+\)'
+        $sectionPattern = "(?ms)^##[ \t]+$heading[ \t]*\r?\n(?<body>.*?)(?=^##[ \t]+|\z)"
+        $sections = [regex]::Matches($changelog, $sectionPattern)
+        if ($sections.Count -ne 1 -or -not $sections[0].Groups['body'].Value.Trim()) {
+          throw "Expected exactly one nonempty changelog section for '$version'."
+        }
+
+        $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+        Set-Content -LiteralPath $notes -Value $sections[0].Groups['body'].Value.Trim()
+
+        gh release view $tag --repo $repository --json tagName 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+          gh release edit $tag --repo $repository --notes-file $notes
+        } else {
+          $prerelease = if ($tag.Contains('-')) { 'true' } else { 'false' }
+          gh release create $tag --repo $repository --verify-tag --title $tag --notes-file $notes "--prerelease=$prerelease"
+        }
