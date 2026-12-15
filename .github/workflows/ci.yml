@@ -30,6 +30,33 @@ env:
 
 jobs:
 
+  packages:
+    runs-on: windows-latest
+    env:
+      PACKAGE_DIRECTORY: '${{ github.workspace }}\artifacts\ci-packages'
+      PACKAGE_VERSION: '0.0.0-ci-${{ github.run_id }}-${{ github.run_attempt }}'
+
+    steps:
+    - name: Checkout the repository
+      uses: actions/checkout@v6
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v3
+    - name: Setup NuGet
+      uses: NuGet/setup-nuget@v4
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: |
+          10.0.x
+
+    - name: Build and pack all architectures
+      shell: pwsh
+      run: msbuild .nuget/DesktopFlyoutsPack.proj /t:Pack /p:Configuration=Release /p:AppxBundle=Never "/p:PackageOutputPath=$env:PACKAGE_DIRECTORY" "/p:PackageVersion=$env:PACKAGE_VERSION"
+
+    - name: Verify packages and build their consumers
+      shell: pwsh
+      run: ./.nuget/Test-Packages.ps1 -PackageDirectory $env:PACKAGE_DIRECTORY -PackageVersion $env:PACKAGE_VERSION
+
   winui:
     runs-on: windows-latest
     strategy:
