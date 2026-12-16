@@ -59,6 +59,32 @@ public sealed class DesktopMenuFlyoutLifecycleTests
 		Assert.IsTrue(flyout.IsOpen);
 	}
 
+	[UITestMethod]
+	public async Task Window_close_request_hides_the_menu_and_keeps_its_host()
+	{
+		using var flyout = new DesktopMenuFlyout();
+		flyout.Items.Add(new MenuFlyoutItem { Text = "Item" });
+		var nativeMenu = GetNativeMenu(flyout);
+		var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		nativeMenu.Opened += (_, _) => opened.TrySetResult();
+		nativeMenu.Closed += (_, _) => closed.TrySetResult();
+
+		flyout.Show(new Point(100, 100));
+		await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		var window = GetHost(flyout).HWnd;
+		PInvoke.SendMessage(window, PInvoke.WM_CLOSE, default, default);
+		await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		Assert.IsFalse(flyout.IsOpen);
+		Assert.IsTrue(PInvoke.IsWindow(window));
+		Assert.IsFalse(PInvoke.IsWindowVisible(window));
+
+		opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		flyout.Show(new Point(200, 200));
+		await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		Assert.AreEqual(window, GetHost(flyout).HWnd);
+	}
+
 	[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_menuFlyout")]
 	private static extern ref MenuFlyout GetNativeMenu(DesktopMenuFlyout flyout);
 

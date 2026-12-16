@@ -45,7 +45,7 @@ namespace DesktopFlyouts;
 [ContentProperty(Name = nameof(Items))]
 public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 {
-	private readonly XamlIslandHostWindow _host;
+	private XamlIslandHostWindow _host;
 	private bool _disposed;
 #if HAS_UNO
 	private readonly Grid _menuTarget = new() { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
@@ -81,12 +81,8 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 #if HAS_UNO
 		_presenter = new MenuFlyoutPresenter { ItemsSource = _items };
 #endif
-		_host = new XamlIslandHostWindow();
-		_host.SetContent(_menuTarget);
-		_ = _host.UpdateWindowVisibility(false);
-		_host.SystemSettingsChanged += HostWindow_SystemSettingsChanged;
+		_host = CreateHost();
 #if HAS_UNO
-		_host.WindowInactivated += HostWindow_Inactivated;
 		_items.CollectionChanged += Items_CollectionChanged;
 #else
 		_menuFlyout.Opening += MenuFlyout_Opening;
@@ -95,6 +91,38 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 		_menuFlyout.Closed += MenuFlyout_Closed;
 #endif
 	}
+
+	private XamlIslandHostWindow CreateHost()
+	{
+		var host = new XamlIslandHostWindow();
+		try
+		{
+			host.SetContent(_menuTarget);
+			_ = host.UpdateWindowVisibility(false);
+			host.SystemSettingsChanged += HostWindow_SystemSettingsChanged;
+#if HAS_UNO
+			host.WindowInactivated += HostWindow_Inactivated;
+#else
+			host.CloseRequested += HostWindow_CloseRequested;
+#endif
+			return host;
+		}
+		catch
+		{
+			host.Dispose();
+			throw;
+		}
+	}
+
+#if !HAS_UNO
+	private void HostWindow_CloseRequested(object? sender, EventArgs e)
+	{
+		if (ReferenceEquals(sender, _host))
+		{
+			Hide();
+		}
+	}
+#endif
 
 	/// <summary>
 	/// Opens the menu flyout at the specified screen point.
@@ -107,6 +135,16 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 			return;
 		}
 
+#if !HAS_UNO
+		if (!_host.IsReady)
+		{
+			HideMenu();
+			_host.CloseRequested -= HostWindow_CloseRequested;
+			_host.SystemSettingsChanged -= HostWindow_SystemSettingsChanged;
+			_host.Dispose();
+			_host = CreateHost();
+		}
+#endif
 		ShowMenu(point);
 	}
 
@@ -561,6 +599,9 @@ public partial class DesktopMenuFlyout : DependencyObject, IDisposable
 		}
 
 		_disposed = true;
+#if !HAS_UNO
+		_host.CloseRequested -= HostWindow_CloseRequested;
+#endif
 		_host.SystemSettingsChanged -= HostWindow_SystemSettingsChanged;
 
 		try

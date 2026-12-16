@@ -2,22 +2,24 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Numerics;
+using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 
 #if UWP
 using Windows.UI.Core;
 using Windows.UI.Xaml;
-using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Media.Animation;
 #elif WASDK
-#if !HAS_UNO
+#if HAS_UNO
+using Microsoft.UI.Xaml.Hosting;
+#else
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 #endif
-using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media.Animation;
 #endif
 
@@ -44,6 +46,7 @@ public partial class DesktopFlyout
 	private bool IsVerticalDirection => _activePopupDirection is DesktopFlyoutPopupDirection.BottomToTop or DesktopFlyoutPopupDirection.TopToBottom;
 
 	private bool _isPopupAnimationPlaying;
+	private int _transitionVersion;
 	private CloseTransition? _closeAfterOpen;
 	private bool _showAfterClose;
 	private DesktopFlyoutPosition? _showAfterClosePosition;
@@ -74,6 +77,14 @@ public partial class DesktopFlyout
 			return;
 		}
 
+#if !HAS_UNO
+		RecoverDestroyedHost();
+		if (_disposed)
+		{
+			return;
+		}
+#endif
+
 		if (_isPopupAnimationPlaying)
 		{
 			if (TransitionState is DesktopFlyoutTransitionState.Opening)
@@ -97,107 +108,142 @@ public partial class DesktopFlyout
 		}
 
 		EnsureHost();
-		_requestedPosition = position;
-		position = anchorPosition;
-		_lastTrayIconBounds = position.IsTaskbarAnchor ? position.Anchor : null;
-		CancelOpenFlyoutLayoutUpdate();
+		var host = _host!;
+		var version = ++_transitionVersion;
+		bool shouldActivateOnOpen;
+		try
+		{
+			_requestedPosition = position;
+			position = anchorPosition;
+			_lastTrayIconBounds = position.IsTaskbarAnchor ? position.Anchor : null;
+			CancelOpenFlyoutLayoutUpdate();
 
 #if !HAS_UNO
-		UpdateTaskbarFlyoutVisibilityLease(position);
+			UpdateTaskbarFlyoutVisibilityLease(position);
 #endif
 
-		Point? cursorPosition = null;
-		if (!position.Anchor.HasValue && position.MonitorSelection is DesktopFlyoutMonitorSelection.Cursor)
-		{
-			cursorPosition = WindowHelpers.GetCursorPosition();
-		}
-
-		_monitorReferenceBounds = position.Anchor ?? new Rectangle(cursorPosition ?? Point.Empty, new Size(1, 1));
-		RefreshPlacement();
-		StartEnvironmentMonitoring();
-
-		StopAutoCloseTimer();
-		StopRestoreActivationTimer();
-		StopSwipeDismissRestoreAnimation();
-		_isSwipeDismissDragging = false;
-		_pressPointerId = null;
-		_isPopupAnimationPlaying = true;
-		UpdateSwipeDismissManipulationMode();
-		SetTransitionState(DesktopFlyoutTransitionState.Opening);
-		var shouldActivateOnOpen = ShouldActivateOnOpen();
-		if (!shouldActivateOnOpen)
-		{
-			_host!.PreserveActivationState();
-		}
-
-		_host!.SetActivationMode(ActivationMode);
-#if !HAS_UNO
-		UpdateHostBounds(shouldActivateOnOpen);
-		PrepareHostContainerLayout();
-#else
-		_host!.Maximize(_activeWorkArea, shouldActivateOnOpen);
-#endif
-
-#if UWP
-		_ = Dispatcher.TryRunAsync(CoreDispatcherPriority.Normal, async () =>
-#elif WASDK
-		DispatcherQueue.TryEnqueue(async () =>
-#endif
-		{
-			if (_disposed)
+			Point? cursorPosition = null;
+			if (!position.Anchor.HasValue && position.MonitorSelection is DesktopFlyoutMonitorSelection.Cursor)
 			{
-				return;
+				cursorPosition = WindowHelpers.GetCursorPosition();
 			}
 
+			_monitorReferenceBounds = position.Anchor ?? new Rectangle(cursorPosition ?? Point.Empty, new Size(1, 1));
 			RefreshPlacement();
-#if !HAS_UNO
-			UpdateHostBounds(false);
-			PrepareHostContainerLayout();
-#endif
-			Presenter.UpdateFlyoutTheme();
-			MeasureFlyoutLayout();
-			UpdateFocusSuppression();
-			_activePopupDirection = UpdateFlyoutRegion(shouldActivateOnOpen);
-			_layoutUpdatePending = false;
+			StartEnvironmentMonitoring();
 
-			// Ensure to hide first
-			SetClosedTransform(_activePopupDirection);
-
-			_hostContainer.UpdateLayout();
-			await Task.Delay(1);
-			if (_disposed)
+			StopAutoCloseTimer();
+			StopRestoreActivationTimer();
+			StopSwipeDismissRestoreAnimation();
+			_isSwipeDismissDragging = false;
+			_pressPointerId = null;
+			_isPopupAnimationPlaying = true;
+			UpdateSwipeDismissManipulationMode();
+			SetTransitionState(DesktopFlyoutTransitionState.Opening);
+			if (!CanContinueOpening())
 			{
 				return;
 			}
-
-			await _host.UpdateWindowVisibility(true, shouldActivateOnOpen);
-			if (_disposed)
-			{
-				return;
-			}
-
-#if WASDK && !HAS_UNO
-			// Reconnect island backdrops after the host is visible so the backdrop target has a live XamlRoot.
-			Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
-#endif
-
+			shouldActivateOnOpen = ShouldActivateOnOpen();
 			if (!shouldActivateOnOpen)
 			{
-				RestartRestoreActivationTimer();
+				host.PreserveActivationState();
 			}
 
-			if (AreTransitionAnimationsEnabled)
+			host.SetActivationMode(ActivationMode);
+#if !HAS_UNO
+			UpdateHostBounds(shouldActivateOnOpen);
+			PrepareHostContainerLayout();
+#else
+			host.Maximize(_activeWorkArea, shouldActivateOnOpen);
+#endif
+
+			QueueTransition(() => _ = OpenAsync(), () => AbortTransition(version));
+		}
+		catch
+		{
+			AbortTransition(version);
+			throw;
+		}
+
+		bool CanContinueOpening()
+		{
+			if (_disposed || version != _transitionVersion)
 			{
-				var animation = CreateFlyoutTranslationAnimation(opening: true);
-				_transitionAnimation = animation;
-				animation.Completed += OpenCompositionAnimation_Completed;
-				animation.Start();
+				return false;
 			}
-			else
+
+#if !HAS_UNO
+			return !RecoverDestroyedHost();
+#else
+			return true;
+#endif
+		}
+
+		async Task OpenAsync()
+		{
+			try
 			{
-				CompleteOpen();
+				if (!CanContinueOpening())
+				{
+					return;
+				}
+
+				RefreshPlacement();
+#if !HAS_UNO
+				UpdateHostBounds(false);
+				PrepareHostContainerLayout();
+#endif
+				Presenter.UpdateFlyoutTheme();
+				MeasureFlyoutLayout();
+				UpdateFocusSuppression();
+				_activePopupDirection = UpdateFlyoutRegion(shouldActivateOnOpen);
+				_layoutUpdatePending = false;
+
+				// Ensure to hide first
+				SetClosedTransform(_activePopupDirection);
+
+				_hostContainer.UpdateLayout();
+				await Task.Delay(1);
+				if (!CanContinueOpening())
+				{
+					return;
+				}
+
+				await host.UpdateWindowVisibility(true, shouldActivateOnOpen);
+				if (!CanContinueOpening())
+				{
+					return;
+				}
+
+#if WASDK && !HAS_UNO
+				// Reconnect island backdrops after the host is visible so the backdrop target has a live XamlRoot.
+				Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
+#endif
+
+				if (!shouldActivateOnOpen)
+				{
+					RestartRestoreActivationTimer();
+				}
+
+				if (AreTransitionAnimationsEnabled)
+				{
+					var animation = CreateFlyoutTranslationAnimation(opening: true);
+					_transitionAnimation = animation;
+					animation.Completed += OpenCompositionAnimation_Completed;
+					animation.Start();
+				}
+				else
+				{
+					CompleteOpen();
+				}
 			}
-		});
+			catch (Exception error)
+			{
+				AbortTransition(version);
+				Trace.TraceError(error.ToString());
+			}
+		}
 	}
 
 	/// <summary>
@@ -254,36 +300,45 @@ public partial class DesktopFlyout
 			return;
 		}
 
-		CancelOpenFlyoutLayoutUpdate();
-		_isPopupAnimationPlaying = true;
-		UpdateSwipeDismissManipulationMode();
-		SetTransitionState(DesktopFlyoutTransitionState.Closing);
-		if (_disposed || TransitionState is not DesktopFlyoutTransitionState.Closing || RootGrid is null)
+		var version = ++_transitionVersion;
+		try
 		{
-			return;
-		}
+			CancelOpenFlyoutLayoutUpdate();
+			_isPopupAnimationPlaying = true;
+			UpdateSwipeDismissManipulationMode();
+			SetTransitionState(DesktopFlyoutTransitionState.Closing);
+			if (_disposed || TransitionState is not DesktopFlyoutTransitionState.Closing || RootGrid is null)
+			{
+				return;
+			}
 
-		if (transition is not CloseTransition.Swipe)
+			if (transition is not CloseTransition.Swipe)
+			{
+				SetOpenTransform();
+			}
+
+			if (!AreTransitionAnimationsEnabled)
+			{
+				CompleteClose();
+				return;
+			}
+
+			if (transition is CloseTransition.Activation)
+			{
+				StartActivationCloseAnimation();
+				return;
+			}
+
+			var animation = CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
+			_transitionAnimation = animation;
+			animation.Completed += CloseCompositionAnimation_Completed;
+			animation.Start();
+		}
+		catch
 		{
-			SetOpenTransform();
+			AbortTransition(version);
+			throw;
 		}
-
-		if (!AreTransitionAnimationsEnabled)
-		{
-			CompleteClose();
-			return;
-		}
-
-		if (transition is CloseTransition.Activation)
-		{
-			StartActivationCloseAnimation();
-			return;
-		}
-
-		var animation = CreateFlyoutTranslationAnimation(opening: false, fromCurrentTransform: transition is CloseTransition.Swipe);
-		_transitionAnimation = animation;
-		animation.Completed += CloseCompositionAnimation_Completed;
-		animation.Start();
 	}
 
 	private void StartActivationCloseAnimation()
@@ -354,64 +409,129 @@ public partial class DesktopFlyout
 
 	private void CompleteOpen()
 	{
-		StopSwipeDismissRestoreAnimation();
-		_isSwipeDismissDragging = false;
-		SetOpenTransform();
-		_isPopupAnimationPlaying = false;
+		var version = _transitionVersion;
+		try
+		{
+			StopSwipeDismissRestoreAnimation();
+			_isSwipeDismissDragging = false;
+			SetOpenTransform();
 
-		if (_closeAfterOpen is { } transition)
-		{
-			_closeAfterOpen = null;
-			Hide(transition);
-			return;
-		}
+			if (_closeAfterOpen is null)
+			{
+				IsOpen = true;
+				if (_disposed || version != _transitionVersion)
+				{
+					return;
+				}
+				if (ShouldActivateOnOpen())
+				{
+					PrepareInitialFocus();
+				}
+				else
+				{
+					RestartRestoreActivationTimer();
+				}
+			}
 
-		IsOpen = true;
-		UpdateSwipeDismissManipulationMode();
-		if (ShouldActivateOnOpen())
-		{
-			PrepareInitialFocus();
-		}
-		else
-		{
-			RestartRestoreActivationTimer();
-		}
+			if (_disposed || version != _transitionVersion)
+			{
+				return;
+			}
+			_isPopupAnimationPlaying = false;
+			if (_closeAfterOpen is { } transition)
+			{
+				_closeAfterOpen = null;
+				Hide(transition);
+				return;
+			}
 
-		RestartAutoCloseTimer();
-		SetTransitionState(DesktopFlyoutTransitionState.Open);
-		if (_placementUpdatePending)
+			UpdateSwipeDismissManipulationMode();
+			RestartAutoCloseTimer();
+			SetTransitionState(DesktopFlyoutTransitionState.Open);
+			if (version == _transitionVersion && _placementUpdatePending)
+			{
+				UpdateOpenFlyoutLayout();
+			}
+		}
+		catch
 		{
-			UpdateOpenFlyoutLayout();
+			AbortTransition(version);
+			throw;
 		}
 	}
 
 	private void CompleteClose()
 	{
-		CancelOpenFlyoutLayoutUpdate();
-		StopEnvironmentMonitoring();
+		var version = _transitionVersion;
+		ResetClosedState();
+		if (!_disposed && version == _transitionVersion && _showAfterClose)
+		{
+			QueueShowAfterClose(version);
+		}
+	}
+
+	private void AbortTransition(int version)
+	{
+		if (_disposed || version != _transitionVersion)
+		{
+			return;
+		}
+
+		_transitionVersion++;
+		_showAfterClose = false;
+		_showAfterClosePosition = null;
+		try
+		{
+			ResetClosedState();
+		}
+		catch (Exception error)
+		{
+			Trace.TraceError(error.ToString());
+		}
+	}
+
+	private void ResetClosedState()
+	{
+		// Finish releasing independent resources even if one of the XAML operations fails.
+		ExceptionDispatchInfo? failure = null;
+		_isPopupAnimationPlaying = true;
+		Cleanup(CancelOpenFlyoutLayoutUpdate);
+		Cleanup(StopTransitionAnimation);
+		Cleanup(StopEnvironmentMonitoring);
+		Cleanup(StopAutoCloseTimer);
+		Cleanup(StopRestoreActivationTimer);
+		Cleanup(StopSwipeDismissRestoreAnimation);
 		_requestedPosition = null;
 		_lastTrayIconBounds = null;
 		_placementUpdatePending = false;
-		StopAutoCloseTimer();
-		StopSwipeDismissRestoreAnimation();
+		_layoutUpdatePending = false;
 		_isSwipeDismissDragging = false;
 		_pressPointerId = null;
 		_isPointerOverFlyout = false;
 		_hasFlyoutKeyboardFocus = false;
-		RestoreFocusSuppression();
-		SetClosedTransform(_activePopupDirection);
-		StopActivationCloseAnimation();
-		IsOpen = false;
-		_ = _host?.UpdateWindowVisibility(false);
+		_closeAfterOpen = null;
+		Cleanup(RestoreFocusSuppression);
+		Cleanup(() => SetClosedTransform(_activePopupDirection));
+		Cleanup(() => _ = _host?.UpdateWindowVisibility(false));
 #if !HAS_UNO
-		ReleaseTaskbarFlyoutVisibilityLease();
+		Cleanup(ReleaseTaskbarFlyoutVisibilityLease);
 #endif
+		Cleanup(() => IsOpen = false);
+		Cleanup(UpdateSwipeDismissManipulationMode);
 		_isPopupAnimationPlaying = false;
-		SetTransitionState(DesktopFlyoutTransitionState.Closed);
+		Cleanup(() => SetTransitionState(DesktopFlyoutTransitionState.Closed));
+		failure?.Throw();
 
-		if (_showAfterClose)
+		void Cleanup(Action action)
 		{
-			QueueShowAfterClose();
+			try
+			{
+				action();
+			}
+			catch (Exception error)
+			{
+				failure ??= ExceptionDispatchInfo.Capture(error);
+			}
 		}
 	}
 
@@ -533,13 +653,57 @@ public partial class DesktopFlyout
 		TransitionStateChanged?.Invoke(this, EventArgs.Empty);
 	}
 
-	private void QueueShowAfterClose()
+	private void QueueTransition(Action action, Action onRejected)
 	{
 #if UWP
-		_ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, ShowAfterClose);
+		_ = DispatchAsync();
+
+		async Task DispatchAsync()
+		{
+			try
+			{
+				if (await Dispatcher.TryRunAsync(CoreDispatcherPriority.Normal, () => action()))
+				{
+					return;
+				}
+			}
+			catch (Exception error)
+			{
+				Trace.TraceError(error.ToString());
+			}
+			onRejected();
+		}
 #elif WASDK
-		DispatcherQueue.TryEnqueue(ShowAfterClose);
+		if (!DispatcherQueue.TryEnqueue(() => action()))
+		{
+			onRejected();
+		}
 #endif
+	}
+
+	private void QueueShowAfterClose(int version)
+	{
+		QueueTransition(() =>
+		{
+			if (version == _transitionVersion)
+			{
+				try
+				{
+					ShowAfterClose();
+				}
+				catch (Exception error)
+				{
+					Trace.TraceError(error.ToString());
+				}
+			}
+		}, () =>
+		{
+			if (version == _transitionVersion)
+			{
+				_showAfterClose = false;
+				_showAfterClosePosition = null;
+			}
+		});
 	}
 
 	private void ShowAfterClose()

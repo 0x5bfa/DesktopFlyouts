@@ -5,6 +5,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -28,6 +30,7 @@ using WinRT;
 #elif WASDK
 using Microsoft.UI;
 using Microsoft.UI.Content;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
 #endif
@@ -41,8 +44,10 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 	private static readonly Lock s_cbtHookTargetsLock = new();
 	private static readonly Dictionary<uint, List<XamlIslandHostWindow>> s_cbtHookTargetsByThread = [];
 
-	private readonly WNDPROC _wndProc;
-	private readonly WNDPROC _xamlWndProc;
+	[ThreadStatic]
+	private static Dictionary<HWND, WeakReference<XamlIslandHostWindow>>? s_hosts;
+
+	private bool _classRegistered;
 	private readonly string _windowClassName = $"{WindowClassNamePrefix}.{Guid.NewGuid():N}";
 
 	private HWND _xamlHwnd = default;
@@ -51,7 +56,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 	private HWND _preservedForegroundHWnd = default;
 	private HWND _preservedActiveHWnd = default;
 	private HWND _preservedFocusHWnd = default;
-	private readonly Dictionary<nint, nint> _subclassedXamlWndProcs = [];
+	private readonly HashSet<HWND> _subclassedXamlWindows = [];
 	private RectInt32? _windowRegion;
 	private bool _disposed;
 	private DesktopFlyoutActivationMode _activationMode = DesktopFlyoutActivationMode.Activate;
@@ -117,24 +122,50 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 	internal event EventHandler? SystemSettingsChanged;
 	internal event EventHandler? DisplayAreaChanged;
 
+	internal event EventHandler? CloseRequested;
+
+	internal bool IsReady => !_disposed && PInvoke.IsWindow(HWnd) && PInvoke.IsWindow(_xamlHwnd);
+
 	internal XamlIslandHostWindow()
 	{
-		_wndProc = new(WndProc);
-		_xamlWndProc = new(XamlWndProc);
+		try
+		{
+			WNDCLASSW wndClass = default;
+			wndClass.lpfnWndProc = &HostWindowProc;
+			wndClass.hInstance = PInvoke.GetModuleHandle(null);
 
-		WNDCLASSW wndClass = default;
-		wndClass.lpfnWndProc = (delegate* unmanaged[Stdcall]<HWND, uint, WPARAM, LPARAM, LRESULT>)Marshal.GetFunctionPointerForDelegate(_wndProc);
-		wndClass.hInstance = PInvoke.GetModuleHandle(null);
-		wndClass.lpszClassName = (PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in _windowClassName.GetPinnableReference()));
-		PInvoke.RegisterClass(&wndClass);
+			fixed (char* className = _windowClassName, windowName = WindowName)
+			{
+				wndClass.lpszClassName = className;
+				if (PInvoke.RegisterClass(&wndClass) == 0)
+				{
+					throw new Win32Exception(Marshal.GetLastPInvokeError());
+				}
+				_classRegistered = true;
 
-		HWnd = PInvoke.CreateWindowEx(
-			WINDOW_EX_STYLE.WS_EX_NOREDIRECTIONBITMAP | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_TOPMOST,
-			(PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in _windowClassName.GetPinnableReference())),
-			(PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in WindowName.GetPinnableReference())),
-			WINDOW_STYLE.WS_POPUP, 0, 0, 0, 0, HWND.Null, HMENU.Null, wndClass.hInstance, null);
+				HWnd = PInvoke.CreateWindowEx(
+					WINDOW_EX_STYLE.WS_EX_NOREDIRECTIONBITMAP | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_TOPMOST,
+					className, windowName, WINDOW_STYLE.WS_POPUP, 0, 0, 0, 0,
+					HWND.Null, HMENU.Null, wndClass.hInstance, null);
+				if (HWnd.IsNull)
+				{
+					throw new Win32Exception(Marshal.GetLastPInvokeError());
+				}
+			}
 
-		InitializeDesktopWindowXamlSource();
+			// Creation messages use DefWindowProc until CreateWindowEx returns.
+			(s_hosts ??= new())[HWnd] = new(this);
+			InitializeDesktopWindowXamlSource();
+			if (!IsReady)
+			{
+				throw new InvalidOperationException("XAML Island initialization did not produce a live window.");
+			}
+		}
+		catch
+		{
+			Dispose();
+			throw;
+		}
 	}
 
 	internal void SetContent(UIElement content)
@@ -244,7 +275,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 	internal ValueTask UpdateWindowVisibility(bool isVisible, bool activate = true)
 	{
-		if (_disposed)
+		if (!IsReady)
 		{
 			return default;
 		}
@@ -289,7 +320,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 	internal void SetActivationMode(DesktopFlyoutActivationMode activationMode)
 	{
-		if (_disposed)
+		if (!IsReady)
 		{
 			return;
 		}
@@ -309,9 +340,9 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 		SetNoActivateStyle(HWnd, neverActivate);
 
-		foreach (var hWnd in _subclassedXamlWndProcs.Keys)
+		foreach (var hWnd in new List<HWND>(_subclassedXamlWindows))
 		{
-			SetNoActivateStyle((HWND)hWnd, neverActivate);
+			SetNoActivateStyle(hWnd, neverActivate);
 		}
 
 		if (!neverActivate)
@@ -416,6 +447,11 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 #if UWP
 	public bool TryPreTranslateMessage(nint message)
 	{
+		if (!IsReady)
+		{
+			return false;
+		}
+
 		BOOL result = false;
 
 		_pdwxsn2.PreTranslateMessage((MSG*)message, &result);
@@ -426,7 +462,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 	internal bool NavigateFocus(XamlSourceFocusNavigationReason reason = XamlSourceFocusNavigationReason.Programmatic)
 	{
-		if (_disposed || _xamlHwnd.IsNull || _activationMode is DesktopFlyoutActivationMode.NeverActivate)
+		if (!IsReady || _activationMode is DesktopFlyoutActivationMode.NeverActivate)
 		{
 			return false;
 		}
@@ -489,33 +525,22 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 	private void SubclassXamlIslandWindow(HWND hWnd)
 	{
-		if (hWnd.IsNull || _subclassedXamlWndProcs.ContainsKey((nint)hWnd.Value))
+		if (!_subclassedXamlWindows.Contains(hWnd) &&
+			PInvoke.GetWindowThreadProcessId(hWnd, null) == PInvoke.GetCurrentThreadId() &&
+			PInvoke.SetWindowSubclass(hWnd, &XamlWindowProc, (nuint)HWnd.Value, 0))
 		{
-			return;
+			_subclassedXamlWindows.Add(hWnd);
 		}
-
-		var previousWndProc = SetWindowLongPointer(
-			hWnd,
-			WINDOW_LONG_PTR_INDEX.GWLP_WNDPROC,
-			Marshal.GetFunctionPointerForDelegate(_xamlWndProc));
-
-		_subclassedXamlWndProcs[(nint)hWnd.Value] = previousWndProc;
 	}
 
 	private void UnsubclassXamlIslandWindows()
 	{
-		foreach (var item in _subclassedXamlWndProcs)
+		foreach (var hWnd in _subclassedXamlWindows)
 		{
-			var hWnd = (HWND)item.Key;
-			if (hWnd.IsNull)
-			{
-				continue;
-			}
-
-			SetWindowLongPointer(hWnd, WINDOW_LONG_PTR_INDEX.GWLP_WNDPROC, item.Value);
+			PInvoke.RemoveWindowSubclass(hWnd, &XamlWindowProc, (nuint)HWnd.Value);
 		}
 
-		_subclassedXamlWndProcs.Clear();
+		_subclassedXamlWindows.Clear();
 	}
 
 	private void InitializeDesktopWindowXamlSource()
@@ -523,20 +548,12 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		DesktopWindowXamlSource = new();
 
 #if UWP
-		// QI for IDesktopWindowXamlSourceNative2
-		void* ppv;
-		((IUnknown*)((IWinRTObject)DesktopWindowXamlSource).NativeObject.ThisPtr)->QueryInterface(
-			(Guid*)Unsafe.AsPointer(ref Unsafe.AsRef(in IID.IID_IDesktopWindowXamlSourceNative2)), &ppv);
-
-		var sbcw = new StrategyBasedComWrappers();
-		_pdwxsn2 = (IDesktopWindowXamlSourceNative2)sbcw.GetOrCreateObjectForComInstance((nint)ppv, CreateObjectFlags.None);
-
-		// For extra safety
-		GC.KeepAlive(DesktopWindowXamlSource);
-
-		// Set the base HWND and get the XAML island HWND
-		_pdwxsn2.AttachToWindow(HWnd);
-		_pdwxsn2.get_WindowHandle((HWND*)Unsafe.AsPointer(ref _xamlHwnd));
+		_pdwxsn2 = QueryHostInterface<IDesktopWindowXamlSourceNative2>(
+			(IWinRTObject)DesktopWindowXamlSource, IID.IID_IDesktopWindowXamlSourceNative2);
+		Marshal.ThrowExceptionForHR(_pdwxsn2.AttachToWindow(HWnd));
+		HWND xamlHwnd = default;
+		Marshal.ThrowExceptionForHR(_pdwxsn2.get_WindowHandle(&xamlHwnd));
+		_xamlHwnd = xamlHwnd;
 
 		// DesktopWindowXamlSource is hosted by a Win32 window. Opt that window into
 		// Composition host backdrop sampling (Windows 11+); XAML transparency alone
@@ -557,11 +574,10 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 		// Get CoreWindow and its HWND
 		_coreWindow = CoreWindow.GetForCurrentThread();
-		((IUnknown*)((IWinRTObject)_coreWindow).NativeObject.ThisPtr)->QueryInterface(
-			(Guid*)Unsafe.AsPointer(ref Unsafe.AsRef(in IID.IID_ICoreWindowInterop)), &ppv);
-
-		var pcwi = (ICoreWindowInterop)sbcw.GetOrCreateObjectForComInstance((nint)ppv, CreateObjectFlags.None);
-		pcwi.get_WindowHandle((HWND*)Unsafe.AsPointer(ref _coreHwnd));
+		var pcwi = QueryHostInterface<ICoreWindowInterop>((IWinRTObject)_coreWindow, IID.IID_ICoreWindowInterop);
+		HWND coreHwnd = default;
+		Marshal.ThrowExceptionForHR(pcwi.get_WindowHandle(&coreHwnd));
+		_coreHwnd = coreHwnd;
 
 #elif WASDK
 		DesktopWindowXamlSource!.Initialize(Win32Interop.GetWindowIdFromWindow(HWnd));
@@ -572,10 +588,109 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		ApplyActivationModeToWindows();
 	}
 
+#if UWP
+	private static T QueryHostInterface<T>(IWinRTObject source, Guid iid)
+	{
+		void* result = null;
+		var hr = ((IUnknown*)source.NativeObject.ThisPtr)->QueryInterface(&iid, &result);
+		GC.KeepAlive(source);
+		Marshal.ThrowExceptionForHR(hr);
+		try
+		{
+			return (T)new StrategyBasedComWrappers().GetOrCreateObjectForComInstance((nint)result, CreateObjectFlags.None);
+		}
+		finally
+		{
+			Marshal.Release((nint)result);
+		}
+	}
+#endif
+
+	private static XamlIslandHostWindow? FindHost(HWND window)
+	{
+		return s_hosts is not null && s_hosts.TryGetValue(window, out var reference) &&
+			reference.TryGetTarget(out var host) ? host : null;
+	}
+
+	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+	private static LRESULT HostWindowProc(HWND window, uint message, WPARAM wParam, LPARAM lParam)
+	{
+		var host = FindHost(window);
+		try
+		{
+			if (message == PInvoke.WM_NCDESTROY)
+			{
+				s_hosts?.Remove(window);
+				host?.OnHostDestroyed();
+			}
+			else if (host is not null && !host._disposed)
+			{
+				return host.WndProc(window, message, wParam, lParam);
+			}
+		}
+		catch (Exception error)
+		{
+			Trace.TraceError(error.ToString());
+			if (message == PInvoke.WM_CLOSE)
+			{
+				return default;
+			}
+		}
+
+		return PInvoke.DefWindowProc(window, message, wParam, lParam);
+	}
+
+	private void OnHostDestroyed()
+	{
+		RemoveCbtHook();
+		UnsubclassXamlIslandWindows();
+		HWnd = default;
+		_xamlHwnd = default;
+#if UWP
+		_coreHwnd = default;
+#endif
+		if (!_disposed)
+		{
+			QueueCloseRequest();
+		}
+	}
+
+	private void QueueCloseRequest()
+	{
+		if (CloseRequested is null)
+		{
+			return;
+		}
+
+#if UWP
+		_ = _coreWindow?.Dispatcher.TryRunAsync(CoreDispatcherPriority.Normal, Notify);
+#else
+		DispatcherQueue.GetForCurrentThread()?.TryEnqueue(Notify);
+#endif
+
+		void Notify()
+		{
+			if (!_disposed)
+			{
+				try
+				{
+					CloseRequested?.Invoke(this, EventArgs.Empty);
+				}
+				catch (Exception error)
+				{
+					Trace.TraceError(error.ToString());
+				}
+			}
+		}
+	}
+
 	private LRESULT WndProc(HWND hWnd, uint uMsg, WPARAM wParam, LPARAM lParam)
 	{
 		switch (uMsg)
 		{
+			case PInvoke.WM_CLOSE:
+				QueueCloseRequest();
+				return default;
 #if UWP
 			case PInvoke.WM_SIZE:
 				{
@@ -665,33 +780,23 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		return (LRESULT)0;
 	}
 
-	private LRESULT XamlWndProc(HWND hWnd, uint uMsg, WPARAM wParam, LPARAM lParam)
+	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+	private static LRESULT XamlWindowProc(HWND window, uint message, WPARAM wParam, LPARAM lParam, nuint subclassId, nuint data)
 	{
-		switch (uMsg)
+		var host = FindHost((HWND)(nint)subclassId);
+		if (message == PInvoke.WM_NCDESTROY)
 		{
-			case PInvoke.WM_MOUSEACTIVATE:
-				{
-					if (_activationMode is DesktopFlyoutActivationMode.NeverActivate)
-					{
-						RestoreActivationState();
-						return (LRESULT)(int)PInvoke.MA_NOACTIVATE;
-					}
-
-					break;
-				}
-			case PInvoke.WM_SETFOCUS:
-				{
-					if (_activationMode is DesktopFlyoutActivationMode.NeverActivate)
-					{
-						RestoreActivationState();
-						return (LRESULT)0;
-					}
-
-					break;
-				}
+			PInvoke.RemoveWindowSubclass(window, &XamlWindowProc, subclassId);
+			host?._subclassedXamlWindows.Remove(window);
+		}
+		else if (host is not null && host._activationMode is DesktopFlyoutActivationMode.NeverActivate &&
+			(message == PInvoke.WM_MOUSEACTIVATE || message == PInvoke.WM_SETFOCUS))
+		{
+			host.RestoreActivationState();
+			return message == PInvoke.WM_MOUSEACTIVATE ? (LRESULT)(int)PInvoke.MA_NOACTIVATE : default;
 		}
 
-		return CallPreviousXamlWndProc(hWnd, uMsg, wParam, lParam);
+		return PInvoke.DefSubclassProc(window, message, wParam, lParam);
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
@@ -725,7 +830,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 			return true;
 		}
 
-		if (_subclassedXamlWndProcs.ContainsKey((nint)hWnd.Value))
+		if (_subclassedXamlWindows.Contains(hWnd))
 		{
 			return true;
 		}
@@ -741,28 +846,13 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		}
 
 		var rootHWnd = PInvoke.GetAncestor(hWnd, GET_ANCESTOR_FLAGS.GA_ROOT);
-		if (rootHWnd == HWnd || rootHWnd == _xamlHwnd)
+		if (!rootHWnd.IsNull && (rootHWnd == HWnd || rootHWnd == _xamlHwnd))
 		{
 			return true;
 		}
 
 		var rootOwnerHWnd = PInvoke.GetAncestor(hWnd, GET_ANCESTOR_FLAGS.GA_ROOTOWNER);
-		return rootOwnerHWnd == HWnd || rootOwnerHWnd == _xamlHwnd;
-	}
-
-	private LRESULT CallPreviousXamlWndProc(HWND hWnd, uint uMsg, WPARAM wParam, LPARAM lParam)
-	{
-		if (!_subclassedXamlWndProcs.TryGetValue((nint)hWnd.Value, out var previousWndProc) || previousWndProc == 0)
-		{
-			return PInvoke.DefWindowProc(hWnd, uMsg, wParam, lParam);
-		}
-
-		return PInvoke.CallWindowProc(
-			(delegate* unmanaged[Stdcall]<HWND, uint, WPARAM, LPARAM, LRESULT>)(void*)previousWndProc,
-			hWnd,
-			uMsg,
-			wParam,
-			lParam);
+		return !rootOwnerHWnd.IsNull && (rootOwnerHWnd == HWnd || rootOwnerHWnd == _xamlHwnd);
 	}
 
 	public void Dispose()
@@ -773,28 +863,45 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		}
 
 		_disposed = true;
+		RemoveCbtHook();
+		UnsubclassXamlIslandWindows();
 
-		try
-		{
-			RemoveCbtHook();
-			UnsubclassXamlIslandWindows();
-			if (DesktopWindowXamlSource is not null)
-			{
-				DesktopWindowXamlSource.Content = null;
-			}
-
-			DesktopWindowXamlSource?.Dispose();
-		}
-		catch { }
+		var source = DesktopWindowXamlSource;
 		DesktopWindowXamlSource = null;
+		if (source is not null)
+		{
+			try
+			{
+				try
+				{
+					source.Content = null;
+				}
+				finally
+				{
+					source.Dispose();
+				}
+			}
+			catch (Exception error)
+			{
+				Trace.TraceError(error.ToString());
+			}
+		}
+#if UWP
+		_pdwxsn2 = null!;
+		_coreWindow = null;
+#endif
 
-		PInvoke.DestroyWindow(HWnd);
-		PInvoke.UnregisterClass((PCWSTR)Unsafe.AsPointer(ref Unsafe.AsRef(in _windowClassName.GetPinnableReference())), PInvoke.GetModuleHandle(null));
-
-		HWnd = default;
-		_xamlHwnd = default;
-
-		GC.SuppressFinalize(this);
+		if (!HWnd.IsNull)
+		{
+			PInvoke.DestroyWindow(HWnd);
+		}
+		if (_classRegistered)
+		{
+			fixed (char* className = _windowClassName)
+			{
+				PInvoke.UnregisterClass(className, PInvoke.GetModuleHandle(null));
+			}
+		}
 	}
 }
 #endif

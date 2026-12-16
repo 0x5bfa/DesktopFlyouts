@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -13,6 +14,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+using Windows.Win32;
 
 namespace DesktopFlyouts.UnitTests.WinUI;
 
@@ -160,6 +162,66 @@ public sealed class DesktopFlyoutLifecycleTests
 		Assert.AreEqual(0, GetPresenter(flyout).Items.Count);
 		errors.AssertNone();
 	}
+
+	[UITestMethod]
+	public async Task Window_close_request_hides_the_flyout_and_keeps_its_host()
+	{
+		using var flyout = CreateFlyout();
+		flyout.ActivationMode = DesktopFlyoutActivationMode.Activate;
+		var position = DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var window = GetHost(flyout)!.HWnd;
+
+		PInvoke.SendMessage(window, PInvoke.WM_CLOSE, default, default);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+		Assert.IsTrue(PInvoke.IsWindow(window));
+		Assert.IsFalse(PInvoke.IsWindowVisible(window));
+
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.AreEqual(window, GetHost(flyout)!.HWnd);
+	}
+
+	[UITestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task Failed_transition_releases_the_host_visibility_and_can_open_again(bool closing)
+	{
+		using var flyout = CreateFlyout();
+		var position = DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
+		var failingState = closing ? DesktopFlyoutTransitionState.Closing : DesktopFlyoutTransitionState.Opening;
+		flyout.TransitionStateChanged += FailTransition;
+		if (closing)
+		{
+			flyout.Show(position);
+			await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+			Assert.ThrowsExactly<InvalidOperationException>(flyout.Hide);
+		}
+		else
+		{
+			Assert.ThrowsExactly<InvalidOperationException>(() => flyout.Show(position));
+		}
+
+		Assert.AreEqual(DesktopFlyoutTransitionState.Closed, flyout.TransitionState);
+		Assert.IsFalse(flyout.IsOpen);
+		Assert.IsFalse(PInvoke.IsWindowVisible(GetHost(flyout)!.HWnd));
+
+		flyout.TransitionStateChanged -= FailTransition;
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+
+		void FailTransition(object? sender, EventArgs e)
+		{
+			if (flyout.TransitionState == failingState)
+			{
+				throw new InvalidOperationException("Injected transition failure.");
+			}
+		}
+	}
+
+	[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_host")]
+	private static extern ref XamlIslandHostWindow? GetHost(DesktopFlyout flyout);
 
 	private static DesktopFlyout CreateFlyout()
 	{

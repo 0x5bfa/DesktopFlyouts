@@ -151,6 +151,7 @@ public void Dispose();
 
 A `Show` during opening cancels a deferred close. A `Show` during closing queues reopening with
 that position after the close transition completes; another `Show` replaces the pending position.
+On Windows, closing the active flyout with Alt+F4 follows the `Hide()` lifecycle.
 
 **UWP only:**
 
@@ -307,6 +308,8 @@ public void Dispose();
 | `Show(point)` | Opens the hosted menu at a physical screen point using the current items. On Windows, a request made while the menu closes is handled after close, and empty menus are skipped. Calls after disposal are ignored. |
 | `Hide()` | Hides both the menu and host and resets `IsOpen`. Calls after disposal are ignored. |
 | `Dispose()` | Closes the menu, clears `Items`, and releases its host. Repeated calls are safe. |
+
+On Windows, a close request to the menu's host follows the `Hide()` lifecycle.
 
 **UWP only:** `bool TryPreTranslateMessage(nint message)` forwards a native `MSG` pointer to the
 hosted `DesktopWindowXamlSource` before dispatch and reports whether the island handled it.
