@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Diagnostics;
 
 #if (UWP || WASDK) && !HAS_UNO
 using Windows.UI.ViewManagement;
@@ -138,12 +139,21 @@ public partial class DesktopFlyout
 			return;
 		}
 
+		var version = _transitionVersion;
 		animation.Completed -= OpenCompositionAnimation_Completed;
 		_transitionAnimation = null;
-		animation.Dispose();
-		if (!_disposed)
+		try
 		{
-			CompleteOpen();
+			animation.Dispose();
+			if (!_disposed && version == _transitionVersion)
+			{
+				CompleteOpen();
+			}
+		}
+		catch (Exception error)
+		{
+			AbortTransition(version);
+			Trace.TraceError(error.ToString());
 		}
 	}
 
@@ -154,12 +164,21 @@ public partial class DesktopFlyout
 			return;
 		}
 
+		var version = _transitionVersion;
 		animation.Completed -= CloseCompositionAnimation_Completed;
 		_transitionAnimation = null;
-		animation.Dispose();
-		if (!_disposed)
+		try
 		{
-			CompleteClose();
+			animation.Dispose();
+			if (!_disposed && version == _transitionVersion)
+			{
+				CompleteClose();
+			}
+		}
+		catch (Exception error)
+		{
+			AbortTransition(version);
+			Trace.TraceError(error.ToString());
 		}
 	}
 
@@ -422,7 +441,16 @@ public partial class DesktopFlyout
 	{
 		if (!_disposed && _activationCloseStoryboard is not null && ReferenceEquals(sender, _activationCloseStoryboard))
 		{
-			CompleteClose();
+			var version = _transitionVersion;
+			try
+			{
+				CompleteClose();
+			}
+			catch (Exception error)
+			{
+				AbortTransition(version);
+				Trace.TraceError(error.ToString());
+			}
 		}
 	}
 

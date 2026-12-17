@@ -34,7 +34,9 @@ SetFocus
 SetLayeredWindowAttributes
 GetWindowLong
 SetWindowLong
-CallWindowProc
+SetWindowSubclass
+RemoveWindowSubclass
+DefSubclassProc
 GetWindow
 GetAncestor
 IsChild

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Keep Windows flyout hosts reusable after a close request, including Alt+F4 on an active flyout.
+- Release Windows XAML Island resources when initialization fails and fix native callback and
+  interop pointer lifetime handling.
+- Reset failed flyout transitions so the next show can proceed and taskbar resources are released.
+
 ## [4.1.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.1.0)
 
 ### Tray icon placement

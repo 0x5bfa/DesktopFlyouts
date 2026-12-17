@@ -428,6 +428,7 @@ _flyout.IsLightDismissEnabled = false;
 `NavigateFocus` moves focus into the hosted XAML island unless `NeverActivate` is selected, which
 suppresses focusable states in the content. `IsLightDismissEnabled="True"` closes the flyout when
 its host window is deactivated; set it to `False` for a persistent panel.
+On Windows, Alt+F4 closes the active flyout. It can be shown again using the same instance.
 
 ### UWP message dispatch
 

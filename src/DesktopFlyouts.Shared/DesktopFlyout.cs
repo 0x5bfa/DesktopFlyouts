@@ -118,35 +118,84 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 			return;
 		}
 
-		_hostContainer.AttachContent();
 		try
 		{
+			_hostContainer.AttachContent();
 			_host = new XamlIslandHostWindow();
 #if !HAS_UNO
 			_host.SetContent(_hostCanvas);
+			_host.CloseRequested += HostWindow_CloseRequested;
+			_host.DisplayAreaChanged += HostWindow_DisplayAreaChanged;
 #else
 			_host.SetContent(_hostContainer);
 #endif
+			_ = _host.UpdateWindowVisibility(false);
+			_host.WindowInactivated += HostWindow_Inactivated;
+			_host.SystemSettingsChanged += HostWindow_SystemSettingsChanged;
+
+			Presenter.ApplyTemplate();
+			Presenter_TemplateChanged(Presenter, EventArgs.Empty);
+			Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
 		}
 		catch
 		{
-			_host?.Dispose();
-			_host = null;
+			DisposeHost();
 			_hostContainer.DetachContent();
 			throw;
 		}
-
-		_ = _host.UpdateWindowVisibility(false);
-		_host.WindowInactivated += HostWindow_Inactivated;
-		_host.SystemSettingsChanged += HostWindow_SystemSettingsChanged;
-#if !HAS_UNO
-		_host.DisplayAreaChanged += HostWindow_DisplayAreaChanged;
-#endif
-
-		Presenter.ApplyTemplate();
-		Presenter_TemplateChanged(Presenter, EventArgs.Empty);
-		Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
 	}
+
+	private void DisposeHost()
+	{
+		if (_host is not { } host)
+		{
+			return;
+		}
+
+		_host = null;
+		host.WindowInactivated -= HostWindow_Inactivated;
+		host.SystemSettingsChanged -= HostWindow_SystemSettingsChanged;
+#if !HAS_UNO
+		host.CloseRequested -= HostWindow_CloseRequested;
+		host.DisplayAreaChanged -= HostWindow_DisplayAreaChanged;
+#endif
+		host.Dispose();
+	}
+
+#if !HAS_UNO
+	private void HostWindow_CloseRequested(object? sender, EventArgs e)
+	{
+		if (_disposed || !ReferenceEquals(sender, _host))
+		{
+			return;
+		}
+
+		if (!RecoverDestroyedHost())
+		{
+			Hide();
+		}
+	}
+
+	private bool RecoverDestroyedHost()
+	{
+		if (_host is not { IsReady: false })
+		{
+			return false;
+		}
+
+		var version = _transitionVersion;
+		try
+		{
+			DisposeHost();
+			_hostContainer.DetachContent();
+		}
+		finally
+		{
+			AbortTransition(version);
+		}
+		return true;
+	}
+#endif
 
 	private void DetachRootHandlers()
 	{
@@ -183,11 +232,6 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 #endif
 		RestoreFocusSuppression();
 
-		_host?.WindowInactivated -= HostWindow_Inactivated;
-		_host?.SystemSettingsChanged -= HostWindow_SystemSettingsChanged;
-#if !HAS_UNO
-		_host?.DisplayAreaChanged -= HostWindow_DisplayAreaChanged;
-#endif
 #if (UWP || WASDK) && !HAS_UNO
 		if (_hasAnimationsEnabledChanged)
 		{
@@ -214,8 +258,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 			FocusManager.GettingFocus -= FocusManager_GettingFocus;
 			_isFocusManagerGettingFocusSubscribed = false;
 		}
-		_host?.Dispose();
-		_host = null;
+		DisposeHost();
 		RootGrid = null;
 		IsOpen = false;
 		_showAfterClose = false;
