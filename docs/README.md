@@ -298,7 +298,8 @@ background.
 
 ### Closing and transitions
 
-`IsLightDismissEnabled` defaults to true and closes the flyout when its host window is deactivated.
+By default, an unhandled Escape key or a switch to another window closes the flyout.
+Set `IsLightDismissEnabled` to `false` to keep it open in both cases.
 `ActivationMode`, `AutoCloseDelay`,
 `IsTransitionAnimationEnabled`, `IsSwipeToDismissEnabled`, and `SwipeDismissThreshold` configure
 behavior on `DesktopFlyout` itself.
@@ -372,6 +373,8 @@ the tray icon.
 
 For tray clicks, use `ForTrayIcon` from the click handler. On a mirrored Windows taskbar the
 library can use the click to detect and correct a shell-reported rectangle on the opposite side.
+For keyboard shortcuts, both tray factories can also use the notification area bounds to detect
+mirrored coordinates before the first click.
 
 For an icon registered by your app or another library, supply a callback that returns its
 current bounds in physical screen pixels. Return `null` when the bounds are unavailable.
@@ -427,7 +430,9 @@ _flyout.IsLightDismissEnabled = false;
 
 `NavigateFocus` moves focus into the hosted XAML island unless `NeverActivate` is selected, which
 suppresses focusable states in the content. `IsLightDismissEnabled="True"` closes the flyout when
-its host window is deactivated; set it to `False` for a persistent panel.
+activation moves outside the flyout and its owned popups. On Windows, if the system denies
+foreground activation in `Activate` mode, a light-dismissible flyout returns to `Closed`.
+Tab and Shift+Tab cycle through the flyout controls. Closing disables input until the next show.
 On Windows, Alt+F4 closes the active flyout. It can be shown again using the same instance.
 
 ### UWP message dispatch

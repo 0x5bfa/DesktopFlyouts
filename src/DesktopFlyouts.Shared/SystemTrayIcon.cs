@@ -124,7 +124,7 @@ public unsafe partial class SystemTrayIcon : IDisposable
 		return !_taskbarWithMirroredIconBounds.IsNull &&
 			WindowHelpers.TryGetBarBounds(_taskbarWithMirroredIconBounds, out var taskbarBounds)
 			? WindowHelpers.ReflectHorizontalTaskbarIconBounds(bounds, taskbarBounds)
-			: bounds;
+			: WindowHelpers.CorrectTrayBounds(bounds);
 	}
 
 	private bool TryGetShellBounds(out Rectangle bounds)

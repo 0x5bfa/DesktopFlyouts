@@ -456,17 +456,66 @@ public partial class DesktopFlyout
 
 	private void EnvironmentTimer_Tick(object? sender, object e)
 	{
+#if !HAS_UNO
+		// An owned popup can lose activation without another WM_ACTIVATE on the host.
+		if (IsLightDismissEnabled && TransitionState is DesktopFlyoutTransitionState.Open &&
+			_host is { TrackingOwnedPopup: true, HasForeground: false })
+		{
+			Hide();
+			return;
+		}
+#endif
 		if (!_disposed && RefreshPlacement(apply: false))
 		{
 			InvalidatePlacement();
 		}
 	}
 
+	private void Presenter_KeyDown(object sender, KeyRoutedEventArgs e)
+	{
+		if (e.Handled || e.Key != Windows.System.VirtualKey.Escape || !IsLightDismissEnabled ||
+			TransitionState is not (DesktopFlyoutTransitionState.Opening or DesktopFlyoutTransitionState.Open))
+		{
+			return;
+		}
+
+#if !HAS_UNO
+		if (Presenter.XamlRoot is { } root)
+		{
+			foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(root))
+			{
+				if (popup.IsLightDismissEnabled)
+				{
+					return;
+				}
+			}
+		}
+#endif
+		e.Handled = true;
+		Hide();
+	}
+
 	private void HostWindow_Inactivated(object? sender, EventArgs e)
 	{
+		if (_disposed || TransitionState is not (DesktopFlyoutTransitionState.Opening or DesktopFlyoutTransitionState.Open))
+		{
+			return;
+		}
+
 		if (IsLightDismissEnabled)
 		{
+#if HAS_UNO
 			Hide();
+#else
+			var version = _transitionVersion;
+			QueueTransition(() =>
+			{
+				if (!_disposed && version == _transitionVersion && IsLightDismissEnabled && _host is { HasForeground: false })
+				{
+					Hide();
+				}
+			}, () => Trace.TraceWarning("Could not queue flyout dismissal."));
+#endif
 		}
 		else if (_hasFlyoutKeyboardFocus || _pressPointerId.HasValue)
 		{

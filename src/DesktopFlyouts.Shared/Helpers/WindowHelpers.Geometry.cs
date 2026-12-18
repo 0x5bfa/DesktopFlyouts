@@ -10,6 +10,12 @@ namespace DesktopFlyouts;
 
 internal static partial class WindowHelpers
 {
+	internal static Rectangle ResolveTrayBounds(Rectangle icon, Rectangle taskbar, Rectangle notificationArea)
+	{
+		var reflected = ReflectHorizontalTaskbarIconBounds(icon, taskbar);
+		return !notificationArea.IntersectsWith(icon) && notificationArea.Contains(reflected) ? reflected : icon;
+	}
+
 	internal static Rectangle ReflectHorizontalTaskbarIconBounds(Rectangle iconBounds, Rectangle taskbarBounds)
 	{
 		if (taskbarBounds.Width <= taskbarBounds.Height || !taskbarBounds.Contains(iconBounds))

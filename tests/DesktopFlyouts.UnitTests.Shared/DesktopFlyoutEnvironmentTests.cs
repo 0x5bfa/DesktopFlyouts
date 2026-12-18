@@ -28,6 +28,19 @@ public sealed class DesktopFlyoutEnvironmentTests
 	}
 
 	[TestMethod]
+	public void Only_unambiguous_mirrored_icons_are_corrected_once()
+	{
+		var bar = new Rectangle(-1000, 0, 1000, 40);
+		var tray = new Rectangle(-1000, 0, 200, 40);
+		var raw = new Rectangle(-48, 8, 24, 24);
+		var physical = new Rectangle(-976, 8, 24, 24);
+		Assert.AreEqual(physical, WindowHelpers.ResolveTrayBounds(raw, bar, tray));
+		Assert.AreEqual(physical, WindowHelpers.ResolveTrayBounds(physical, bar, tray));
+		Assert.AreEqual(raw, WindowHelpers.ResolveTrayBounds(raw, bar, bar));
+		Assert.AreEqual(raw, WindowHelpers.ResolveTrayBounds(raw, bar, Rectangle.Empty));
+	}
+
+	[TestMethod]
 	public void Reflection_preserves_overflow_and_vertical_taskbar_bounds()
 	{
 		var overflowIcon = new Rectangle(900, 720, 24, 24);

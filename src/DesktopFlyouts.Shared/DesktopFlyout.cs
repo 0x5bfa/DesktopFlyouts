@@ -93,10 +93,11 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
 
 #if !HAS_UNO
-		_hostCanvas = new Canvas();
+		_hostCanvas = new Canvas { FlowDirection = FlowDirection.LeftToRight };
 		_hostCanvas.Children.Add(_hostContainer);
 
 #endif
+		Presenter.KeyDown += Presenter_KeyDown;
 		Presenter.TemplateChanged += Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated += Presenter_LayoutInvalidated;
 
@@ -247,6 +248,7 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_hostContainer.PointerReleased -= HostContainer_PointerReleased;
 		_hostContainer.PointerCaptureLost -= HostContainer_PointerCaptureLost;
 		_hostContainer.PointerCanceled -= HostContainer_PointerCanceled;
+		Presenter.KeyDown -= Presenter_KeyDown;
 		Presenter.TemplateChanged -= Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated -= Presenter_LayoutInvalidated;
 		Presenter.ReleasePresentationResources();

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Correct RTL tray placement before the first click when Windows exposes notification area bounds.
+  Keep the native clipping region aligned with XAML in mirrored applications.
+- Focus activating flyouts as they appear, cycle Tab navigation and dismiss on unhandled Escape
+  when light dismissal is enabled. Block input during closing.
+- Close light-dismissible Windows flyouts when foreground activation is denied. Defer dismissal
+  until after native activation handling and keep owned popups within the flyout.
+
 - Keep Windows flyout hosts reusable after a close request, including Alt+F4 on an active flyout.
 - Release Windows XAML Island resources when initialization fails and fix native callback and
   interop pointer lifetime handling.

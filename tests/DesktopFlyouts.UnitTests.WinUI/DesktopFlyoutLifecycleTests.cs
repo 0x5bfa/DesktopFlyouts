@@ -164,6 +164,26 @@ public sealed class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
+	public async Task Deactivation_is_deferred_and_cannot_close_a_reopened_flyout()
+	{
+		using var flyout = CreateFlyout();
+		flyout.IsLightDismissEnabled = true;
+		var position = DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var window = GetHost(flyout)!.HWnd;
+		PInvoke.SendMessage(window, PInvoke.WM_ACTIVATE, default, default);
+		Assert.AreEqual(DesktopFlyoutTransitionState.Open, flyout.TransitionState);
+		flyout.Hide();
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.IsTrue(flyout.Presenter.IsEnabled);
+
+		PInvoke.SendMessage(window, PInvoke.WM_ACTIVATE, default, default);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+	}
+
+	[UITestMethod]
 	public async Task Window_close_request_hides_the_flyout_and_keeps_its_host()
 	{
 		using var flyout = CreateFlyout();
