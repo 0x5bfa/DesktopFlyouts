@@ -85,6 +85,37 @@ public sealed class DesktopMenuFlyoutLifecycleTests
 		Assert.AreEqual(window, GetHost(flyout).HWnd);
 	}
 
+	[UITestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task Destroyed_hidden_menu_host_is_replaced_before_show(bool destroyWindow)
+	{
+		using var flyout = new DesktopMenuFlyout();
+		flyout.Items.Add(new MenuFlyoutItem { Text = "Item" });
+		var oldHost = GetHost(flyout);
+		var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		GetNativeMenu(flyout).Opened += (_, _) => opened.TrySetResult();
+
+		var window = oldHost.HWnd;
+		if (destroyWindow)
+		{
+			Assert.IsTrue(PInvoke.DestroyWindow(window));
+		}
+		else
+		{
+			oldHost.Dispose();
+		}
+		Assert.IsNull(oldHost.DesktopWindowXamlSource);
+		Assert.IsFalse(PInvoke.IsWindow(window));
+		Assert.IsFalse(oldHost.IsReady);
+		flyout.Show(new Point(100, 100));
+		await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+		Assert.AreNotSame(oldHost, GetHost(flyout));
+		Assert.IsTrue(GetHost(flyout).IsReady);
+		Assert.IsTrue(flyout.IsOpen);
+	}
+
 	[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_menuFlyout")]
 	private static extern ref MenuFlyout GetNativeMenu(DesktopMenuFlyout flyout);
 

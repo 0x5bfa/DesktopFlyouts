@@ -20,7 +20,7 @@ namespace DesktopFlyouts.UnitTests.WinUI;
 
 [TestClass]
 [DoNotParallelize]
-public sealed class DesktopFlyoutLifecycleTests
+public sealed partial class DesktopFlyoutLifecycleTests
 {
 	[UITestMethod]
 	public async Task First_show_opens_before_any_window_content_loads()
@@ -164,6 +164,26 @@ public sealed class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
+	public async Task Deactivation_is_deferred_and_cannot_close_a_reopened_flyout()
+	{
+		using var flyout = CreateFlyout();
+		flyout.IsLightDismissEnabled = true;
+		var position = DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var window = GetHost(flyout)!.HWnd;
+		PInvoke.SendMessage(window, PInvoke.WM_ACTIVATE, default, default);
+		Assert.AreEqual(DesktopFlyoutTransitionState.Open, flyout.TransitionState);
+		flyout.Hide();
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.IsTrue(flyout.Presenter.IsEnabled);
+
+		PInvoke.SendMessage(window, PInvoke.WM_ACTIVATE, default, default);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+	}
+
+	[UITestMethod]
 	public async Task Window_close_request_hides_the_flyout_and_keeps_its_host()
 	{
 		using var flyout = CreateFlyout();
@@ -173,6 +193,7 @@ public sealed class DesktopFlyoutLifecycleTests
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		var window = GetHost(flyout)!.HWnd;
 
+		GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
 		PInvoke.SendMessage(window, PInvoke.WM_CLOSE, default, default);
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
 		Assert.IsTrue(PInvoke.IsWindow(window));
@@ -219,6 +240,138 @@ public sealed class DesktopFlyoutLifecycleTests
 			}
 		}
 	}
+
+	[UITestMethod]
+	[DataRow(false, false)]
+	[DataRow(false, true)]
+	[DataRow(true, false)]
+	[DataRow(true, true)]
+	public async Task Invalidated_host_is_replaced_during_opening_and_after_show(bool waitForOpen, bool destroyWindow)
+	{
+		using var flyout = CreateFlyout();
+		flyout.Show(BottomRight);
+		if (waitForOpen)
+		{
+			await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		}
+
+		var oldHost = GetHost(flyout)!;
+		var window = oldHost.HWnd;
+		if (destroyWindow)
+		{
+			Assert.IsTrue(PInvoke.DestroyWindow(window));
+		}
+		else
+		{
+			oldHost.Dispose();
+		}
+		Assert.IsNull(oldHost.DesktopWindowXamlSource);
+		Assert.IsFalse(PInvoke.IsWindow(window));
+		Assert.IsFalse(oldHost.IsReady);
+		// A pending opening continuation must not affect the new host.
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var replacement = GetHost(flyout)!;
+		Assert.AreNotSame(oldHost, replacement);
+		Assert.IsTrue(replacement.IsReady);
+		Assert.IsTrue(PInvoke.IsWindowVisible(replacement.HWnd));
+		Assert.IsNotNull(flyout.Presenter.ContainerFromIndex(0));
+	}
+
+	[UITestMethod]
+	public async Task External_destruction_closes_the_flyout_without_an_explicit_hide()
+	{
+		using var flyout = CreateFlyout();
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var host = GetHost(flyout)!;
+		Assert.IsNotNull(host.DesktopWindowXamlSource);
+		Assert.IsTrue(PInvoke.DestroyWindow(host.HWnd));
+		Assert.IsNull(host.DesktopWindowXamlSource);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+		Assert.IsFalse(flyout.IsOpen);
+		Assert.IsNull(GetHost(flyout));
+		Assert.IsNull(GetEnvironmentTimer(flyout));
+
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.IsTrue(GetHost(flyout)!.IsReady);
+	}
+
+	[UITestMethod]
+	public async Task Queued_placement_failure_releases_monitoring_and_allows_retry()
+	{
+		using var flyout = CreateFlyout();
+		var fail = false;
+		var failureObserved = false;
+		var position = DesktopFlyoutPosition.FromTrayIconBounds(() =>
+		{
+			if (fail)
+			{
+				failureObserved = true;
+				throw new InvalidOperationException("Injected asynchronous bounds failure.");
+			}
+			return new Rectangle(100, 100, 16, 16);
+		});
+
+		flyout.Show(position);
+		Assert.IsNotNull(GetEnvironmentTimer(flyout));
+		fail = true;
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+		Assert.IsTrue(failureObserved);
+		Assert.IsNull(GetEnvironmentTimer(flyout));
+		Assert.IsNull(GetLayoutMonitor(flyout));
+		Assert.IsNull(GetTaskbarLease(flyout));
+		Assert.IsFalse(PInvoke.IsWindowVisible(GetHost(flyout)!.HWnd));
+
+		fail = false;
+		flyout.Show(position);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.IsTrue(flyout.IsOpen);
+	}
+
+	[UITestMethod]
+	public async Task Failed_close_discards_the_reopen_requested_by_the_subscriber()
+	{
+		using var flyout = CreateFlyout();
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var reads = 0;
+		var queued = DesktopFlyoutPosition.FromTrayIconBounds(() =>
+		{
+			reads++;
+			return new Rectangle(100, 100, 16, 16);
+		});
+		flyout.TransitionStateChanged += FailClosing;
+		Assert.ThrowsExactly<InvalidOperationException>(flyout.Hide);
+		flyout.TransitionStateChanged -= FailClosing;
+		Assert.AreEqual(DesktopFlyoutTransitionState.Closed, flyout.TransitionState);
+
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		flyout.Hide();
+		await Task.Yield();
+		Assert.AreEqual(0, reads);
+		Assert.AreEqual(DesktopFlyoutTransitionState.Closed, flyout.TransitionState);
+
+		void FailClosing(object? sender, EventArgs e)
+		{
+			if (flyout.TransitionState == DesktopFlyoutTransitionState.Closing)
+			{
+				flyout.Show(queued);
+				throw new InvalidOperationException("Injected failure after queuing a reopen.");
+			}
+		}
+	}
+
+	[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_environmentTimer")]
+	private static extern ref DispatcherTimer? GetEnvironmentTimer(DesktopFlyout flyout);
+
+	[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_taskbarLayoutMonitor")]
+	private static extern ref TaskbarLayoutMonitor? GetLayoutMonitor(DesktopFlyout flyout);
+
+	[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_taskbarFlyoutVisibilityLease")]
+	private static extern ref TaskbarFlyoutVisibilityLease? GetTaskbarLease(DesktopFlyout flyout);
 
 	[UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_host")]
 	private static extern ref XamlIslandHostWindow? GetHost(DesktopFlyout flyout);

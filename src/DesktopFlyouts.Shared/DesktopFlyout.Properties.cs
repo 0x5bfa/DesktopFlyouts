@@ -51,9 +51,9 @@ public partial class DesktopFlyout
 	public partial double SwipeDismissThreshold { get; set; }
 
 	/// <summary>
-	/// Gets or sets whether the flyout closes when its host window is deactivated (light dismissal).
+	/// Gets or sets whether the flyout closes on unhandled Escape or activation outside the flyout.
 	/// </summary>
-	/// <value><see langword="true"/> to close when the host window is deactivated; otherwise, <see langword="false"/>. The default is <see langword="true"/>.</value>
+	/// <value><see langword="true"/> to enable light dismissal; otherwise, <see langword="false"/>. The default is <see langword="true"/>.</value>
 	[GeneratedDependencyProperty(DefaultValue = true)]
 	public partial bool IsLightDismissEnabled { get; set; }
 

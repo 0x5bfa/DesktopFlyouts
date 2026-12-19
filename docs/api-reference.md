@@ -117,7 +117,7 @@ leaves unused space follows the requested anchor or work-area position along tha
 | --- | --- | --- | --- | --- |
 | `IsOpen` | `bool` | `false` | Read-only, DP | Becomes `true` after opening completes and `false` after closing completes. Use `TransitionState` to distinguish transitions. |
 | `TransitionState` | `DesktopFlyoutTransitionState` | `Closed` | Read-only | Current lifecycle phase. |
-| `IsLightDismissEnabled` | `bool` | `true` | Get/set, DP | Enables light dismissal when the host window is deactivated. |
+| `IsLightDismissEnabled` | `bool` | `true` | Get/set, DP | Closes on unhandled Escape or activation outside the flyout and its owned popups. |
 | `ActivationMode` | `DesktopFlyoutActivationMode` | `Activate` | Get/set, DP | Controls foreground activation and keyboard focus. |
 | `AutoCloseDelay` | `TimeSpan` | `TimeSpan.Zero` | Get/set, DP | Automatic close delay after opening. Zero or negative disables it. When swipe dismissal is enabled, hover, keyboard focus, pointer presses, and drags defer the countdown. |
 | `IsTransitionAnimationEnabled` | `bool` | `true` | Get/set, DP | Enables opening and closing animations. Windows hosts also respect the system animation setting. |
@@ -244,6 +244,8 @@ are unavailable. The flyout follows icon movement and desktop layout changes.
 
 On Windows, `SystemTrayIcon` uses tray clicks to detect horizontally mirrored shell bounds.
 When a click confirms the reflection, subsequent bounds lookups use the corrected position.
+Both tray factories can correct bounds on horizontal RTL taskbars when only the reflected
+rectangle lies inside the notification area.
 
 Uno's StatusNotifierItem implementation does not provide icon bounds, so this factory cannot
 produce a usable initial anchor there. Use `ForAnchor` with the tray event's screen point instead.
@@ -460,7 +462,7 @@ request is shown.
 
 | Value | Numeric value | Behavior |
 | --- | --- | --- |
-| `Activate` | 0 | Activates and focuses the flyout on opening. |
+| `Activate` | 0 | Requests activation and focus when shown. On Windows, a denied foreground request closes the flyout if light dismissal is enabled. |
 | `NoActivateOnOpen` | 1 | Restores the previous foreground window after opening; later interaction may activate the flyout. |
 | `NeverActivate` | 2 | Suppresses activation and keyboard focus. |
 

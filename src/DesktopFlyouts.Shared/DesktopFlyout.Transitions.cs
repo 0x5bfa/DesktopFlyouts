@@ -204,7 +204,11 @@ public partial class DesktopFlyout
 				SetClosedTransform(_activePopupDirection);
 
 				_hostContainer.UpdateLayout();
+#if HAS_UNO
 				await Task.Delay(1);
+#else
+				await WaitForOpeningFrameAsync();
+#endif
 				if (!CanContinueOpening())
 				{
 					return;
@@ -224,6 +228,22 @@ public partial class DesktopFlyout
 				if (!shouldActivateOnOpen)
 				{
 					RestartRestoreActivationTimer();
+				}
+#if !HAS_UNO
+				else if (host.ActivationDenied && AbortIfLightDismissible(version))
+				{
+					return;
+				}
+				else if (host.HasForeground && _closeAfterOpen is null)
+#else
+				else if (_closeAfterOpen is null)
+#endif
+				{
+					PrepareInitialFocus();
+					if (!CanContinueOpening())
+					{
+						return;
+					}
 				}
 
 				if (AreTransitionAnimationsEnabled)
@@ -312,6 +332,8 @@ public partial class DesktopFlyout
 				return;
 			}
 
+			Presenter.IsEnabled = false;
+			_hostContainer.IsHitTestVisible = false;
 			if (transition is not CloseTransition.Swipe)
 			{
 				SetOpenTransform();
@@ -340,6 +362,36 @@ public partial class DesktopFlyout
 			throw;
 		}
 	}
+
+#if !HAS_UNO
+	private bool AbortIfLightDismissible(int version)
+	{
+		if (!IsLightDismissEnabled)
+		{
+			return false;
+		}
+
+		AbortTransition(version);
+		return true;
+	}
+
+	private static async Task WaitForOpeningFrameAsync()
+	{
+		// A hidden island may not render until shown. Bound the wait in that case.
+		var frame = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		CompositionTarget.Rendered += OnRendered;
+		try
+		{
+			await Task.WhenAny(frame.Task, Task.Delay(32));
+		}
+		finally
+		{
+			CompositionTarget.Rendered -= OnRendered;
+		}
+
+		void OnRendered(object? sender, object args) => frame.TrySetResult();
+	}
+#endif
 
 	private void StartActivationCloseAnimation()
 	{
@@ -423,11 +475,7 @@ public partial class DesktopFlyout
 				{
 					return;
 				}
-				if (ShouldActivateOnOpen())
-				{
-					PrepareInitialFocus();
-				}
-				else
+				if (!ShouldActivateOnOpen())
 				{
 					RestartRestoreActivationTimer();
 				}
@@ -448,7 +496,7 @@ public partial class DesktopFlyout
 			UpdateSwipeDismissManipulationMode();
 			RestartAutoCloseTimer();
 			SetTransitionState(DesktopFlyoutTransitionState.Open);
-			if (version == _transitionVersion && _placementUpdatePending)
+			if (!_disposed && version == _transitionVersion && _placementUpdatePending)
 			{
 				UpdateOpenFlyoutLayout();
 			}
@@ -513,6 +561,9 @@ public partial class DesktopFlyout
 		Cleanup(RestoreFocusSuppression);
 		Cleanup(() => SetClosedTransform(_activePopupDirection));
 		Cleanup(() => _ = _host?.UpdateWindowVisibility(false));
+		Cleanup(() => Presenter.IsEnabled = true);
+		Cleanup(() => _hostContainer.IsHitTestVisible = true);
+		Cleanup(() => Presenter.InitialFocusTarget?.IsTabStop = false);
 #if !HAS_UNO
 		Cleanup(ReleaseTaskbarFlyoutVisibilityLease);
 #endif

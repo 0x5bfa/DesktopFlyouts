@@ -24,6 +24,7 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 	private SizeSnapshot _lastSize;
 	private Size _viewportLimit = new(double.PositiveInfinity, double.PositiveInfinity);
 	internal DesktopFlyout Owner { get; }
+	internal Control? InitialFocusTarget { get; private set; }
 	internal Grid? RootGrid { get; private set; }
 	internal IEnumerable<DesktopFlyoutIslandPresenter> Containers => _containers;
 	internal event EventHandler? TemplateChanged;
@@ -49,7 +50,23 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 		RootGrid = GetTemplateChild("PART_RootGrid") as Grid
 			?? throw new InvalidOperationException("The library flyout template has no root grid.");
 
+		// UWP Grid cannot take focus. Keep the initial stop inside the template's cycle.
+		InitialFocusTarget = new ContentControl
+		{
+			IsTabStop = false,
+			IsHitTestVisible = false,
+			Width = 1,
+			Height = 1,
+			Opacity = 0,
+		};
+		InitialFocusTarget.LostFocus += InitialFocusTarget_LostFocus;
+		RootGrid.Children.Insert(0, InitialFocusTarget);
 		TemplateChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	private static void InitialFocusTarget_LostFocus(object sender, RoutedEventArgs e)
+	{
+		((Control)sender).IsTabStop = false;
 	}
 
 	protected override bool IsItemItsOwnContainerOverride(object item)

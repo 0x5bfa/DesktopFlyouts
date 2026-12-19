@@ -76,11 +76,29 @@ public partial class DesktopFlyout
 			return;
 		}
 
-		Presenter.IsTabStop = true;
-		_host.NavigateFocus(XamlSourceFocusNavigationReason.Programmatic);
+		if (RootGrid is not { } root || root.XamlRoot is not { } xamlRoot)
+		{
+			return;
+		}
 
-		// Keep the first real child unfocused until the user presses Tab.
-		Presenter.Focus(FocusState.Programmatic);
+		if (FocusManager.GetFocusedElement(xamlRoot) is Control { FocusState: not FocusState.Unfocused } focused &&
+			IsFlyoutElement(focused))
+		{
+			return;
+		}
+
+		_host.NavigateFocus(XamlSourceFocusNavigationReason.Programmatic);
+		if (_disposed || RootGrid != root || Presenter.InitialFocusTarget is not { } target)
+		{
+			return;
+		}
+
+		// Start inside the cycle without leaving an extra stop between the last and first controls.
+		target.IsTabStop = true;
+		if (!target.Focus(FocusState.Programmatic))
+		{
+			target.IsTabStop = false;
+		}
 	}
 
 	private void RestartAutoCloseTimer()

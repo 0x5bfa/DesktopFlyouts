@@ -9,6 +9,7 @@ using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.Shell;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace DesktopFlyouts;
 
@@ -73,6 +74,24 @@ internal unsafe static partial class WindowHelpers
 		taskbarBounds = taskbar;
 		barWindows = windows;
 		return workArea;
+	}
+
+	internal static Rectangle CorrectTrayBounds(Rectangle icon)
+	{
+		var taskbar = FindTaskbarAtPoint(icon.Location, out var bar);
+		if (taskbar.IsNull || bar.Width <= bar.Height ||
+			((WINDOW_EX_STYLE)PInvoke.GetWindowLong(taskbar, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE) & WINDOW_EX_STYLE.WS_EX_LAYOUTRTL) == 0)
+		{
+			return icon;
+		}
+
+		// Explorer may omit this child. Only reflect when the physical bounds disambiguate the two sides.
+		fixed (char* name = "TrayNotifyWnd")
+		{
+			var tray = PInvoke.FindWindowEx(taskbar, HWND.Null, (PCWSTR)name, default);
+			return !tray.IsNull && PInvoke.IsWindowVisible(tray) && TryGetBarBounds(tray, out var area)
+				? ResolveTrayBounds(icon, bar, area) : icon;
+		}
 	}
 
 	internal static HWND FindTaskbarAtPoint(Point point, out Rectangle bounds)

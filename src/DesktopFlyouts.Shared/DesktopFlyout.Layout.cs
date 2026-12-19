@@ -367,6 +367,8 @@ public partial class DesktopFlyout
 
 		if (trayBounds is Rectangle trayIcon && overflowBounds is null && taskbarBounds is Rectangle bar)
 		{
+			trayIcon = WindowHelpers.CorrectTrayBounds(trayIcon);
+			trayBounds = trayIcon;
 			var edgeAnchor = WindowHelpers.GetTaskbarEdgeAnchor(trayIcon, bar, monitorBounds, out _);
 			position = DesktopFlyoutPosition.FromTaskbarBounds(edgeAnchor);
 		}

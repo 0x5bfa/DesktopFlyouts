@@ -28,6 +28,44 @@ public sealed class DesktopFlyoutEnvironmentTests
 	}
 
 	[TestMethod]
+	public void Only_unambiguous_mirrored_icons_are_corrected_once()
+	{
+		var bar = new Rectangle(-1000, 0, 1000, 40);
+		var tray = new Rectangle(-1000, 0, 200, 40);
+		var raw = new Rectangle(-48, 8, 24, 24);
+		var physical = new Rectangle(-976, 8, 24, 24);
+		Assert.AreEqual(physical, WindowHelpers.ResolveTrayBounds(raw, bar, tray));
+		Assert.AreEqual(physical, WindowHelpers.ResolveTrayBounds(physical, bar, tray));
+		Assert.AreEqual(raw, WindowHelpers.ResolveTrayBounds(raw, bar, bar));
+		Assert.AreEqual(raw, WindowHelpers.ResolveTrayBounds(raw, bar, Rectangle.Empty));
+	}
+
+	[TestMethod]
+	[DataRow(-1920, 0, 16)]
+	[DataRow(0, 1040, 24)]
+	[DataRow(1920, 0, 32)]
+	[DataRow(-1920, 1040, 40)]
+	public void Tray_correction_requires_full_containment_on_the_same_horizontal_bar(int left, int top, int size)
+	{
+		var bar = new Rectangle(left, top, 1920, 40);
+		var raw = new Rectangle(left + 1800, top, size, size);
+		var expected = new Rectangle(left + 120 - size, top, size, size);
+		var tray = new Rectangle(left, top, 120, 40);
+		Assert.AreEqual(expected, WindowHelpers.ResolveTrayBounds(raw, bar, tray));
+		Assert.AreEqual(expected, WindowHelpers.ResolveTrayBounds(expected, bar, tray));
+
+		tray.Width--;
+		Assert.AreEqual(raw, WindowHelpers.ResolveTrayBounds(raw, bar, tray));
+		tray.Width = 1801;
+		Assert.AreEqual(raw, WindowHelpers.ResolveTrayBounds(raw, bar, tray));
+
+		var overflow = new Rectangle(raw.X, top - size, size, size);
+		Assert.AreEqual(overflow, WindowHelpers.ResolveTrayBounds(overflow, bar, tray));
+		var vertical = new Rectangle(left, top, 40, 1080);
+		Assert.AreEqual(expected, WindowHelpers.ResolveTrayBounds(expected, vertical, tray));
+	}
+
+	[TestMethod]
 	public void Reflection_preserves_overflow_and_vertical_taskbar_bounds()
 	{
 		var overflowIcon = new Rectangle(900, 720, 24, 24);
