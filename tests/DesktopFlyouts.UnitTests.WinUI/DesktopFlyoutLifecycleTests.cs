@@ -20,7 +20,7 @@ namespace DesktopFlyouts.UnitTests.WinUI;
 
 [TestClass]
 [DoNotParallelize]
-public sealed class DesktopFlyoutLifecycleTests
+public sealed partial class DesktopFlyoutLifecycleTests
 {
 	[UITestMethod]
 	public async Task First_show_opens_before_any_window_content_loads()

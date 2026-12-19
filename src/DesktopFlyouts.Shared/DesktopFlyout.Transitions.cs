@@ -230,9 +230,8 @@ public partial class DesktopFlyout
 					RestartRestoreActivationTimer();
 				}
 #if !HAS_UNO
-				else if (host.ActivationDenied && IsLightDismissEnabled)
+				else if (host.ActivationDenied && AbortIfLightDismissible(version))
 				{
-					AbortTransition(version);
 					return;
 				}
 				else if (host.HasForeground && _closeAfterOpen is null)
@@ -365,6 +364,17 @@ public partial class DesktopFlyout
 	}
 
 #if !HAS_UNO
+	private bool AbortIfLightDismissible(int version)
+	{
+		if (!IsLightDismissEnabled)
+		{
+			return false;
+		}
+
+		AbortTransition(version);
+		return true;
+	}
+
 	private static async Task WaitForOpeningFrameAsync()
 	{
 		// A hidden island may not render until shown. Bound the wait in that case.

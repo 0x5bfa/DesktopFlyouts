@@ -473,10 +473,19 @@ public partial class DesktopFlyout
 
 	private void Presenter_KeyDown(object sender, KeyRoutedEventArgs e)
 	{
-		if (e.Handled || e.Key != Windows.System.VirtualKey.Escape || !IsLightDismissEnabled ||
+		if (ShouldDismissOnKey(e.Key, e.Handled))
+		{
+			e.Handled = true;
+			Hide();
+		}
+	}
+
+	internal bool ShouldDismissOnKey(Windows.System.VirtualKey key, bool handled)
+	{
+		if (handled || key != Windows.System.VirtualKey.Escape || !IsLightDismissEnabled ||
 			TransitionState is not (DesktopFlyoutTransitionState.Opening or DesktopFlyoutTransitionState.Open))
 		{
-			return;
+			return false;
 		}
 
 #if !HAS_UNO
@@ -486,13 +495,12 @@ public partial class DesktopFlyout
 			{
 				if (popup.IsLightDismissEnabled)
 				{
-					return;
+					return false;
 				}
 			}
 		}
 #endif
-		e.Handled = true;
-		Hide();
+		return true;
 	}
 
 	private void HostWindow_Inactivated(object? sender, EventArgs e)
