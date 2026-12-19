@@ -244,7 +244,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	[UITestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
-	public async Task Destroyed_window_is_replaced_even_with_pending_open_or_close_work(bool waitForOpen)
+	public async Task Invalidated_host_is_replaced_during_opening_and_after_show(bool waitForOpen)
 	{
 		using var flyout = CreateFlyout();
 		flyout.Show(BottomRight);
@@ -254,9 +254,12 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		}
 
 		var oldHost = GetHost(flyout)!;
-		Assert.IsTrue(PInvoke.DestroyWindow(oldHost.HWnd));
+		var window = oldHost.HWnd;
+		// Release the XAML source before destroying its HWND, leaving the owner with a stale host.
+		oldHost.Dispose();
+		Assert.IsFalse(PInvoke.IsWindow(window));
 		Assert.IsFalse(oldHost.IsReady);
-		// Reopen before the old window's queued destruction notification runs.
+		// A pending opening continuation must not affect the new host.
 		flyout.Show(BottomRight);
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		var replacement = GetHost(flyout)!;

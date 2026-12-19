@@ -94,7 +94,10 @@ public sealed class DesktopMenuFlyoutLifecycleTests
 		var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 		GetNativeMenu(flyout).Opened += (_, _) => opened.TrySetResult();
 
-		Assert.IsTrue(PInvoke.DestroyWindow(oldHost.HWnd));
+		var window = oldHost.HWnd;
+		// Release the XAML source before destroying its HWND, leaving the owner with a stale host.
+		oldHost.Dispose();
+		Assert.IsFalse(PInvoke.IsWindow(window));
 		Assert.IsFalse(oldHost.IsReady);
 		flyout.Show(new Point(100, 100));
 		await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
