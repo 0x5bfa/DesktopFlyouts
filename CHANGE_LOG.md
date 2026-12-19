@@ -9,6 +9,8 @@
 - Close light-dismissible Windows flyouts when foreground activation is denied. Defer dismissal
   until after native activation handling and keep owned popups within the flyout.
 
+- Release the XAML Island before Windows destroys its child window when a flyout or menu
+  host is destroyed externally.
 - Keep Windows flyout hosts reusable after a close request, including Alt+F4 on an active flyout.
 - Release Windows XAML Island resources when initialization fails and fix native callback and
   interop pointer lifetime handling.

@@ -242,9 +242,11 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
-	[DataRow(false)]
-	[DataRow(true)]
-	public async Task Invalidated_host_is_replaced_during_opening_and_after_show(bool waitForOpen)
+	[DataRow(false, false)]
+	[DataRow(false, true)]
+	[DataRow(true, false)]
+	[DataRow(true, true)]
+	public async Task Invalidated_host_is_replaced_during_opening_and_after_show(bool waitForOpen, bool destroyWindow)
 	{
 		using var flyout = CreateFlyout();
 		flyout.Show(BottomRight);
@@ -255,8 +257,15 @@ public sealed partial class DesktopFlyoutLifecycleTests
 
 		var oldHost = GetHost(flyout)!;
 		var window = oldHost.HWnd;
-		// Release the XAML source before destroying its HWND, leaving the owner with a stale host.
-		oldHost.Dispose();
+		if (destroyWindow)
+		{
+			Assert.IsTrue(PInvoke.DestroyWindow(window));
+		}
+		else
+		{
+			oldHost.Dispose();
+		}
+		Assert.IsNull(oldHost.DesktopWindowXamlSource);
 		Assert.IsFalse(PInvoke.IsWindow(window));
 		Assert.IsFalse(oldHost.IsReady);
 		// A pending opening continuation must not affect the new host.
@@ -267,6 +276,26 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		Assert.IsTrue(replacement.IsReady);
 		Assert.IsTrue(PInvoke.IsWindowVisible(replacement.HWnd));
 		Assert.IsNotNull(flyout.Presenter.ContainerFromIndex(0));
+	}
+
+	[UITestMethod]
+	public async Task External_destruction_closes_the_flyout_without_an_explicit_hide()
+	{
+		using var flyout = CreateFlyout();
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var host = GetHost(flyout)!;
+		Assert.IsNotNull(host.DesktopWindowXamlSource);
+		Assert.IsTrue(PInvoke.DestroyWindow(host.HWnd));
+		Assert.IsNull(host.DesktopWindowXamlSource);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+		Assert.IsFalse(flyout.IsOpen);
+		Assert.IsNull(GetHost(flyout));
+		Assert.IsNull(GetEnvironmentTimer(flyout));
+
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.IsTrue(GetHost(flyout)!.IsReady);
 	}
 
 	[UITestMethod]

@@ -86,7 +86,9 @@ public sealed class DesktopMenuFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
-	public async Task Destroyed_hidden_menu_host_is_replaced_before_show()
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task Destroyed_hidden_menu_host_is_replaced_before_show(bool destroyWindow)
 	{
 		using var flyout = new DesktopMenuFlyout();
 		flyout.Items.Add(new MenuFlyoutItem { Text = "Item" });
@@ -95,8 +97,15 @@ public sealed class DesktopMenuFlyoutLifecycleTests
 		GetNativeMenu(flyout).Opened += (_, _) => opened.TrySetResult();
 
 		var window = oldHost.HWnd;
-		// Release the XAML source before destroying its HWND, leaving the owner with a stale host.
-		oldHost.Dispose();
+		if (destroyWindow)
+		{
+			Assert.IsTrue(PInvoke.DestroyWindow(window));
+		}
+		else
+		{
+			oldHost.Dispose();
+		}
+		Assert.IsNull(oldHost.DesktopWindowXamlSource);
 		Assert.IsFalse(PInvoke.IsWindow(window));
 		Assert.IsFalse(oldHost.IsReady);
 		flyout.Show(new Point(100, 100));

@@ -58,6 +58,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 	private HWND _preservedFocusHWnd = default;
 	private readonly HashSet<HWND> _subclassedXamlWindows = [];
 	private RectInt32? _windowRegion;
+	private bool _destroying;
 	private bool _disposed;
 	private DesktopFlyoutActivationMode _activationMode = DesktopFlyoutActivationMode.Activate;
 
@@ -129,7 +130,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 	internal bool HasForeground => IsReady && IsFlyoutWindow(PInvoke.GetForegroundWindow());
 	internal bool TrackingOwnedPopup { get; private set; }
 
-	internal bool IsReady => !_disposed && PInvoke.IsWindow(HWnd) && PInvoke.IsWindow(_xamlHwnd);
+	internal bool IsReady => !_disposed && !_destroying && PInvoke.IsWindow(HWnd) && PInvoke.IsWindow(_xamlHwnd);
 
 	internal XamlIslandHostWindow()
 	{
@@ -663,7 +664,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 				s_hosts?.Remove(window);
 				host?.OnHostDestroyed();
 			}
-			else if (host is not null && !host._disposed)
+			else if (host is not null && !host._disposed && !host._destroying)
 			{
 				return host.WndProc(window, message, wParam, lParam);
 			}
@@ -682,8 +683,6 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 	private void OnHostDestroyed()
 	{
-		RemoveCbtHook();
-		UnsubclassXamlIslandWindows();
 		HWnd = default;
 		_xamlHwnd = default;
 #if UWP
@@ -728,6 +727,12 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 	{
 		switch (uMsg)
 		{
+			case PInvoke.WM_DESTROY:
+				// External DestroyWindow bypasses Dispose. Release the island while its child
+				// HWND is still alive, before Windows destroys it and sends WM_NCDESTROY.
+				_destroying = true;
+				ReleaseXamlIsland();
+				return PInvoke.DefWindowProc(hWnd, uMsg, wParam, lParam);
 			case PInvoke.WM_CLOSE:
 				QueueCloseRequest();
 				return default;
@@ -909,14 +914,8 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		return !rootOwnerHWnd.IsNull && (rootOwnerHWnd == HWnd || rootOwnerHWnd == _xamlHwnd);
 	}
 
-	public void Dispose()
+	private void ReleaseXamlIsland()
 	{
-		if (_disposed)
-		{
-			return;
-		}
-
-		_disposed = true;
 		RemoveCbtHook();
 		UnsubclassXamlIslandWindows();
 
@@ -943,10 +942,24 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 		}
 #if UWP
 		_pdwxsn2 = null!;
+#endif
+	}
+
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		ReleaseXamlIsland();
+#if UWP
+		// WM_NCDESTROY uses this dispatcher to notify the owner after external destruction.
 		_coreWindow = null;
 #endif
 
-		if (!HWnd.IsNull)
+		if (!_destroying && !HWnd.IsNull)
 		{
 			PInvoke.DestroyWindow(HWnd);
 		}
