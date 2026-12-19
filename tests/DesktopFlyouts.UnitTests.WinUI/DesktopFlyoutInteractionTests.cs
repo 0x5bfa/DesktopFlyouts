@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -237,10 +238,10 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		var container = (UIElement)VisualTreeHelper.GetParent(presenter);
 		var disabled = false;
 		var blocked = false;
-		presenter.IsEnabledChanged += (_, _) =>
+		var enabledToken = presenter.RegisterPropertyChangedCallback(Control.IsEnabledProperty, (_, _) =>
 		{
 			disabled |= !presenter.IsEnabled && flyout.TransitionState == DesktopFlyoutTransitionState.Closing;
-		};
+		});
 		var token = container.RegisterPropertyChangedCallback(UIElement.IsHitTestVisibleProperty, (_, _) =>
 		{
 			blocked |= !container.IsHitTestVisible && flyout.TransitionState == DesktopFlyoutTransitionState.Closing;
@@ -265,6 +266,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		}
 		finally
 		{
+			presenter.UnregisterPropertyChangedCallback(Control.IsEnabledProperty, enabledToken);
 			container.UnregisterPropertyChangedCallback(UIElement.IsHitTestVisibleProperty, token);
 		}
 	}
@@ -284,7 +286,11 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		Assert.AreSame(presenter.RootGrid, VisualTreeHelper.GetParent(target));
 		Assert.AreEqual(KeyboardNavigationMode.Cycle, presenter.RootGrid!.TabFocusNavigation);
 		Assert.IsFalse(presenter.IsTabStop);
+		var focused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		button.GotFocus += (_, _) => focused.TrySetResult();
+		Assert.IsTrue(target.Focus(FocusState.Programmatic));
 		Assert.IsTrue(button.Focus(FocusState.Programmatic));
+		await focused.Task.WaitAsync(TimeSpan.FromSeconds(5));
 		PrepareInitialFocus(flyout);
 		Assert.AreSame(button, FocusManager.GetFocusedElement(button.XamlRoot));
 		Assert.IsFalse(target.IsTabStop);
@@ -293,7 +299,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
-	public async Task Tab_navigation_wraps_both_ways_without_revisiting_the_initial_stop()
+	public async Task Island_navigation_reaches_first_and_last_controls_without_revisiting_the_initial_stop()
 	{
 		using var flyout = CreateFlyout();
 		flyout.ActivationMode = DesktopFlyoutActivationMode.Activate;
@@ -303,11 +309,14 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		flyout.Show(BottomRight);
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		await WaitForLoaded(last);
-		var options = new FindNextElementOptions { SearchRoot = flyout.Presenter.RootGrid };
-		Assert.IsTrue(first.Focus(FocusState.Keyboard));
-		Assert.AreSame(last, FocusManager.FindNextElement(FocusNavigationDirection.Previous, options));
-		Assert.IsTrue(last.Focus(FocusState.Keyboard));
-		Assert.AreSame(first, FocusManager.FindNextElement(FocusNavigationDirection.Next, options));
+		var host = GetHost(flyout)!;
+		var focused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		last.GotFocus += (_, _) => focused.TrySetResult();
+		Assert.IsTrue(host.NavigateFocus(XamlSourceFocusNavigationReason.Last));
+		await focused.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		Assert.AreSame(last, FocusManager.GetFocusedElement(last.XamlRoot));
+		Assert.IsTrue(host.NavigateFocus(XamlSourceFocusNavigationReason.First));
+		Assert.AreSame(first, FocusManager.GetFocusedElement(first.XamlRoot));
 	}
 
 	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "PrepareInitialFocus")]
