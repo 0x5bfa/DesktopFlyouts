@@ -134,6 +134,7 @@ There are no inherited FrameworkElement dimensions, DataContext, Resources, or S
 
 ```csharp
 public void Show(DesktopFlyoutPosition position);
+public bool TryShow(DesktopFlyoutPosition position);
 public void Hide();
 public void HideAfterActivation();
 public void NavigateFocus(
@@ -143,14 +144,20 @@ public void Dispose();
 
 | Method | Parameters and behavior |
 | --- | --- |
-| `Show(position)` | Resolves a required position request and begins opening. `position == null` throws `ArgumentNullException`. A live tray request with no initial icon bounds is ignored. Opening completes asynchronously; observe `TransitionStateChanged`. Calls after disposal are ignored. |
+| `Show(position)` | Requests the same operation as `TryShow(position)` and ignores its result. |
+| `TryShow(position)` | Returns `true` if the request was accepted. Returns `false` if the flyout was disposed, the initial tray bounds were unavailable, or opening was rejected synchronously. |
 | `Hide()` | Begins closing. During opening, defers closing until opening completes. During closing, cancels a queued reopen. Calls after disposal are ignored. |
 | `HideAfterActivation()` | Follows the `Hide()` lifecycle and uses the notification activation transition when animations are enabled. Scales the card around its center to 90% in 333 ms, then translates it 400 DIPs horizontally between 500 and 667 ms. |
 | `NavigateFocus(reason)` | Requests focus navigation into the hosted island using the supplied platform navigation reason. Focus is suppressed in `NeverActivate` mode. |
 | `Dispose()` | Releases the host, islands' owned backdrop resources, timers, and environment monitoring. Cancels queued opening work. Repeated calls are safe; do not reuse the disposed instance. |
 
-A `Show` during opening cancels a deferred close. A `Show` during closing queues reopening with
-that position after the close transition completes; another `Show` replaces the pending position.
+Both methods throw `ArgumentNullException` for a null position. Exceptions from the initial bounds
+callback propagate to the caller. Opening completes asynchronously. Observe `TransitionStateChanged`
+to track completion.
+
+During opening, either method cancels a deferred close. During closing, either method queues a
+reopen and replaces any pending position. `TryShow` returns `true` in both cases. A queued position
+is resolved when the reopen runs, so its bounds may be unavailable by then.
 On Windows, closing the active flyout with Alt+F4 follows the `Hide()` lifecycle.
 
 **UWP only:**
@@ -200,10 +207,10 @@ CornerRadius, Margin, Style, Template, or TemplateSettings properties.
 public sealed partial class DesktopFlyoutPosition
 ```
 
-A position request passed to `DesktopFlyout.Show`. Create it through a factory; it has no
-public constructor or public mutable properties. Factory calls describe placement; resolution happens
-when the flyout is shown. Open flyouts follow work-area changes without restarting their animations
-or activating their host windows.
+Pass a position request to `DesktopFlyout.Show` or `DesktopFlyout.TryShow`. Create it through
+a factory. The request has no public constructor or public mutable properties. The flyout
+resolves the position when shown. Open flyouts follow work-area changes without restarting
+their animations or activating their host windows.
 
 ### ForAnchor
 
@@ -236,7 +243,7 @@ public static DesktopFlyoutPosition ForTrayIcon(SystemTrayIcon trayIcon);
 `trayIcon` is the live icon whose bounds should be queried. Throws `ArgumentNullException` if it
 is `null`. The request retains a reference to the icon but does not take ownership or dispose it.
 
-At the first `Show`, a failed bounds lookup causes the request to be ignored. While open, the
+If the initial lookup fails, `TryShow` returns `false` and `Show` ignores the request. While open, the
 flyout refreshes icon bounds and retains the last known anchor during temporary lookup failures.
 Taskbar or notification-area overflow geometry determines the contact side. Without a detected
 edge, placement estimates the nearest monitor edge, then falls back to `Above` if monitor bounds
@@ -261,9 +268,10 @@ Use this factory for a tray icon registered by your app or another library. The 
 pixels. Return `null` when bounds are unavailable. Throws `ArgumentNullException` if `getBounds`
 is `null`.
 
-The request uses the same live placement rules as `ForTrayIcon`. The first lookup must return
-a rectangle with positive width and height for `Show` to open the flyout. Later lookup failures
-retain the last valid anchor while the flyout is open.
+The request uses the same live placement rules as `ForTrayIcon`. The initial synchronous lookup
+runs once per opening attempt. A `null` result or a non-positive width or height causes `TryShow`
+to return `false`. The flyout can query the callback again while preparing the opening frame and
+tracking layout changes. Later lookup failures retain the last valid anchor.
 
 ### InWorkArea
 

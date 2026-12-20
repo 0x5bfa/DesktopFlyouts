@@ -328,14 +328,14 @@ public partial class DesktopFlyout
 #endif
 	}
 
-	private bool RefreshPlacement(bool apply = true)
+	private bool RefreshPlacement(DesktopFlyoutPosition? position = null, bool apply = true)
 	{
 		if (_disposed || _requestedPosition is null || _host?.DesktopWindowXamlSource is null)
 		{
 			return false;
 		}
 
-		if (!_requestedPosition.TryResolveTrayIcon(out var position))
+		if (position is null && !_requestedPosition.TryResolveTrayIcon(out position))
 		{
 			if (_lastTrayIconBounds is not Rectangle lastBounds)
 			{
@@ -367,8 +367,6 @@ public partial class DesktopFlyout
 
 		if (trayBounds is Rectangle trayIcon && overflowBounds is null && taskbarBounds is Rectangle bar)
 		{
-			trayIcon = WindowHelpers.CorrectTrayBounds(trayIcon);
-			trayBounds = trayIcon;
 			var edgeAnchor = WindowHelpers.GetTaskbarEdgeAnchor(trayIcon, bar, monitorBounds, out _);
 			position = DesktopFlyoutPosition.FromTaskbarBounds(edgeAnchor);
 		}

@@ -126,11 +126,7 @@ internal partial class TrayIconManager : IDisposable
 		{
 			Flyout.Show(FlyoutSampleConfiguration.For(SelectedFlyoutExample).CreatePosition());
 		}
-		else if (SystemTrayIcon?.TryGetBounds(out _) == true)
-		{
-			Flyout.Show(DesktopFlyoutPosition.ForTrayIcon(SystemTrayIcon));
-		}
-		else
+		else if (sender is not SystemTrayIcon trayIcon || !Flyout.TryShow(DesktopFlyoutPosition.ForTrayIcon(trayIcon)))
 		{
 			var anchor = new System.Drawing.Rectangle((int)e.Point.X, (int)e.Point.Y, 0, 0);
 			Flyout.Show(DesktopFlyoutPosition.ForAnchor(anchor, DesktopFlyoutAnchorSide.Above));

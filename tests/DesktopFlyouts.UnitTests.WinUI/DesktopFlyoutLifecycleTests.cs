@@ -369,7 +369,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		{
 			if (flyout.TransitionState == DesktopFlyoutTransitionState.Closing)
 			{
-				flyout.Show(queued);
+				Assert.IsTrue(flyout.TryShow(queued));
 				throw new InvalidOperationException("Injected failure after queuing a reopen.");
 			}
 		}
@@ -419,7 +419,8 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		var request = DesktopFlyoutPosition.FromTrayIconBounds(() => { reads++; return bounds; });
 		var openings = 0;
 		flyout.TransitionStateChanged += (_, _) => { if (flyout.TransitionState is DesktopFlyoutTransitionState.Opening) { openings++; } };
-		flyout.Show(request);
+		Assert.IsTrue(flyout.TryShow(request));
+		Assert.AreEqual(1, reads, "Initial placement must reuse the first synchronous lookup.");
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		var container = (FrameworkElement)VisualTreeHelper.GetParent(GetPresenter(flyout));
 		var previousX = Canvas.GetLeft(container);
@@ -448,6 +449,44 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		var readsWhenClosed = reads;
 		await Task.Delay(400);
 		Assert.AreEqual(readsWhenClosed, reads, "Closed flyouts must stop reading shell geometry.");
+	}
+
+	[UITestMethod]
+	public async Task TryShow_allows_a_fallback_after_an_unavailable_tray_anchor()
+	{
+		using var flyout = CreateFlyout();
+		var reads = 0;
+		var request = DesktopFlyoutPosition.FromTrayIconBounds(() => { reads++; return null; });
+		Assert.IsFalse(flyout.TryShow(request));
+		Assert.AreEqual(1, reads);
+		Assert.IsNull(GetHost(flyout));
+		Assert.IsNull(GetEnvironmentTimer(flyout));
+
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.AreEqual(1, reads);
+	}
+
+	[UITestMethod]
+	public async Task TryShow_during_opening_cancels_a_deferred_close_without_resolving_another_position()
+	{
+		using var flyout = CreateFlyout();
+		flyout.Show(BottomRight);
+		flyout.Hide();
+		var request = DesktopFlyoutPosition.FromTrayIconBounds(() => throw new InvalidOperationException());
+		Assert.IsTrue(flyout.TryShow(request));
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+	}
+
+	[UITestMethod]
+	public void TryShow_validates_the_request_and_rejects_disposed_flyouts()
+	{
+		using var flyout = CreateFlyout();
+		Assert.ThrowsExactly<ArgumentNullException>(() => flyout.TryShow(null!));
+		var request = DesktopFlyoutPosition.FromTrayIconBounds(() => throw new InvalidOperationException());
+		Assert.ThrowsExactly<InvalidOperationException>(() => flyout.TryShow(request));
+		flyout.Dispose();
+		Assert.IsFalse(flyout.TryShow(request));
 	}
 
 	[UITestMethod]

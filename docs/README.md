@@ -261,8 +261,8 @@ Set the flyout's `Width`, `Height`, `MinWidth`, `MaxWidth`, `MinHeight`, and `Ma
 Dimensions use DIPs. Omit `Width` or `Height` in XAML for `Auto`; it is `double.NaN` in C#.
 Defaults follow content, with
 `HorizontalAlignment="Left"` and `VerticalAlignment="Top"`. These alignment properties control
-sizing, while `Show(position)` controls screen placement. An automatic dimension with the
-corresponding alignment set to `Stretch` fills available space subject to min/max constraints:
+sizing. The position passed to `Show` or `TryShow` controls screen placement. An automatic dimension
+with the corresponding alignment set to `Stretch` fills available space subject to min/max constraints.
 
 ```xml
 <desktop:DesktopFlyout Width="336" VerticalAlignment="Stretch" />
@@ -307,8 +307,12 @@ behavior on `DesktopFlyout` itself.
 `TransitionState` reports Closed, Opening, Open, or Closing. `TransitionStateChanged` fires when
 it changes. `IsOpen` becomes true after opening completes and false after closing completes.
 
-- `Hide` during opening defers closing; a newer `Show` cancels that deferred close.
-- `Show` during closing queues reopening; a newer `Hide` cancels it.
+`TryShow` returns `true` when the flyout accepts a request. Opening finishes asynchronously.
+`Show` follows the same rules and ignores the return value.
+
+- During opening, `Hide` defers closing. Calling `Show` or `TryShow` cancels that deferred close.
+- During closing, `Show` or `TryShow` queues a reopen. The flyout resolves the position after
+  closing, so the queued request can still fail if the icon disappears. `Hide` cancels the reopen.
 
 Call `HideAfterActivation()` after the flyout content's primary action to close with the Windows
 notification activation animation. The card scales to 90% around its center in 333 ms, then
@@ -327,7 +331,7 @@ and dispose the flyout on its owning UI thread.
 
 ## Position requests
 
-Pass a `DesktopFlyoutPosition` to each `Show` call. Anchor rectangles and menu points use physical
+Pass a `DesktopFlyoutPosition` to `Show` or `TryShow`. Anchor rectangles and menu points use physical
 screen pixels; XAML sizes, margins, and swipe distances use DIPs. Flyouts are measured and clamped
 to the selected monitor's work area.
 
@@ -361,15 +365,20 @@ the current work area without changing the requested side.
 
 ### Live tray anchors
 
-Use `ForTrayIcon` to follow a tray icon's current bounds:
+Use `TryShow` with `ForTrayIcon` to follow a tray icon and choose a fallback when the shell
+cannot supply its initial bounds. The fallback uses the bottom right of the monitor under the cursor.
 
 ```csharp
-_flyout.Show(DesktopFlyoutPosition.ForTrayIcon(trayIcon));
+if (!_flyout.TryShow(DesktopFlyoutPosition.ForTrayIcon(trayIcon)))
+{
+    _flyout.Show(DesktopFlyoutPosition.InWorkArea(
+        DesktopFlyoutWorkAreaPosition.BottomRight,
+        DesktopFlyoutMonitorSelection.Cursor));
+}
 ```
 
-The icon must have shell-reported bounds when first shown, or the show request is ignored. A
-temporary lookup failure while open retains the last known anchor. The caller continues to own
-the tray icon.
+If no fallback is needed, call `Show` directly. A temporary lookup failure while open retains
+the last known anchor. The caller continues to own the tray icon.
 
 For tray clicks, use `ForTrayIcon` from the click handler. On a mirrored Windows taskbar the
 library can use the click to detect and correct a shell-reported rectangle on the opposite side.
@@ -511,20 +520,19 @@ caller retains ownership of the original. Uno additionally accepts a string iden
 [platform-specific constructors and events](api-reference.md#systemtrayicon).
 
 Windows click events carry the icon center in physical screen pixels. X11 events carry the point
-provided by the StatusNotifierItem activation request. Check bounds before choosing a live anchor:
+provided by the StatusNotifierItem activation request. Use the event point as a fallback when the icon
+rectangle is unavailable.
 
 ```csharp
 private void TrayIcon_LeftClicked(object? sender, MouseEventReceivedEventArgs e)
 {
-    if (sender is SystemTrayIcon trayIcon && trayIcon.TryGetBounds(out _))
+    if (sender is SystemTrayIcon trayIcon && _flyout.TryShow(DesktopFlyoutPosition.ForTrayIcon(trayIcon)))
     {
-        _flyout.Show(DesktopFlyoutPosition.ForTrayIcon(trayIcon));
+        return;
     }
-    else
-    {
-        var pointBounds = new System.Drawing.Rectangle(e.Point.X, e.Point.Y, 0, 0);
-        _flyout.Show(DesktopFlyoutPosition.ForAnchor(pointBounds, DesktopFlyoutAnchorSide.Above));
-    }
+
+    var pointBounds = new System.Drawing.Rectangle(e.Point, System.Drawing.Size.Empty);
+    _flyout.Show(DesktopFlyoutPosition.ForAnchor(pointBounds, DesktopFlyoutAnchorSide.Above));
 }
 ```
 
@@ -556,7 +564,7 @@ Windows paths must identify a file loadable by Win32 `LoadImage`. A missing file
 
 ## Lifetime and threading
 
-Create and operate flyouts on their owning UI thread, including `Show`, `Hide`, and `Dispose`.
+Create and operate flyouts on their owning UI thread, including `Show`, `TryShow`, `Hide`, and `Dispose`.
 Reuse each flyout while needed. Dispose flyouts and menus to release their hosts, generated
 containers, content attachments, event subscriptions, and native resources:
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `DesktopFlyout.TryShow(position)` so apps can choose a fallback when the initial tray
+  icon bounds are unavailable. `Show` keeps its existing signature and behavior.
+- Reuse the first synchronous tray lookup for initial placement and correct mirrored Windows
+  tray coordinates before requesting taskbar visibility.
 - Exclude Windows flyout hosts from the shell's full-screen detection to avoid triggering
   the automatic Do not disturb rule when a flyout opens.
 - Correct RTL tray placement before the first click when Windows exposes notification area bounds.

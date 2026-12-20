@@ -96,13 +96,13 @@ internal sealed class TrayIconManager
         (_menu?.TryPreTranslateMessage(message) ?? false);
     }
 
-    private static void Toggle(DesktopFlyout flyout, DesktopFlyoutPosition position)
+	private static void Toggle(DesktopFlyout flyout, DesktopFlyoutPosition position, SystemTrayIcon? trayIcon = null)
 	{
 		if (flyout.TransitionState is not DesktopFlyoutTransitionState.Closed)
 		{
 			flyout.Hide();
 		}
-		else
+		else if (trayIcon is null || !flyout.TryShow(DesktopFlyoutPosition.ForTrayIcon(trayIcon)))
 		{
 			flyout.Show(position);
 		}
@@ -110,18 +110,22 @@ internal sealed class TrayIconManager
 
 	private void TrayIcon_LeftClicked(object? sender, MouseEventReceivedEventArgs e)
 	{
-		var position = SystemTrayIcon?.TryGetBounds(out _) == true
-			? DesktopFlyoutPosition.ForTrayIcon(SystemTrayIcon)
-			: DesktopFlyoutPosition.ForAnchor(
-				new System.Drawing.Rectangle(e.Point, System.Drawing.Size.Empty), DesktopFlyoutAnchorSide.Above);
 		QueueOperation(async () =>
 		{
 			if (_flyout is not null)
 			{
-				var requestedPosition = _selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.DesktopSwitchIndicator
-					or DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets
-					? FlyoutSampleConfiguration.For(_selectedExample).CreatePosition() : position;
-				await _flyout.InvokeAsync(flyout => Toggle(flyout, requestedPosition));
+				if (_selectedExample is DesktopFlyoutSampleKind.StartMenu or DesktopFlyoutSampleKind.DesktopSwitchIndicator
+					or DesktopFlyoutSampleKind.AppNotification or DesktopFlyoutSampleKind.NotificationCenter or DesktopFlyoutSampleKind.Widgets)
+				{
+					var position = FlyoutSampleConfiguration.For(_selectedExample).CreatePosition();
+					await _flyout.InvokeAsync(flyout => Toggle(flyout, position));
+				}
+				else
+				{
+					var anchor = new System.Drawing.Rectangle(e.Point, System.Drawing.Size.Empty);
+					var fallback = DesktopFlyoutPosition.ForAnchor(anchor, DesktopFlyoutAnchorSide.Above);
+					await _flyout.InvokeAsync(flyout => Toggle(flyout, fallback, sender as SystemTrayIcon));
+				}
 			}
 		});
 	}
