@@ -43,6 +43,17 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
+	public unsafe void Host_opts_out_of_shell_full_screen_detection_before_first_show()
+	{
+		using var host = new XamlIslandHostWindow();
+		Assert.IsFalse(PInvoke.IsWindowVisible(host.HWnd));
+		fixed (char* name = "NonRudeHWND")
+		{
+			Assert.AreEqual((nint)1, NativeTestMethods.GetPropW(host.HWnd, name));
+		}
+	}
+
+	[UITestMethod]
 	public async Task Repeated_open_close_reuses_connected_backdrops_on_the_UI_thread()
 	{
 		using var errors = new WrongThreadErrors();

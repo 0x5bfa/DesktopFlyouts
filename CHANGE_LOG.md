@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Exclude Windows flyout hosts from the shell's full-screen detection to avoid triggering
+  the automatic Do not disturb rule when a flyout opens.
 - Correct RTL tray placement before the first click when Windows exposes notification area bounds.
   Keep the native clipping region aligned with XAML in mirrored applications.
 - Focus activating flyouts as they appear, cycle Tab navigation and dismiss on unhandled Escape

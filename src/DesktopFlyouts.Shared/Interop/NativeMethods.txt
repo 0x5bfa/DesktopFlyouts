@@ -21,6 +21,8 @@ IUnknown
 GetModuleHandle
 RegisterClass
 CreateWindowEx
+SetProp
+RemoveProp
 GetMessage
 TranslateMessage
 DispatchMessage

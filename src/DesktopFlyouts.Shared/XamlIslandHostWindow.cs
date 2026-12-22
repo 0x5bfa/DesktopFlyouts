@@ -41,6 +41,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 {
 	private const string WindowClassNamePrefix = "DesktopFlyoutHostClass";
 	private const string WindowName = "DesktopFlyoutHostWindow";
+	private const string NonRudeProperty = "NonRudeHWND";
 	private static readonly Lock s_cbtHookTargetsLock = new();
 	private static readonly Dictionary<uint, List<XamlIslandHostWindow>> s_cbtHookTargetsByThread = [];
 
@@ -161,6 +162,13 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 
 			// Creation messages use DefWindowProc until CreateWindowEx returns.
 			(s_hosts ??= new())[HWnd] = new(this);
+			// The clipped host still spans the monitor. Opt out of shell full-screen
+			// detection before the first show so opening a flyout doesn't trigger Do not disturb.
+			if (!PInvoke.SetProp(HWnd, NonRudeProperty, new HANDLE(1)))
+			{
+				Trace.TraceWarning($"Could not set {NonRudeProperty} on the flyout host (error {Marshal.GetLastPInvokeError()}).");
+			}
+
 			// Both window regions use offsets from the physical left edge.
 			EnsureLeftToRight(HWnd);
 			InitializeDesktopWindowXamlSource();
@@ -661,6 +669,7 @@ internal unsafe partial class XamlIslandHostWindow : IDisposable
 			var host = FindHost(window);
 			if (message == PInvoke.WM_NCDESTROY)
 			{
+				PInvoke.RemoveProp(window, NonRudeProperty);
 				s_hosts?.Remove(window);
 				host?.OnHostDestroyed();
 			}
