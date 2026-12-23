@@ -119,6 +119,17 @@ public sealed class DesktopFlyoutEnvironmentTests
 	}
 
 	[TestMethod]
+	[DataRow(0, 16)]
+	[DataRow(16, 0)]
+	[DataRow(-1, 16)]
+	[DataRow(16, -1)]
+	public void Tray_requests_reject_non_positive_bounds(int width, int height)
+	{
+		var request = DesktopFlyoutPosition.FromTrayIconBounds(() => new Rectangle(0, 0, width, height));
+		Assert.IsFalse(request.TryResolveTrayIcon(out _));
+	}
+
+	[TestMethod]
 	public void A_tray_request_reads_fresh_bounds_and_recomputes_the_side()
 	{
 		Rectangle? icon = new Rectangle(900, 770, 24, 24);

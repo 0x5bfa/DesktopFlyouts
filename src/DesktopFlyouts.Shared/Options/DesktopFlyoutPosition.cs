@@ -106,7 +106,7 @@ public sealed class DesktopFlyoutPosition
 	public static DesktopFlyoutPosition ForTrayIcon(SystemTrayIcon trayIcon)
 	{
 		ArgumentNullException.ThrowIfNull(trayIcon);
-		return FromTrayIconBounds(() => trayIcon.TryGetBounds(out var bounds) ? bounds : null);
+		return CreateTrayPosition(() => trayIcon.TryGetBounds(out var bounds) ? bounds : null);
 	}
 #endif
 
@@ -141,6 +141,18 @@ public sealed class DesktopFlyoutPosition
 	public static DesktopFlyoutPosition FromTrayIconBounds(Func<Rectangle?> getBounds)
 	{
 		ArgumentNullException.ThrowIfNull(getBounds);
+#if HAS_UNO
+		return CreateTrayPosition(getBounds);
+#else
+		// SystemTrayIcon already corrects shell coordinates. Normalize external icons before
+		// the overflow monitor and taskbar visibility lease use the initial bounds.
+		return CreateTrayPosition(() => getBounds() is { Width: > 0, Height: > 0 } bounds
+			? WindowHelpers.CorrectTrayBounds(bounds) : null);
+#endif
+	}
+
+	private static DesktopFlyoutPosition CreateTrayPosition(Func<Rectangle?> getBounds)
+	{
 		return new DesktopFlyoutPosition(null, true, DesktopFlyoutAnchorSide.Above,
 			DesktopFlyoutAnchorAlignment.Center, null, DesktopFlyoutMonitorSelection.Cursor,
 			DesktopFlyoutPopupDirection.Auto, getBounds);

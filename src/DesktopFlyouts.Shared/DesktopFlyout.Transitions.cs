@@ -68,20 +68,36 @@ public partial class DesktopFlyout
 	/// is replayed after the close transition completes. <see cref="IsOpen"/> becomes <see langword="true"/> after
 	/// the open transition completes.
 	/// </remarks>
-	public void Show(DesktopFlyoutPosition position)
+	public void Show(DesktopFlyoutPosition position) => _ = TryShow(position);
+
+	/// <summary>
+	/// Attempts to open the flyout at the requested position.
+	/// </summary>
+	/// <returns>
+	/// <see langword="true"/> if the request was accepted, including a reopen queued during closing.
+	/// <see langword="false"/> if the flyout was disposed, initial tray bounds were unavailable,
+	/// or opening could not be scheduled.
+	/// </returns>
+	/// <remarks>
+	/// During opening, a request cancels a deferred close. During closing, the position is
+	/// resolved when the queued request runs. Observe <see cref="TransitionStateChanged"/>
+	/// to track asynchronous completion.
+	/// </remarks>
+	/// <exception cref="ArgumentNullException"><paramref name="position"/> is null.</exception>
+	public bool TryShow(DesktopFlyoutPosition position)
 	{
 		ArgumentNullException.ThrowIfNull(position);
 
 		if (_disposed)
 		{
-			return;
+			return false;
 		}
 
 #if !HAS_UNO
 		RecoverDestroyedHost();
 		if (_disposed)
 		{
-			return;
+			return false;
 		}
 #endif
 
@@ -97,14 +113,14 @@ public partial class DesktopFlyout
 				_showAfterClosePosition = position;
 			}
 
-			return;
+			return true;
 		}
 
 		_showAfterClose = false;
 		_showAfterClosePosition = null;
-		if (!position.TryResolveTrayIcon(out var anchorPosition))
+		if (!position.TryResolveTrayIcon(out var initialPosition) || _disposed)
 		{
-			return;
+			return false;
 		}
 
 		EnsureHost();
@@ -114,22 +130,20 @@ public partial class DesktopFlyout
 		try
 		{
 			_requestedPosition = position;
-			position = anchorPosition;
-			_lastTrayIconBounds = position.IsTaskbarAnchor ? position.Anchor : null;
 			CancelOpenFlyoutLayoutUpdate();
 
 #if !HAS_UNO
-			UpdateTaskbarFlyoutVisibilityLease(position);
+			UpdateTaskbarFlyoutVisibilityLease(initialPosition);
 #endif
 
 			Point? cursorPosition = null;
-			if (!position.Anchor.HasValue && position.MonitorSelection is DesktopFlyoutMonitorSelection.Cursor)
+			if (!initialPosition.Anchor.HasValue && initialPosition.MonitorSelection is DesktopFlyoutMonitorSelection.Cursor)
 			{
 				cursorPosition = WindowHelpers.GetCursorPosition();
 			}
 
-			_monitorReferenceBounds = position.Anchor ?? new Rectangle(cursorPosition ?? Point.Empty, new Size(1, 1));
-			RefreshPlacement();
+			_monitorReferenceBounds = initialPosition.Anchor ?? new Rectangle(cursorPosition ?? Point.Empty, new Size(1, 1));
+			RefreshPlacement(initialPosition);
 			StartEnvironmentMonitoring();
 
 			StopAutoCloseTimer();
@@ -142,7 +156,7 @@ public partial class DesktopFlyout
 			SetTransitionState(DesktopFlyoutTransitionState.Opening);
 			if (!CanContinueOpening())
 			{
-				return;
+				return false;
 			}
 			shouldActivateOnOpen = ShouldActivateOnOpen();
 			if (!shouldActivateOnOpen)
@@ -159,6 +173,8 @@ public partial class DesktopFlyout
 #endif
 
 			QueueTransition(() => _ = OpenAsync(), () => AbortTransition(version));
+			// Synchronous dispatcher rejection aborts this transition and advances the version.
+			return !_disposed && version == _transitionVersion;
 		}
 		catch
 		{
