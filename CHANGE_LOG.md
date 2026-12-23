@@ -2,18 +2,27 @@
 
 ## Unreleased
 
+## [4.2.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.2.0)
+
+### Tray icon placement
+
 - Add `DesktopFlyout.TryShow(position)` so apps can choose a fallback when the initial tray
   icon bounds are unavailable. `Show` keeps its existing signature and behavior.
 - Reuse the first synchronous tray lookup for initial placement and correct mirrored Windows
   tray coordinates before requesting taskbar visibility.
-- Exclude Windows flyout hosts from the shell's full-screen detection to avoid triggering
-  the automatic Do not disturb rule when a flyout opens.
 - Correct RTL tray placement before the first click when Windows exposes notification area bounds.
   Keep the native clipping region aligned with XAML in mirrored applications.
+
+### Activation, focus, and interaction
+
 - Focus activating flyouts as they appear, cycle Tab navigation and dismiss on unhandled Escape
   when light dismissal is enabled. Block input during closing.
 - Close light-dismissible Windows flyouts when foreground activation is denied. Defer dismissal
   until after native activation handling and keep owned popups within the flyout.
+- Exclude Windows flyout hosts from the shell's full-screen detection to avoid triggering
+  the automatic Do not disturb rule when a flyout opens.
+
+### Host lifecycle and stability
 
 - Release the XAML Island before Windows destroys its child window when a flyout or menu
   host is destroyed externally.
