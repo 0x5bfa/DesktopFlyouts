@@ -159,6 +159,55 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
+	public async Task Live_theme_changes_keep_island_content_and_backdrops_in_sync()
+	{
+		using var flyout = CreateFlyout();
+		var title = new TextBlock { Text = "Control Center" };
+		((DesktopFlyoutIsland)flyout.Islands[0]).Content = title;
+		ShowWithUICulture(flyout, BottomRight, "he-IL");
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		await WaitForLoaded(title);
+		var panel = (DesktopFlyoutIslandsPanel)flyout.Presenter.ItemsPanelRoot;
+		var initial = flyout.Presenter.ActualTheme;
+
+		async Task CheckTheme(ElementTheme expected)
+		{
+			var timeout = System.Diagnostics.Stopwatch.StartNew();
+			for (var index = 0; index < flyout.Islands.Count; index++)
+			{
+				// Theme notifications and container generation can follow the property change.
+				while (flyout.Presenter.ContainerFromIndex(index) is not FrameworkElement { IsLoaded: true } island ||
+					island.ActualTheme != expected ||
+					FindBackdropElement(island)?.SystemBackdrop is not DesktopFlyoutSystemBackdrop backdrop ||
+					backdrop.UseLightTheme != (expected == ElementTheme.Light))
+				{
+					Assert.IsLessThan(TimeSpan.FromSeconds(5), timeout.Elapsed, $"Island {index} did not switch to {expected}.");
+					await Task.Delay(10);
+				}
+			}
+			Assert.AreEqual(expected, title.ActualTheme);
+			Assert.AreEqual(FlowDirection.RightToLeft, title.FlowDirection);
+			Assert.AreEqual(DesktopFlyoutTransitionState.Open, flyout.TransitionState);
+		}
+
+		var opposite = initial == ElementTheme.Light ? ElementTheme.Dark : ElementTheme.Light;
+		panel.RequestedTheme = opposite;
+		await CheckTheme(opposite);
+		flyout.Islands.Add(new DesktopFlyoutIsland { Content = new TextBlock { Text = "Added" } });
+		await CheckTheme(opposite);
+		flyout.Presenter.UpdateFlyoutTheme(forceBackdropUpdate: true);
+		await CheckTheme(opposite);
+		panel.RequestedTheme = ElementTheme.Light;
+		await CheckTheme(ElementTheme.Light);
+		var lightForeground = ((SolidColorBrush)title.Foreground).Color;
+		panel.RequestedTheme = ElementTheme.Dark;
+		await CheckTheme(ElementTheme.Dark);
+		Assert.IsTrue(((SolidColorBrush)title.Foreground).Color.R > lightForeground.R);
+		panel.RequestedTheme = ElementTheme.Default;
+		await CheckTheme(initial);
+	}
+
+	[UITestMethod]
 	public async Task Each_show_uses_the_current_UI_culture_without_overriding_explicit_content_direction()
 	{
 		using var flyout = CreateFlyout();
@@ -266,7 +315,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		}
 		try
 		{
-			foreach (var (width, height) in new[] { (160, 201), (283, 201), (211, 115), (160, 80) })
+			foreach (var (width, height) in ResizeSequence())
 			{
 				var before = frames.Count;
 				flyout.Width = width;
@@ -299,6 +348,45 @@ public sealed partial class DesktopFlyoutLifecycleTests
 			Assert.AreEqual(window, frame.Window, $"Host moved or resized on frame {i}.");
 			Assert.AreEqual(corner.Right * scale, frame.Island.Right * scale, 0.5, $"Right edge moved on frame {i}.");
 			Assert.AreEqual(corner.Bottom * scale, frame.Island.Bottom * scale, 0.5, $"Bottom edge moved on frame {i}.");
+		}
+	}
+
+	private static IEnumerable<(int Width, int Height)> ResizeSequence()
+	{
+		// Exercise both slider-like changes and abrupt jumps with a reproducible sequence.
+		yield return (160, 201);
+		yield return (283, 201);
+		yield return (211, 115);
+		for (var i = 0; i < 32; i++)
+		{
+			var step = Math.Abs(16 - i);
+			yield return (160 + 7 * step, 80 + 6 * step);
+		}
+		var random = new Random(42);
+		for (var i = 0; i < 32; i++)
+		{
+			yield return (random.Next(150, 301), random.Next(80, 221));
+		}
+		yield return (160, 80);
+	}
+
+	[UITestMethod]
+	public async Task Repeated_show_hide_bursts_keep_only_the_last_request()
+	{
+		using var flyout = CreateFlyout();
+		for (var cycle = 0; cycle < 12; cycle++)
+		{
+			flyout.Show(BottomRight);
+			flyout.Hide();
+			Assert.IsTrue(flyout.TryShow(BottomRight));
+			await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+			Assert.IsTrue(flyout.IsOpen);
+
+			flyout.Hide();
+			Assert.IsTrue(flyout.TryShow(BottomRight));
+			flyout.Hide();
+			await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+			Assert.IsFalse(flyout.IsOpen);
 		}
 	}
 

@@ -73,7 +73,8 @@ The platform dictionaries are the source of truth for resource names and default
 - [Uno](../src/DesktopFlyouts.Uno/Themes/DesktopFlyoutResources.xaml)
 
 Applications can override resources in their theme dictionaries. Windows applies Acrylic to the
-island surface; Uno uses its solid theme background.
+island surface. Uno uses its solid theme background. Each island inherits the effective XAML
+theme from the islands panel. Windows updates the backdrop to match changes to this theme.
 
 ## DesktopFlyout
 
@@ -94,7 +95,7 @@ All settable properties below are DPs. The collection reference itself is read-o
 | `Islands` | `IList<object>` | Empty | Direct definitions, UI elements, or data items. Mutation throws while IslandsSource is set. |
 | `IslandsSource` | `object?` | `null` | Enumerable item source, connected directly. Collection notifications update generated containers. Null restores direct Islands. Invalid non-enumerables throw ArgumentException. |
 | `IslandTemplate` | `DataTemplate?` | `null` | Content template for generated island containers. |
-| `IslandTemplateSelector` | `DataTemplateSelector?` | `null` | Selects item content templates using the standard XAML template-selection rules. |
+| `IslandTemplateSelector` | `DataTemplateSelector?` | `null` | Selects a template from the item or definition's content and its container when neither ContentTemplate nor IslandTemplate is set. Resizing preserves the selection. |
 | `IslandsOrientation` | `Orientation` | `Vertical` | Main direction of island allocation. |
 | `Width`, `Height` | `double` | `NaN` | Requested dimensions in DIPs. NaN means Auto. Negative or infinite values throw ArgumentOutOfRangeException. |
 | `MinWidth`, `MinHeight` | `double` | `0` | Nonnegative finite minimum dimensions. |

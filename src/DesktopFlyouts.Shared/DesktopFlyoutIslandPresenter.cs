@@ -34,6 +34,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 	private readonly DesktopFlyout _owner;
 	private object? _item;
 	private DesktopFlyoutIsland? _definition;
+	private DataTemplateSelector? _selector;
 	private Grid? _root;
 	private ContentPresenter? _contentPresenter;
 	private bool _hasItem;
@@ -61,6 +62,15 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 
 		Loaded += (_, _) => { UpdateChrome(force: true); UpdateContentClip(); };
 		Unloaded += (_, _) => { ClearOwnerBackdrop(); ReleaseClip(); };
+#if !HAS_UNO
+		ActualThemeChanged += (_, _) =>
+		{
+			if (IsLoaded)
+			{
+				UpdateChrome();
+			}
+		};
+#endif
 		SizeChanged += (_, _) => _owner.OnIslandLayoutChanged();
 	}
 
@@ -86,9 +96,17 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 
 	internal void RefreshContent()
 	{
-		ContentTemplate = _definition?.ContentTemplate ?? _owner.IslandTemplate;
-		ContentTemplateSelector = _definition?.ContentTemplate is null ? _owner.IslandTemplateSelector : null;
-		Content = _definition is null ? _item : _definition.Content;
+		var content = _definition is null ? _item : _definition.Content;
+		var template = _definition?.ContentTemplate ?? _owner.IslandTemplate;
+		var selector = template is null ? _owner.IslandTemplateSelector : null;
+		// A nested ContentPresenter can request a template before its Content binding
+		// is populated. Select here with the actual item, and reuse it on layout changes.
+		if (selector is null || !ReferenceEquals(selector, _selector) || !ReferenceEquals(content, Content))
+		{
+			ContentTemplate = template ?? selector?.SelectTemplate(content, this);
+			_selector = selector;
+		}
+		Content = content;
 		Visibility = _definition?.Visibility ?? Visibility.Visible;
 		UpdateContentClip();
 	}
@@ -101,6 +119,7 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 			_definition.Detach(this);
 		}
 		_definition = null;
+		_selector = null;
 		_item = null;
 		_hasItem = false;
 		Content = null;
@@ -149,10 +168,10 @@ internal sealed partial class DesktopFlyoutIslandPresenter : ContentControl
 			return;
 		}
 
-		var light = GeneralHelpers.IsTaskbarLight();
-		RequestedTheme = light ? ElementTheme.Light : ElementTheme.Dark;
-
 #if !HAS_UNO
+		// The flyout presenter supplies the system default. Honor a nearer theme
+		// override on the islands panel for both XAML resources and the backdrop.
+		var light = ActualTheme == ElementTheme.Light;
 		var highContrast = new AccessibilitySettings().HighContrast;
 		if (highContrast)
 		{

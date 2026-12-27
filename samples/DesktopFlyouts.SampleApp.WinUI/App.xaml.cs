@@ -29,11 +29,10 @@ public partial class App : Application
 
 		_window = new Window
 		{
-			Title = "Shell Flyout Sample App",
+			Title = "DesktopFlyouts",
 			SystemBackdrop = new MicaBackdrop(),
 		};
-		_window.AppWindow.Resize(new(600, 900));
-		_window.ExtendsContentIntoTitleBar = true;
+		_window.AppWindow.Resize(new(760, 900));
 		_window.Content = new RootView();
 		_window.Closed += (_, _) => TrayIconManager.Default.Dispose();
 		_window.Activate();

@@ -2,8 +2,23 @@
 
 ## Unreleased
 
+### Sample apps
+
+- Add a single-page Playground to WinUI, UWP and Uno with live layout and island editing,
+  placement and reading direction previews, template switching, diagnostics, local preset
+  storage and copyable XAML and C# examples. Turn off **Keep open** to test automatic dismissal.
+- Share Playground views, code-behind and assets across the three sample apps. Keep the
+  platform-specific Start Menu and Widgets layouts alongside the common views.
+- Keep the UWP editor stable when switching presets and keep slider labels readable in Light mode.
+- Align the Uno sample's Linux SkiaSharp binaries with its managed dependencies.
+
 ### DesktopFlyout layout
 
+- Resolve Uno theme resources from the library and run flyout transitions on the Skia composition visual.
+
+- Select the template for each island using its content when switching templates while open.
+  Preserve that selection across layout changes.
+- Match the island backdrop to the effective XAML theme during live light and dark theme changes.
 - Keep WinUI acrylic backdrops connected when an open flyout changes size or alignment.
 - Follow the current UI culture each time a flyout opens on WinUI, UWP, and Uno. In RTL,
   horizontal islands start on the right. Preserve explicit child `FlowDirection` values,

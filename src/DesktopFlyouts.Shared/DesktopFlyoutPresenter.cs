@@ -144,10 +144,8 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 		{
 			ItemTemplate = Owner.IslandTemplate;
 		}
-		if (!ReferenceEquals(ItemTemplateSelector, Owner.IslandTemplateSelector))
-		{
-			ItemTemplateSelector = Owner.IslandTemplateSelector;
-		}
+		// The island presenter selects the template for the actual content, which can
+		// differ from the item (a DesktopFlyoutIsland definition) seen by ItemsControl.
 		var source = Owner.IslandsSource ?? Owner.Islands;
 		if (!ReferenceEquals(ItemsSource, source))
 		{

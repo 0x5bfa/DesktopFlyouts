@@ -391,6 +391,88 @@ public sealed partial class DesktopFlyoutSizingTests
 		Assert.AreEqual(82, Presenter(second).ActualWidth, 1);
 	}
 
+	[UITestMethod]
+	public async Task Switching_templates_while_open_selects_the_correct_template_per_item()
+	{
+		using var flyout = CreateFlyout();
+		flyout.IslandsSource = new StringCollection { "First", "Second" };
+		var selector = new LengthSelector { Short = Template("short"), Long = Template("long") };
+		flyout.IslandTemplate = selector.Short;
+		await Open(flyout);
+		object? Tag(int index) => Find<TextBlock>(flyout.Presenter.ContainerFromIndex(index))?.Tag;
+		for (var i = 0; i < 8; i++)
+		{
+			await WaitUntil(() => Equals(Tag(0), "short") && Equals(Tag(1), "short"));
+			flyout.IslandTemplate = null;
+			flyout.IslandTemplateSelector = selector;
+			await WaitUntil(() => Equals(Tag(0), "short") && Equals(Tag(1), "long"));
+			var calls = selector.Calls;
+			flyout.Width = 240 + 4 * i;
+			await WaitUntil(() => Math.Abs(flyout.Presenter.ActualWidth - flyout.Width) <= 1);
+			Assert.AreEqual(calls, selector.Calls, "Resizing should not reselect unchanged item templates.");
+			flyout.IslandTemplateSelector = null;
+			flyout.IslandTemplate = selector.Short;
+		}
+		await WaitUntil(() => Equals(Tag(0), "short") && Equals(Tag(1), "short"));
+	}
+
+	[UITestMethod]
+	[DataRow("en-US")]
+	[DataRow("he-IL")]
+	public async Task Live_island_edits_repeatedly_redistribute_space_without_reopening(string culture)
+	{
+		using var flyout = CreateFlyout();
+		var first = (DesktopFlyoutIsland)flyout.Islands[0];
+		var second = new DesktopFlyoutIsland();
+		first.Width = first.Height = second.Width = second.Height = new GridLength(1, GridUnitType.Star);
+		flyout.Width = 240;
+		flyout.Height = 180;
+		var openings = 0;
+		flyout.TransitionStateChanged += (_, _) =>
+		{
+			if (flyout.TransitionState == DesktopFlyoutTransitionState.Opening)
+			{
+				openings++;
+			}
+		};
+		await Open(flyout, culture);
+		var presenter = flyout.Presenter;
+		var host = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(presenter);
+		for (var cycle = 0; cycle < 16; cycle++)
+		{
+			var horizontal = cycle % 2 == 0;
+			flyout.IslandsOrientation = horizontal ? Orientation.Horizontal : Orientation.Vertical;
+			var width = 240 + cycle * 4;
+			var height = 180 + cycle * 2;
+			flyout.Width = width;
+			flyout.Height = height;
+			var replacement = new TextBlock { Text = $"Cycle {cycle}" };
+			second.Content = replacement;
+			flyout.Islands.Add(second);
+			bool FirstFillsViewport() => presenter.ContainerFromIndex(0) is FrameworkElement item &&
+				Math.Abs(item.ActualWidth - width) <= 1 && Math.Abs(item.ActualHeight - height) <= 1;
+
+			await WaitUntil(() => replacement.IsLoaded && presenter.ContainerFromIndex(1) is FrameworkElement item &&
+				Math.Abs(item.ActualWidth - (horizontal ? (width - 12) / 2 : width)) <= 1 &&
+				Math.Abs(item.ActualHeight - (horizontal ? height : (height - 12) / 2)) <= 1);
+			var one = BoundsIn((FrameworkElement)presenter.ContainerFromIndex(0), host);
+			var two = BoundsIn((FrameworkElement)presenter.ContainerFromIndex(1), host);
+			var gap = !horizontal ? two.Top - one.Bottom :
+				culture == "he-IL" ? one.Left - two.Right : two.Left - one.Right;
+			Assert.AreEqual(12, gap, 1, $"Spacing or order on cycle {cycle}.");
+
+			second.Visibility = Visibility.Collapsed;
+			await WaitUntil(FirstFillsViewport);
+			second.Content = new Border();
+			second.Visibility = Visibility.Visible;
+			await WaitUntil(() => !FirstFillsViewport() && !replacement.IsLoaded);
+			flyout.Islands.RemoveAt(1);
+			await WaitUntil(() => presenter.Items.Count == 1 && FirstFillsViewport());
+			Assert.AreEqual(DesktopFlyoutTransitionState.Open, flyout.TransitionState);
+			Assert.AreEqual(1, openings);
+		}
+	}
+
 	private static DesktopFlyout CreateFlyout()
 	{
 		var flyout = new DesktopFlyout { IsTransitionAnimationEnabled = false, IsLightDismissEnabled = false, ActivationMode = DesktopFlyoutActivationMode.NeverActivate };
@@ -415,11 +497,13 @@ public sealed partial class DesktopFlyoutSizingTests
 
 	private sealed partial class LengthSelector : DataTemplateSelector
 	{
+		public int Calls { get; private set; }
 		public DataTemplate Short { get; set; } = null!;
 		public DataTemplate Long { get; set; } = null!;
 		protected override DataTemplate SelectTemplateCore(object item, DependencyObject container)
 		{
-			return ((string)item).Length > 5 ? Long : Short;
+			Calls++;
+			return item is string { Length: > 5 } ? Long : Short;
 		}
 	}
 

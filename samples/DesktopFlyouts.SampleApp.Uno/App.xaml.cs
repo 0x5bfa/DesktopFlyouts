@@ -1,9 +1,6 @@
-using System;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using Microsoft.UI.Xaml;
-using Windows.ApplicationModel;
 
 namespace DesktopFlyouts;
 
@@ -14,7 +11,6 @@ public partial class App : Application
 	public App()
 	{
 		InitializeComponent();
-		AppDomain.CurrentDomain.ProcessExit += AppDomain_ProcessExit;
 	}
 
 	protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -32,10 +28,5 @@ public partial class App : Application
 		_window.Content = new RootView();
 		_window.Closed += (_, _) => TrayIconManager.Default.Dispose();
 		_window.Activate();
-	}
-
-	private void AppDomain_ProcessExit(object? sender, EventArgs e)
-	{
-		TrayIconManager.Default.Dispose();
 	}
 }
