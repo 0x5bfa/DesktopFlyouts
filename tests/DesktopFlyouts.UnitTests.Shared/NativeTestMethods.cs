@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 // Test-only APIs use the library's native types to avoid duplicate CsWin32 definitions.
 internal static unsafe class NativeTestMethods

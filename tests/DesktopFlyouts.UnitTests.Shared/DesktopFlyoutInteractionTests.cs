@@ -5,21 +5,30 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+#if UWP
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
+using Windows.UI.Xaml.Hosting;
+using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
+#else
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+#endif
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Windows.System;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
-using static DesktopFlyouts.UnitTests.WinUI.FlyoutTestHelpers;
+using static DesktopFlyouts.UnitTests.FlyoutTestHelpers;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 public sealed partial class DesktopFlyoutLifecycleTests
 {
@@ -138,18 +147,27 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	public async Task Only_light_dismissible_popups_take_precedence_over_escape(bool lightDismiss)
 	{
 		using var flyout = CreateFlyout();
-		flyout.IsLightDismissEnabled = true;
-		flyout.Show(BottomRight);
-		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		// A light-dismissible UWP popup needs an active XAML island.
+		flyout.ActivationMode = DesktopFlyoutActivationMode.Activate;
 		var popup = new Popup
 		{
-			XamlRoot = flyout.Presenter.XamlRoot,
 			Child = new Border { Width = 16, Height = 16 },
 			IsLightDismissEnabled = lightDismiss,
 		};
+		((DesktopFlyoutIsland)flyout.Islands[0]).Content = new Grid { Children = { popup } };
+		flyout.Show(BottomRight);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		await WaitForLoaded(popup);
 		try
 		{
+			var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			popup.Opened += (_, _) => opened.TrySetResult();
 			popup.IsOpen = true;
+			await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+			Assert.IsTrue(popup.IsOpen);
+			// Enable dismissal only after opening so foreground policy cannot abort the test setup.
+			flyout.IsLightDismissEnabled = true;
+			Assert.AreEqual(DesktopFlyoutTransitionState.Open, flyout.TransitionState);
 			Assert.AreEqual(!lightDismiss, flyout.ShouldDismissOnKey(VirtualKey.Escape, false));
 		}
 		finally
@@ -178,7 +196,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 				// Theme notifications and container generation can follow the property change.
 				while (flyout.Presenter.ContainerFromIndex(index) is not FrameworkElement { IsLoaded: true } island ||
 					island.ActualTheme != expected ||
-					FindBackdropElement(island)?.SystemBackdrop is not DesktopFlyoutSystemBackdrop backdrop ||
+					FindBackdropElement(island)?.GetBackdrop() is not { } backdrop ||
 					backdrop.UseLightTheme != (expected == ElementTheme.Light))
 				{
 					Assert.IsLessThan(TimeSpan.FromSeconds(5), timeout.Elapsed, $"Island {index} did not switch to {expected}.");
@@ -248,7 +266,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		flyout.MaxWidth = 240;
 		((DesktopFlyoutIsland)flyout.Islands[0]).Width = new GridLength(60);
 		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(40) });
-		var area = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
+		var area = WindowHelpers.GetFlyoutWorkAreaRect();
 		var anchorX = area.X + area.Width * 2 / 3;
 		var position = DesktopFlyoutPosition.ForAnchor(new(anchorX, area.Y + area.Height / 2, 0, 0), DesktopFlyoutAnchorSide.Left);
 		ShowWithUICulture(flyout, position, "he-IL");
@@ -296,9 +314,12 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		await WaitForLoaded(island);
 		var element = FindBackdropElement(island);
 		Assert.IsNotNull(element);
-		var backdrop = element.SystemBackdrop as DesktopFlyoutSystemBackdrop;
+		var backdrop = element.GetBackdrop();
+		Assert.IsNotNull(backdrop);
 		var disconnected = false;
+#if !UWP
 		void OnConnectionChanged() => disconnected |= backdrop is { HasConnectedController: false };
+#endif
 
 		var window = host.WindowSize;
 		var corner = BoundsIn(island, panel);
@@ -309,10 +330,12 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		void OnRendered(object? sender, RenderedEventArgs args) => frames.Add((host.WindowSize, BoundsIn(island, panel)));
 
 		CompositionTarget.Rendered += OnRendered;
-		if (backdrop is not null)
-		{
-			backdrop.ControllerConnectionChanged += OnConnectionChanged;
-		}
+#if UWP
+		var token = element.RegisterPropertyChangedCallback(Panel.BackgroundProperty, (_, _) =>
+			disconnected |= !ReferenceEquals(backdrop, element.GetBackdrop()));
+#else
+		backdrop.ControllerConnectionChanged += OnConnectionChanged;
+#endif
 		try
 		{
 			foreach (var (width, height) in ResizeSequence())
@@ -333,15 +356,16 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		finally
 		{
 			CompositionTarget.Rendered -= OnRendered;
-			if (backdrop is not null)
-			{
-				backdrop.ControllerConnectionChanged -= OnConnectionChanged;
-			}
+#if UWP
+			element.UnregisterPropertyChangedCallback(Panel.BackgroundProperty, token);
+#else
+			backdrop.ControllerConnectionChanged -= OnConnectionChanged;
+#endif
 		}
 
-		Assert.IsFalse(disconnected, "Resizing temporarily disconnected the backdrop controller.");
+		Assert.IsFalse(disconnected, "Resizing temporarily disconnected or replaced the backdrop.");
 		Assert.AreSame(element, FindBackdropElement(flyout.Presenter.ContainerFromIndex(0)));
-		Assert.AreSame(backdrop, element.SystemBackdrop);
+		Assert.AreSame(backdrop, element.GetBackdrop());
 		for (var i = 0; i < frames.Count; i++)
 		{
 			var frame = frames[i];

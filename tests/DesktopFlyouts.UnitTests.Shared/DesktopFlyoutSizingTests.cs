@@ -7,16 +7,26 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Threading.Tasks;
+#if UWP
+using Windows.UI;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Data;
+using Windows.UI.Xaml.Markup;
+using Windows.UI.Xaml.Media;
+#else
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
-using static DesktopFlyouts.UnitTests.WinUI.FlyoutTestHelpers;
+#endif
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using static DesktopFlyouts.UnitTests.FlyoutTestHelpers;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 [TestClass]
 [DoNotParallelize]
@@ -29,12 +39,10 @@ public sealed partial class DesktopFlyoutSizingTests
 		Assert.IsFalse(typeof(UIElement).IsAssignableFrom(typeof(DesktopFlyout)));
 		Assert.IsFalse(typeof(UIElement).IsAssignableFrom(typeof(DesktopFlyoutIsland)));
 		Assert.IsNull(typeof(DesktopFlyout).GetField("_host", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(flyout));
-		foreach (var type in new[] { typeof(DesktopFlyout), typeof(DesktopFlyoutIsland) })
+		foreach (var name in new[] { "Style", "Template", "Background", "BorderBrush", "BorderThickness", "CornerRadius", "Margin", "Shadow", "FlyoutPresenterStyle", "IslandContainerStyle", "PlacementMargin" })
 		{
-			foreach (var name in new[] { "Style", "Template", "Background", "BorderBrush", "BorderThickness", "CornerRadius", "Margin", "Shadow", "FlyoutPresenterStyle", "IslandContainerStyle", "PlacementMargin" })
-			{
-				Assert.IsNull(type.GetProperty(name), $"Unexpected public chrome property: {type.Name}.{name}");
-			}
+			Assert.IsNull(typeof(DesktopFlyout).GetProperty(name), $"Unexpected public chrome property: DesktopFlyout.{name}");
+			Assert.IsNull(typeof(DesktopFlyoutIsland).GetProperty(name), $"Unexpected public chrome property: DesktopFlyoutIsland.{name}");
 		}
 	}
 
@@ -126,7 +134,7 @@ public sealed partial class DesktopFlyoutSizingTests
 		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(30), Height = new GridLength(40) });
 		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(40), Height = new GridLength(30) });
 
-		var area = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
+		var area = WindowHelpers.GetFlyoutWorkAreaRect();
 		var anchorX = area.X + (side is DesktopFlyoutAnchorSide.Left ? area.Width * 2 / 3 : area.Width / 3);
 		ShowWithUICulture(flyout, DesktopFlyoutPosition.ForAnchor(new(anchorX, area.Y + area.Height / 2, 0, 0), side), culture);
 		await WaitUntil(() => flyout.IsOpen);
@@ -235,7 +243,7 @@ public sealed partial class DesktopFlyoutSizingTests
 		{
 			using var flyout = CreateFlyout();
 			flyout.Width = 240;
-			((Border)((DesktopFlyoutIsland)flyout.Islands[0]).Content!).Background = new SolidColorBrush(Microsoft.UI.Colors.Red);
+			((Border)((DesktopFlyoutIsland)flyout.Islands[0]).Content!).Background = new SolidColorBrush(Colors.Red);
 			await Open(flyout);
 			var container = (Control)Presenter(flyout).ContainerFromIndex(0);
 			var chrome = Find<Grid>(container)!;
@@ -475,7 +483,7 @@ public sealed partial class DesktopFlyoutSizingTests
 
 	private static DesktopFlyout CreateFlyout()
 	{
-		var flyout = new DesktopFlyout { IsTransitionAnimationEnabled = false, IsLightDismissEnabled = false, ActivationMode = DesktopFlyoutActivationMode.NeverActivate };
+		var flyout = new DesktopFlyout { IsTransitionAnimationEnabled = false, IsLightDismissEnabled = false, ActivationMode = TestActivationMode };
 		flyout.Islands.Add(new DesktopFlyoutIsland { Content = new Border { Width = 80, Height = 60 } });
 		return flyout;
 	}

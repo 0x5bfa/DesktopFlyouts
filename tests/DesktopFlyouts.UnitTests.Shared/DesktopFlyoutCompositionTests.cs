@@ -7,15 +7,22 @@ using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+#if UWP
+using Windows.UI;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
+#else
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
-using static DesktopFlyouts.UnitTests.WinUI.FlyoutTestHelpers;
+#endif
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using static DesktopFlyouts.UnitTests.FlyoutTestHelpers;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 public sealed partial class DesktopFlyoutLifecycleTests
 {
@@ -49,7 +56,11 @@ public sealed partial class DesktopFlyoutLifecycleTests
 			(int)Math.Ceiling(sizes.Max(s => s.Width) * scale),
 			(int)Math.Ceiling(sizes.Max(s => s.Height) * scale));
 		var origin = new Point(right - crop.Width, bottom - crop.Height);
+#if UWP
+		var dispatcher = Windows.System.DispatcherQueue.GetForCurrentThread();
+#else
 		var dispatcher = panel.DispatcherQueue;
+#endif
 
 		// Keep pixel capture independent of the XAML thread, including during a layout stall.
 		await Task.Run(() =>
@@ -87,7 +98,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 				// Allow for the 1-DIP chrome border and layout rounding when recognizing sizes.
 				// The fixed edges above must match exactly, even between two requested sizes.
 				var size = sizes[index];
-				Assert.IsLessThan(TimeSpan.FromSeconds(5), timeout.Elapsed, $"Expected {size}, last visible marker {marker}.");
+				Assert.IsLessThan(TimeSpan.FromSeconds(5), timeout.Elapsed, $"Expected {size}, last visible marker {marker} at {origin}, scale {scale}.");
 				if (Math.Abs(marker.Width - (size.Width - 2 * (inset + 1)) * scale) > 2 ||
 					Math.Abs(marker.Height - (size.Height - 2 * (inset + 1)) * scale) > 2)
 				{

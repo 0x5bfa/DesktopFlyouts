@@ -2,14 +2,32 @@
 // Licensed under the MIT license.
 
 using System.Globalization;
+#if UWP
+using Windows.UI.Xaml;
+#else
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+#endif
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Windows.Foundation;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 internal static class FlyoutTestHelpers
 {
+#if UWP
+	internal const DesktopFlyoutActivationMode TestActivationMode = DesktopFlyoutActivationMode.NoActivateOnOpen;
+
+	internal static DesktopFlyoutBackdropBrush? GetBackdrop(this Windows.UI.Xaml.Controls.Grid element)
+		=> element.Background as DesktopFlyoutBackdropBrush;
+#else
+	internal const DesktopFlyoutActivationMode TestActivationMode = DesktopFlyoutActivationMode.NeverActivate;
+
+	internal static DesktopFlyoutSystemBackdrop? GetBackdrop(this SystemBackdropElement element)
+		=> element.SystemBackdrop as DesktopFlyoutSystemBackdrop;
+#endif
+
 	internal static void ShowWithUICulture(DesktopFlyout flyout, DesktopFlyoutPosition position, string culture)
 	{
 		var previous = CultureInfo.CurrentUICulture;

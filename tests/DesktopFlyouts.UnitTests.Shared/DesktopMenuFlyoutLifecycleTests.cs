@@ -5,12 +5,16 @@ using System;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+#if UWP
+using Windows.UI.Xaml.Controls;
+#else
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+#endif
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Windows.Win32;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 [TestClass]
 [DoNotParallelize]

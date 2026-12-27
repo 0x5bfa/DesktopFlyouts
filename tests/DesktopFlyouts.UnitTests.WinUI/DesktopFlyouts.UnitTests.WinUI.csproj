@@ -38,14 +38,6 @@
 		<ProjectReference Include="../../src/DesktopFlyouts.WinUI/DesktopFlyouts.WinUI.csproj" />
 	</ItemGroup>
 
-	<!-- Screen readback requires an unlocked, unobstructed desktop. -->
-	<ItemGroup Condition="'$(EnableDesktopCaptureTests)' != 'true'">
-		<Compile Remove="DesktopFlyoutCompositionTests.cs" />
-	</ItemGroup>
-	<ItemGroup Condition="'$(EnableDesktopCaptureTests)' == 'true'">
-		<PackageReference Include="System.Drawing.Common" PrivateAssets="all" />
-	</ItemGroup>
-
 	<Import Project="../DesktopFlyouts.UnitTests.Shared/DesktopFlyouts.UnitTests.Shared.projitems" Label="Shared" />
 
 </Project>

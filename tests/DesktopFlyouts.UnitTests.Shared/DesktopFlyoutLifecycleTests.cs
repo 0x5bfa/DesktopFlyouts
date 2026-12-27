@@ -9,15 +9,25 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
+#if UWP
+using UnitTestApp = DesktopFlyouts.UnitTests.Uwp.App;
+using BackdropElement = Windows.UI.Xaml.Controls.Grid;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
+#else
+using UnitTestApp = DesktopFlyouts.UnitTests.WinUI.UnitTestApp;
+using BackdropElement = Microsoft.UI.Xaml.Controls.SystemBackdropElement;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+#endif
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Windows.Win32;
-using static DesktopFlyouts.UnitTests.WinUI.FlyoutTestHelpers;
+using static DesktopFlyouts.UnitTests.FlyoutTestHelpers;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 [TestClass]
 [DoNotParallelize]
@@ -63,18 +73,22 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		flyout.TransitionStateChanged += (_, _) =>
 		{
 			Assert.AreEqual(ownerThread, Environment.CurrentManagedThreadId);
+#if UWP
+			Assert.IsTrue(flyout.Dispatcher.HasThreadAccess);
+#else
 			Assert.IsTrue(flyout.DispatcherQueue.HasThreadAccess);
+#endif
 		};
 
 		flyout.Show(DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight));
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		var island = (Control)GetPresenter(flyout).ContainerFromIndex(0);
 		await WaitForLoaded(island);
-		var backdrop = FindBackdropElement(island)?.SystemBackdrop;
+		var backdrop = FindBackdropElement(island)?.GetBackdrop();
 		Assert.IsNotNull(backdrop);
 		var element = FindBackdropElement(island);
 		Assert.IsNotNull(element);
-		Assert.AreSame(backdrop, element.SystemBackdrop);
+		Assert.AreSame(backdrop, element.GetBackdrop());
 
 		for (var cycle = 0; cycle < 25; cycle++)
 		{
@@ -82,8 +96,8 @@ public sealed partial class DesktopFlyoutLifecycleTests
 			await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
 			flyout.Show(DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight));
 			await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
-			Assert.AreSame(backdrop, FindBackdropElement(island)?.SystemBackdrop, $"Backdrop changed on open {cycle + 2}.");
-			Assert.AreSame(backdrop, element.SystemBackdrop);
+			Assert.AreSame(backdrop, FindBackdropElement(island)?.GetBackdrop(), $"Backdrop changed on open {cycle + 2}.");
+			Assert.AreSame(backdrop, element.GetBackdrop());
 
 			// Exercise wrapper finalization while the backdrop is still connected.
 			GC.Collect();
@@ -91,14 +105,14 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		}
 
 		flyout.Dispose();
-		Assert.IsNull(FindBackdropElement(island)?.SystemBackdrop);
+		Assert.IsNull(FindBackdropElement(island)?.GetBackdrop());
 		GC.Collect();
 		GC.WaitForPendingFinalizers();
 		errors.AssertNone();
 	}
 
 	[UITestMethod]
-	public async Task Island_keeps_an_opaque_background_when_the_backdrop_disconnects()
+	public async Task Island_has_an_opaque_fallback_and_preserves_its_border_on_backdrop_disconnect()
 	{
 		using var flyout = CreateFlyout();
 		flyout.Show(DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight));
@@ -108,15 +122,27 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		await WaitForLoaded(island);
 		var element = FindBackdropElement(island);
 		Assert.IsNotNull(element);
+#if UWP
+		// UWP stores the fallback on the brush itself. Clearing the owner removes that brush.
+		var root = element;
+		var brush = element.GetBackdrop();
+		Assert.IsNotNull(brush);
+		Assert.AreEqual(byte.MaxValue, brush.FallbackColor.A);
+#else
 		var root = (Grid)VisualTreeHelper.GetParent(element);
+#endif
 		var border = root.BorderBrush;
 		Assert.IsNotNull(border);
 
 		island.ClearOwnerBackdrop();
 
-		Assert.IsNull(element.SystemBackdrop);
+		Assert.IsNull(element.GetBackdrop());
+#if UWP
+		Assert.IsNull(root.Background);
+#else
 		Assert.IsInstanceOfType<SolidColorBrush>(root.Background);
 		Assert.AreEqual(byte.MaxValue, ((SolidColorBrush)root.Background).Color.A);
+#endif
 		Assert.AreSame(border, root.BorderBrush);
 	}
 
@@ -395,7 +421,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 			Width = 160, Height = 80,
 			IsTransitionAnimationEnabled = false,
 			IsLightDismissEnabled = false,
-			ActivationMode = DesktopFlyoutActivationMode.NeverActivate,
+			ActivationMode = TestActivationMode,
 		};
 		flyout.Islands.Add(new DesktopFlyoutIsland { Content = new TextBlock { Text = "Lifecycle regression test" } });
 		return flyout;
@@ -414,7 +440,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		using var flyout = CreateFlyout();
 		flyout.IsTransitionAnimationEnabled = animationsEnabled;
 		flyout.Width = 160;
-		var area = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
+		var area = WindowHelpers.GetFlyoutWorkAreaRect();
 		Rectangle? bounds = new Rectangle(area.X + area.Width / 3, area.Y + area.Height / 3, 24, 24);
 		var reads = 0;
 		var request = DesktopFlyoutPosition.FromTrayIconBounds(() => { reads++; return bounds; });
@@ -425,7 +451,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		var host = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(flyout.Presenter);
 		var previous = host.FrameBounds;
-		var backdrop = FindBackdropElement(flyout.Presenter)?.SystemBackdrop;
+		var backdrop = FindBackdropElement(flyout.Presenter)?.GetBackdrop();
 
 		bounds = new Rectangle(area.X + area.Width * 2 / 3, area.Y + area.Height * 2 / 3, 24, 24);
 		var timeout = Stopwatch.StartNew();
@@ -438,7 +464,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		var updated = host.FrameBounds;
 		AssertBounds(host.ContentBounds, BoundsIn(flyout.Presenter, host));
 		Assert.AreEqual(1, openings, "Repositioning must not restart the opening transition.");
-		Assert.AreSame(backdrop, FindBackdropElement(flyout.Presenter)?.SystemBackdrop);
+		Assert.AreSame(backdrop, FindBackdropElement(flyout.Presenter)?.GetBackdrop());
 		bounds = null;
 		await Task.Delay(400);
 		Assert.AreEqual(updated.X, host.FrameBounds.X, 0.01, "Temporarily missing bounds must keep the last anchor.");
@@ -520,9 +546,13 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		}
 	}
 
-	private static SystemBackdropElement? FindBackdropElement(DependencyObject root)
+	private static BackdropElement? FindBackdropElement(DependencyObject root)
 	{
+#if UWP
+		if (root is Grid element && VisualTreeHelper.GetParent(element) is DesktopFlyoutIslandPresenter)
+#else
 		if (root is SystemBackdropElement element)
+#endif
 		{
 			return element;
 		}

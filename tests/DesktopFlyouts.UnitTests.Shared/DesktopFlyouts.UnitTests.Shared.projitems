@@ -14,5 +14,18 @@
     <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutHostLayoutTests.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutPositionResolverTests.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutSizeResolverTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutInteractionTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutLifecycleTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutSizingTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DesktopMenuFlyoutLifecycleTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FlyoutTestHelpers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NativeTestMethods.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TaskbarLayoutMonitorTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TaskbarOverflowFlyoutMonitorTests.cs" />
+  </ItemGroup>
+  <!-- Screen readback requires an unlocked, unobstructed desktop. -->
+  <ItemGroup Condition="'$(EnableDesktopCaptureTests)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutCompositionTests.cs" />
+    <PackageReference Include="System.Drawing.Common" PrivateAssets="all" />
   </ItemGroup>
 </Project>

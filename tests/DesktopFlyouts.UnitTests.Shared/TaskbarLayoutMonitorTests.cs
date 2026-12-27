@@ -5,15 +5,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+#if !UWP
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+#endif
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
 
-namespace DesktopFlyouts.UnitTests.WinUI;
+namespace DesktopFlyouts.UnitTests;
 
 [TestClass]
 [DoNotParallelize]
@@ -22,8 +22,7 @@ public sealed class TaskbarLayoutMonitorTests
 	[UITestMethod]
 	public async Task Move_hide_and_destroy_are_coalesced_and_deferred()
 	{
-		var window = await CreateTestWindow();
-		var hwnd = GetHandle(window);
+		var hwnd = await CreateTestWindow();
 		var pending = new Queue<Action>();
 		var changes = 0;
 		using var monitor = TaskbarLayoutMonitor.TryCreate(new[] { hwnd }, action => { pending.Enqueue(action); return true; }, () => changes++);
@@ -38,7 +37,7 @@ public sealed class TaskbarLayoutMonitorTests
 			pending.Dequeue()();
 			Assert.AreEqual(1, changes);
 
-			window.Close();
+			Assert.IsTrue(PInvoke.DestroyWindow(hwnd));
 			await WaitUntil(() => pending.Count > 0);
 			pending.Dequeue()();
 			Assert.AreEqual(2, changes);
@@ -48,7 +47,7 @@ public sealed class TaskbarLayoutMonitorTests
 			monitor.Dispose();
 			if (PInvoke.IsWindow(hwnd))
 			{
-				window.Close();
+				PInvoke.DestroyWindow(hwnd);
 			}
 		}
 	}
@@ -59,22 +58,22 @@ public sealed class TaskbarLayoutMonitorTests
 		var first = await CreateTestWindow();
 		var second = await CreateTestWindow();
 		var pending = new Queue<Action>();
-		using var monitor = TaskbarLayoutMonitor.TryCreate(new[] { GetHandle(first) }, action => { pending.Enqueue(action); return true; }, () => { });
+		using var monitor = TaskbarLayoutMonitor.TryCreate(new[] { first }, action => { pending.Enqueue(action); return true; }, () => { });
 		Assert.IsNotNull(monitor);
 		try
 		{
-			Move(GetHandle(second), -31900);
+			Move(second, -31900);
 			await Task.Delay(80);
 			Assert.AreEqual(0, pending.Count);
-			monitor.SetWindows(new[] { GetHandle(second) });
-			Move(GetHandle(second), -31800);
+			monitor.SetWindows(new[] { second });
+			Move(second, -31800);
 			await WaitUntil(() => pending.Count == 1);
 		}
 		finally
 		{
 			monitor.Dispose();
-			first.Close();
-			second.Close();
+			PInvoke.DestroyWindow(first);
+			PInvoke.DestroyWindow(second);
 		}
 	}
 
@@ -84,49 +83,54 @@ public sealed class TaskbarLayoutMonitorTests
 		var window = await CreateTestWindow();
 		var pending = new Queue<Action>();
 		var changes = 0;
-		var monitor = TaskbarLayoutMonitor.TryCreate(new[] { GetHandle(window) }, action => { pending.Enqueue(action); return true; }, () => changes++);
+		var monitor = TaskbarLayoutMonitor.TryCreate(new[] { window }, action => { pending.Enqueue(action); return true; }, () => changes++);
 		Assert.IsNotNull(monitor);
 		try
 		{
 			GC.Collect();
 			GC.WaitForPendingFinalizers();
-			Move(GetHandle(window), -31900);
+			Move(window, -31900);
 			await WaitUntil(() => pending.Count == 1);
 			monitor.Dispose();
 			pending.Dequeue()();
 			Assert.AreEqual(0, changes);
 
 			var attempts = 0;
-			using var rejected = TaskbarLayoutMonitor.TryCreate(new[] { GetHandle(window) }, _ => { attempts++; return false; }, () => Assert.Fail("Rejected notification ran."));
+			using var rejected = TaskbarLayoutMonitor.TryCreate(new[] { window }, _ => { attempts++; return false; }, () => Assert.Fail("Rejected notification ran."));
 			Assert.IsNotNull(rejected);
-			Move(GetHandle(window), -31800);
+			Move(window, -31800);
 			await WaitUntil(() => attempts == 1);
-			Move(GetHandle(window), -31700);
+			Move(window, -31700);
 			await Task.Delay(80);
 			Assert.AreEqual(1, attempts);
 		}
 		finally
 		{
 			monitor.Dispose();
-			window.Close();
+			PInvoke.DestroyWindow(window);
 		}
 	}
 
-	private static async Task<Window> CreateTestWindow()
+	private static async Task<HWND> CreateTestWindow()
 	{
-		var window = new Window { Content = new Grid() };
-		window.Activate();
-		Move(GetHandle(window), -32000);
+		var window = CreatePopup();
 		await Task.Delay(40);
 		return window;
 	}
 
-    private static HWND GetHandle(Window window)
-    {
-        return (HWND)WinRT.Interop.WindowNative.GetWindowHandle(window);
-    }
+	private static unsafe HWND CreatePopup()
+	{
+		fixed (char* name = "STATIC")
+		{
+			var window = PInvoke.CreateWindowEx(WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW,
+				(PCWSTR)name, default, WINDOW_STYLE.WS_POPUP | WINDOW_STYLE.WS_VISIBLE,
+				-32000, -32000, 240, 80, HWND.Null, default, default, null);
+			Assert.IsFalse(window.IsNull);
+			return window;
+		}
+	}
 
-    private static void Move(HWND hwnd, int x)
+	private static void Move(HWND hwnd, int x)
 	{
 		Assert.IsTrue(PInvoke.SetWindowPos(hwnd, HWND.Null, x, -32000, 240, 80,
 			SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE));
