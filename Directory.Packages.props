@@ -35,6 +35,7 @@
 		<PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
 		<PackageVersion Include="Tmds.DBus.Generator" Version="0.95.2" />
 		<PackageVersion Include="Svg.Skia" Version="5.2.3" />
+		<PackageVersion Include="System.Drawing.Common" Version="10.0.15" />
 		<PackageVersion Include="Win2D.uwp" Version="1.28.3" />
 	</ItemGroup>
 

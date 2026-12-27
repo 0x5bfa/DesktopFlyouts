@@ -131,6 +131,7 @@ public partial class DesktopFlyout
 		{
 			_requestedPosition = position;
 			CancelOpenFlyoutLayoutUpdate();
+			Presenter.UpdateReadingDirection();
 
 #if !HAS_UNO
 			UpdateTaskbarFlyoutVisibilityLease(initialPosition);
@@ -167,7 +168,6 @@ public partial class DesktopFlyout
 			host.SetActivationMode(ActivationMode);
 #if !HAS_UNO
 			UpdateHostBounds(shouldActivateOnOpen);
-			PrepareHostContainerLayout();
 #else
 			host.Maximize(_activeWorkArea, shouldActivateOnOpen);
 #endif
@@ -208,16 +208,15 @@ public partial class DesktopFlyout
 				RefreshPlacement();
 #if !HAS_UNO
 				UpdateHostBounds(false);
-				PrepareHostContainerLayout();
 #endif
 				Presenter.UpdateFlyoutTheme();
 				MeasureFlyoutLayout();
 				UpdateFocusSuppression();
-				_activePopupDirection = UpdateFlyoutRegion(shouldActivateOnOpen);
+				UpdateFlyoutRegion(shouldActivateOnOpen);
 				_layoutUpdatePending = false;
 
 				// Ensure to hide first
-				SetClosedTransform(_activePopupDirection);
+				SetClosedTransform();
 
 				_hostContainer.UpdateLayout();
 #if HAS_UNO
@@ -575,7 +574,7 @@ public partial class DesktopFlyout
 		_hasFlyoutKeyboardFocus = false;
 		_closeAfterOpen = null;
 		Cleanup(RestoreFocusSuppression);
-		Cleanup(() => SetClosedTransform(_activePopupDirection));
+		Cleanup(SetClosedTransform);
 		Cleanup(() => _ = _host?.UpdateWindowVisibility(false));
 		Cleanup(() => Presenter.IsEnabled = true);
 		Cleanup(() => _hostContainer.IsHitTestVisible = true);
@@ -605,7 +604,6 @@ public partial class DesktopFlyout
 	private CompositionAnimationOperation CreateFlyoutTranslationAnimation(bool opening, bool fromCurrentTransform = false)
 	{
 		var rootGrid = RootGrid ?? throw new InvalidOperationException($"{PART_RootGrid} is not initialized.");
-		var popupDirection = _activePopupDirection;
 		var isVertical = IsVerticalDirection;
 #if HAS_UNO
 		// Uno's Visual exposes Offset, while WinUI and UWP expose Translation on UIElement.
@@ -613,12 +611,11 @@ public partial class DesktopFlyout
 #else
 		var targetProperty = isVertical ? "Translation.Y" : "Translation.X";
 #endif
-		var closedOffset = isVertical ? GetClosedYOffset(popupDirection) : GetClosedXOffset(popupDirection);
 		var currentOffset = isVertical ? GetRootTranslationY() : GetRootTranslationX();
 		var from = opening
-			? fromCurrentTransform ? currentOffset : closedOffset
+			? fromCurrentTransform ? currentOffset : _closedOffset
 			: fromCurrentTransform ? currentOffset : 0;
-		var to = opening ? 0 : closedOffset;
+		var to = opening ? 0 : _closedOffset;
 		if (!opening && fromCurrentTransform)
 		{
 			// Continue the drag's linear travel through the remaining distance.
@@ -645,13 +642,13 @@ public partial class DesktopFlyout
 		SetRootTranslation(0, 0);
 	}
 
-	private void SetClosedTransform(DesktopFlyoutPopupDirection popupDirection)
+	private void SetClosedTransform()
 	{
 		if (RootGrid is not null)
 		{
 			RootGrid.Opacity = 1;
 		}
-		SetRootTranslation(GetClosedXOffset(popupDirection), GetClosedYOffset(popupDirection));
+		SetRootTranslation(IsVerticalDirection ? 0 : _closedOffset, IsVerticalDirection ? _closedOffset : 0);
 	}
 
 	private double GetRootTranslationX()
@@ -682,26 +679,6 @@ public partial class DesktopFlyout
 			RootGrid.Translation = new Vector3((float)x, (float)y, 0);
 #endif
 		}
-	}
-
-	private double GetClosedXOffset(DesktopFlyoutPopupDirection popupDirection)
-	{
-		return popupDirection switch
-		{
-			DesktopFlyoutPopupDirection.LeftToRight => -Math.Ceiling(_hostContainer.ContentBounds.Right),
-			DesktopFlyoutPopupDirection.RightToLeft => Math.Ceiling(_hostContainer.ActualWidth - _hostContainer.ContentBounds.Left),
-			_ => 0,
-		};
-	}
-
-	private double GetClosedYOffset(DesktopFlyoutPopupDirection popupDirection)
-	{
-		return popupDirection switch
-		{
-			DesktopFlyoutPopupDirection.TopToBottom => -Math.Ceiling(_hostContainer.ContentBounds.Bottom),
-			DesktopFlyoutPopupDirection.BottomToTop => Math.Ceiling(_hostContainer.ActualHeight - _hostContainer.ContentBounds.Top),
-			_ => 0,
-		};
 	}
 
 	private bool ShouldActivateOnOpen()

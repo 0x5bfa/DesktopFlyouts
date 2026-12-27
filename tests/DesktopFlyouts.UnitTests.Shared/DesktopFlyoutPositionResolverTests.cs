@@ -11,6 +11,23 @@ namespace DesktopFlyouts.UnitTests;
 public sealed class DesktopFlyoutPositionResolverTests
 {
 	[TestMethod]
+	[DataRow(DesktopFlyoutAnchorSide.Left, false, 200)]
+	[DataRow(DesktopFlyoutAnchorSide.Left, true, 0)]
+	[DataRow(DesktopFlyoutAnchorSide.Right, false, 0)]
+	[DataRow(DesktopFlyoutAnchorSide.Right, true, 200)]
+	[DataRow(DesktopFlyoutAnchorSide.Above, false, 200)]
+	[DataRow(DesktopFlyoutAnchorSide.Above, true, 200)]
+	[DataRow(DesktopFlyoutAnchorSide.Below, false, 0)]
+	[DataRow(DesktopFlyoutAnchorSide.Below, true, 0)]
+	public void StretchedStackMaintainsPhysicalAnchorInEitherReadingDirection(DesktopFlyoutAnchorSide side, bool rtl, int expected)
+	{
+		var position = DesktopFlyoutPosition.ForAnchor(new Rectangle(-900, 400, 20, 20), side);
+		var workArea = new Rectangle(-1920, 0, 1920, 1080);
+		var vertical = side is DesktopFlyoutAnchorSide.Above or DesktopFlyoutAnchorSide.Below;
+		Assert.AreEqual(expected, DesktopFlyoutPositionResolver.GetStackOffset(position, workArea, 300, 100, vertical, rtl));
+	}
+
+	[TestMethod]
 	[DataRow((int)TaskbarEdge.Left, DesktopFlyoutAnchorSide.Right)]
 	[DataRow((int)TaskbarEdge.Top, DesktopFlyoutAnchorSide.Below)]
 	[DataRow((int)TaskbarEdge.Right, DesktopFlyoutAnchorSide.Left)]

@@ -20,14 +20,4 @@ public sealed class DesktopFlyoutSizeResolverTests
 	{
 		Assert.AreEqual(expected, DesktopFlyoutSizeResolver.ResolveLength(available, desired, stretch, minimum, maximum, margin), 0.001);
 	}
-
-	[TestMethod]
-	public void InvalidPlacementMarginsCannotProduceInvalidNativeGeometry()
-	{
-		foreach (var margin in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity, -10.0 })
-		{
-			Assert.AreEqual(0, DesktopFlyoutSizeResolver.NormalizeMargin(margin));
-		}
-		Assert.AreEqual(12.5, DesktopFlyoutSizeResolver.NormalizeMargin(12.5));
-	}
 }

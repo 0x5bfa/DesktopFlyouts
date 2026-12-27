@@ -30,6 +30,17 @@ internal static class DesktopFlyoutPositionResolver
 		return new DesktopFlyoutPositionResult(bounds, direction);
 	}
 
+	internal static int GetStackOffset(DesktopFlyoutPosition position, Rectangle workArea,
+		int viewportLength, int stackLength, bool isVertical, bool rightToLeft)
+	{
+		// Place the occupied stack as if it were content-sized along the stacking axis.
+		var viewport = Resolve(position, workArea, isVertical ? new Size(1, viewportLength) : new Size(viewportLength, 1)).Bounds;
+		var stack = Resolve(position, workArea, isVertical ? new Size(1, stackLength) : new Size(stackLength, 1)).Bounds;
+		// Placement uses physical edges, while an RTL panel arranges from the right.
+		return isVertical ? stack.Top - viewport.Top
+			: rightToLeft ? viewport.Right - stack.Right : stack.Left - viewport.Left;
+	}
+
 	public static DesktopFlyoutAnchorSide ResolveTaskbarAnchorSide(
 		Rectangle anchor,
 		Rectangle? monitorBounds,

@@ -221,6 +221,10 @@ layouts. These are `GridLength` values: a number for DIPs, `Auto` for desired si
 stars such as `*` and `2*` for sharing the assigned space. Stars do not implicitly stretch an
 automatically sized parent. Set a definition's `Visibility="Collapsed"` to remove its layout space.
 
+Each time the flyout opens, its content follows the reading direction of the current UI culture.
+In right-to-left (RTL) layouts, horizontal islands start on the right. Screen placement and
+transitions stay the same. Set `FlowDirection` on a child element to override its direction.
+
 For external data, set `IslandsSource` to an enumerable collection and supply `IslandTemplate`
 or `IslandTemplateSelector`. Each generated container displays the data through the selected
 template. A definition's own `ContentTemplate` takes precedence for that definition's content.

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### DesktopFlyout layout
+
+- Follow the current UI culture each time a flyout opens on WinUI, UWP, and Uno. In RTL,
+  horizontal islands start on the right. Preserve explicit child `FlowDirection` values,
+  physical screen placement, and transition directions.
+- Consolidate measurement and placement in `DesktopFlyoutLayoutPanel`, removing the Windows
+  host's `Canvas`. The host HWND stays monitor-sized during resizing. The public API is unchanged.
+
 ## [4.2.0](https://github.com/0x5bfa/DesktopFlyouts/releases/tag/v4.2.0)
 
 ### Tray icon placement

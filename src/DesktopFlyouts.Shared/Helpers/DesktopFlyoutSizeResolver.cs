@@ -14,9 +14,4 @@ internal static class DesktopFlyoutSizeResolver
 		var length = stretch ? Math.Max(0, Math.Max(minimum, maximum) + elementMargin) : Math.Max(0, desired);
 		return Math.Min(available, length);
 	}
-
-	internal static double NormalizeMargin(double value)
-	{
-		return double.IsFinite(value) ? Math.Max(0, value) : 0;
-	}
 }

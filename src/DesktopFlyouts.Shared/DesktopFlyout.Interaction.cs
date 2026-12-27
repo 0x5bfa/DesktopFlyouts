@@ -213,7 +213,7 @@ public partial class DesktopFlyout
 	private bool CanStartSwipeDismiss()
 	{
 		return IsSwipeToDismissEnabled && IsOpen && !_isPopupAnimationPlaying &&
-			!IsSwipeDismissInProgress && GetSwipeDismissEndOffset() != 0;
+			!IsSwipeDismissInProgress && _closedOffset != 0;
 	}
 
 	private bool IsSwipeDismissSource(object? source)
@@ -235,16 +235,10 @@ public partial class DesktopFlyout
 		return false;
 	}
 
-	private double GetSwipeDismissEndOffset()
-	{
-		return IsVerticalDirection ? GetClosedYOffset(_activePopupDirection) : GetClosedXOffset(_activePopupDirection);
-	}
-
 	private void UpdateSwipeDismiss(double cumulativeTranslation)
 	{
-		var endOffset = GetSwipeDismissEndOffset();
-		var direction = Math.Sign(endOffset);
-		var distance = Math.Clamp(direction * cumulativeTranslation, 0, Math.Abs(endOffset));
+		var direction = Math.Sign(_closedOffset);
+		var distance = Math.Clamp(direction * cumulativeTranslation, 0, Math.Abs(_closedOffset));
 		var offset = direction * distance;
 		SetRootTranslation(IsVerticalDirection ? 0 : offset, IsVerticalDirection ? offset : 0);
 		// Windows marks the commit point with a discrete opacity change.
@@ -279,7 +273,7 @@ public partial class DesktopFlyout
 		var bounds = _hostContainer.ContentBounds;
 		var size = IsVerticalDirection ? bounds.Height : bounds.Width;
 		var threshold = double.IsFinite(SwipeDismissThreshold) ? SwipeDismissThreshold : size / 2;
-		return Math.Clamp(threshold, 1.0D, Math.Max(1.0D, Math.Abs(GetSwipeDismissEndOffset())));
+		return Math.Clamp(threshold, 1.0D, Math.Max(1.0D, Math.Abs(_closedOffset)));
 	}
 
 	private void AnimateSwipeDismissRestore()

@@ -30,6 +30,7 @@ public partial class DesktopFlyout
 	private DispatcherTimer? _environmentTimer;
 	private Rectangle _activeWorkArea;
 	private DesktopFlyoutPopupDirection _activePopupDirection = DesktopFlyoutPopupDirection.BottomToTop;
+	private double _closedOffset;
 	private bool _isUpdatingOpenFlyoutLayout;
 	private bool _isOpenFlyoutLayoutUpdateQueued;
 	private bool _layoutUpdatePending;
@@ -57,24 +58,18 @@ public partial class DesktopFlyout
 			: double.IsNaN(Width) && HorizontalAlignment is HorizontalAlignment.Stretch;
 	}
 
-	internal double GetIslandStackOffset(bool isVertical, double viewportLength, double unusedLength)
+	internal double GetIslandStackOffset(bool isVertical, double viewportLength, double unusedLength, FlowDirection direction)
 	{
 		if (unusedLength <= 0 || _position is null || !IsStretched(isVertical))
 		{
 			return 0;
 		}
 
-		// Place the occupied stack as if it were content-sized along the stacking axis.
 		var scale = _lastLayoutScale;
-		var workArea = GetVisualWorkArea(scale);
-		var request = GetPlacementRequest(scale);
 		var viewportPixels = (int)Math.Ceiling(viewportLength * scale);
 		var stackPixels = (int)Math.Ceiling((viewportLength - unusedLength) * scale);
-		var viewportSize = isVertical ? new Size(1, viewportPixels) : new Size(viewportPixels, 1);
-		var stackSize = isVertical ? new Size(1, stackPixels) : new Size(stackPixels, 1);
-		var viewport = DesktopFlyoutPositionResolver.Resolve(request, workArea, viewportSize).Bounds;
-		var stack = DesktopFlyoutPositionResolver.Resolve(request, workArea, stackSize).Bounds;
-		var offset = isVertical ? stack.Top - viewport.Top : stack.Left - viewport.Left;
+		var offset = DesktopFlyoutPositionResolver.GetStackOffset(GetPlacementRequest(scale), GetVisualWorkArea(scale),
+			viewportPixels, stackPixels, isVertical, direction == FlowDirection.RightToLeft);
 		return Math.Clamp(offset / scale, 0, unusedLength);
 	}
 
@@ -83,22 +78,21 @@ public partial class DesktopFlyout
 		Presenter_LayoutInvalidated(this, EventArgs.Empty);
 	}
 
-	private DesktopFlyoutPopupDirection UpdateFlyoutRegion(bool activateHost = false)
+	private void UpdateFlyoutRegion(bool activateHost = false)
 	{
 		if (_host?.DesktopWindowXamlSource is null || RootGrid is null)
 		{
-			return _activePopupDirection;
+			return;
 		}
 
 #if !HAS_UNO
 		UpdateHostBounds(activateHost);
 #endif
 		var scale = _host.XamlIslandRasterizationScale;
-		var frame = _hostContainer.DesiredSize;
+		var content = _hostContainer.DesiredSize;
 		var workArea = GetVisualWorkArea(scale);
-		var shadow = Math.Ceiling(DesktopFlyoutChromeMetrics.ShadowMargin * scale);
-		var regionWidth = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Width * scale - 2 * shadow), workArea.Width)));
-		var regionHeight = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Max(0, frame.Height * scale - 2 * shadow), workArea.Height)));
+		var regionWidth = Math.Max(1, (int)Math.Ceiling(Math.Min(content.Width * scale, workArea.Width)));
+		var regionHeight = Math.Max(1, (int)Math.Ceiling(Math.Min(content.Height * scale, workArea.Height)));
 		var resolvedPosition = DesktopFlyoutPositionResolver.Resolve(
 			GetPlacementRequest(scale),
 			workArea,
@@ -110,17 +104,19 @@ public partial class DesktopFlyout
 		var monitor = _monitorReferenceBounds;
 #endif
 		var bounds = DesktopFlyoutChromeMetrics.IncludeShadow(visualBounds, monitor, scale);
-		_hostContainer.SetShadowInsets(new((visualBounds.Left - bounds.Left) / scale, (visualBounds.Top - bounds.Top) / scale,
-			(bounds.Right - visualBounds.Right) / scale, (bounds.Bottom - visualBounds.Bottom) / scale));
-
+#if HAS_UNO
+		// X11 moves the host itself, so its frame always starts at the local origin.
+		_host.MoveAndResize(new RectInt32 { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height }, activateHost);
+		var hostLayout = DesktopFlyoutHostLayout.Create(bounds, bounds, visualBounds, scale);
+#else
+		var hostLayout = DesktopFlyoutHostLayout.Create(_hostBounds, bounds, visualBounds, scale);
+#endif
+		_hostContainer.SetPlacement(hostLayout);
+#if HAS_UNO
+		_hostContainer.Arrange(_hostContainer.FrameBounds);
+#endif
+		_hostContainer.UpdateLayout();
 #if !HAS_UNO
-		// Apply position and size in one XAML layout without resizing the native viewport.
-		var hostLayout = DesktopFlyoutHostLayout.Create(_hostBounds, bounds, scale);
-		_hostContainer.Width = hostLayout.DipRegion.Width;
-		_hostContainer.Height = hostLayout.DipRegion.Height;
-		Canvas.SetLeft(_hostContainer, hostLayout.DipRegion.X);
-		Canvas.SetTop(_hostContainer, hostLayout.DipRegion.Y);
-		_hostCanvas.UpdateLayout();
 		_host.SetHWndRectRegion(new RectInt32
 		{
 			X = hostLayout.RelativePhysicalRegion.X,
@@ -128,14 +124,10 @@ public partial class DesktopFlyout
 			Width = hostLayout.RelativePhysicalRegion.Width,
 			Height = hostLayout.RelativePhysicalRegion.Height,
 		});
-#else
-		var region = new RectInt32() { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
-		_host.MoveAndResize(region, activateHost);
-		_hostContainer.Arrange(new(0, 0, bounds.Width / scale, bounds.Height / scale));
-		_hostContainer.UpdateLayout();
 #endif
 
-		return resolvedPosition.TransitionDirection;
+		_activePopupDirection = resolvedPosition.TransitionDirection;
+		_closedOffset = hostLayout.GetClosedOffset(_activePopupDirection);
 	}
 
 	private DesktopFlyoutPosition GetPlacementRequest(double scale)
@@ -185,10 +177,8 @@ public partial class DesktopFlyout
 	{
 		var scale = _host?.XamlIslandRasterizationScale ?? 1.0D;
 		var area = GetVisualWorkArea(scale);
-		var shadow = Math.Ceiling(DesktopFlyoutChromeMetrics.ShadowMargin * scale) / scale;
-		_hostContainer.SetAvailableSize(new(area.Width / scale + 2 * shadow, area.Height / scale + 2 * shadow), new Thickness(shadow));
 		Presenter.ApplyTemplate();
-		_hostContainer.Measure(new(area.Width / scale + 2 * shadow, area.Height / scale + 2 * shadow));
+		_hostContainer.MeasureFlyout(new(area.Width / scale, area.Height / scale));
 	}
 
 	private Rectangle GetVisualWorkArea(double scale)
@@ -220,12 +210,6 @@ public partial class DesktopFlyout
 
 		_host?.Maximize(bounds, activate);
 		_hostBounds = bounds;
-	}
-
-	private void PrepareHostContainerLayout()
-	{
-		_hostContainer.Width = double.NaN;
-		_hostContainer.Height = double.NaN;
 	}
 
 	private void UpdateTaskbarFlyoutVisibilityLease(DesktopFlyoutPosition position)

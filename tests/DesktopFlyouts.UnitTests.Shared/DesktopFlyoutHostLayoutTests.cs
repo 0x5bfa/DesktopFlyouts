@@ -20,7 +20,8 @@ public sealed class DesktopFlyoutHostLayoutTests
 		var monitor = new Rectangle(monitorX, monitorY, 2560, 1440);
 		var screenRegion = new Rectangle(monitor.Right - 430, monitor.Bottom - 290, 410, 260);
 
-		var layout = DesktopFlyoutHostLayout.Create(monitor, screenRegion, scale);
+		var content = Rectangle.Inflate(screenRegion, -15, -15);
+		var layout = DesktopFlyoutHostLayout.Create(monitor, screenRegion, content, scale);
 
 		Assert.AreEqual(monitor, layout.HostBounds);
 		Assert.AreEqual(new Rectangle(2130, 1150, 410, 260), layout.RelativePhysicalRegion);
@@ -28,6 +29,7 @@ public sealed class DesktopFlyoutHostLayoutTests
 		Assert.AreEqual(1150 / scale, layout.DipRegion.Y, 0.001);
 		Assert.AreEqual(410 / scale, layout.DipRegion.Width, 0.001);
 		Assert.AreEqual(260 / scale, layout.DipRegion.Height, 0.001);
+		Assert.AreEqual(new DesktopFlyoutDipRegion(2145 / scale, 1165 / scale, 380 / scale, 230 / scale), layout.DipContent);
 		Assert.AreEqual(layout.RelativePhysicalRegion.X, layout.DipRegion.X * scale, 0.001);
 		Assert.AreEqual(layout.RelativePhysicalRegion.Y, layout.DipRegion.Y * scale, 0.001);
 		Assert.AreEqual(layout.RelativePhysicalRegion.Width, layout.DipRegion.Width * scale, 0.001);
@@ -35,12 +37,35 @@ public sealed class DesktopFlyoutHostLayoutTests
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ClippedShadowKeepsContentAtTheSameScreenPositionForBothHostSizes(bool frameSizedHost)
+	{
+		var monitor = new Rectangle(-1920, -1080, 1920, 1080);
+		var content = new Rectangle(-305, -205, 300, 200);
+		var frame = DesktopFlyoutChromeMetrics.IncludeShadow(content, monitor, 1.25);
+		var host = frameSizedHost ? frame : monitor;
+		var layout = DesktopFlyoutHostLayout.Create(host, frame, content, 1.25);
+
+		Assert.AreEqual(new DesktopFlyoutDipRegion(frameSizedHost ? 0 : 1280, frameSizedHost ? 0 : 688, 256, 176), layout.DipRegion);
+		Assert.AreEqual(new DesktopFlyoutDipRegion(layout.DipRegion.X + 12, layout.DipRegion.Y + 12, 240, 160), layout.DipContent);
+		Assert.AreEqual(content.Left, host.Left + layout.DipContent.X * 1.25, 0.001);
+		Assert.AreEqual(content.Top, host.Top + layout.DipContent.Y * 1.25, 0.001);
+		Assert.AreEqual(-252d, layout.GetClosedOffset(DesktopFlyoutPopupDirection.LeftToRight));
+		Assert.AreEqual(244d, layout.GetClosedOffset(DesktopFlyoutPopupDirection.RightToLeft));
+		Assert.AreEqual(-172d, layout.GetClosedOffset(DesktopFlyoutPopupDirection.TopToBottom));
+		Assert.AreEqual(164d, layout.GetClosedOffset(DesktopFlyoutPopupDirection.BottomToTop));
+	}
+
+	[TestMethod]
 	public void HostBoundsRemainMonitorSizedAcrossDifferentPhysicalRegions()
 	{
 		var monitor = new Rectangle(-1920, 0, 1920, 1080);
-		var smallContent = DesktopFlyoutHostLayout.Create(monitor, new Rectangle(-1700, 720, 300, 200), 1.25);
-		var largerContent = DesktopFlyoutHostLayout.Create(monitor, new Rectangle(-1700, 600, 620, 430), 1.25);
-		var reducedWorkArea = DesktopFlyoutHostLayout.Create(monitor, new Rectangle(-1700, 500, 620, 360), 1.25);
+		DesktopFlyoutHostLayout Layout(Rectangle content) => DesktopFlyoutHostLayout.Create(
+			monitor, DesktopFlyoutChromeMetrics.IncludeShadow(content, monitor, 1.25), content, 1.25);
+		var smallContent = Layout(new Rectangle(-1700, 720, 300, 200));
+		var largerContent = Layout(new Rectangle(-1700, 600, 620, 430));
+		var reducedWorkArea = Layout(new Rectangle(-1700, 500, 620, 360));
 
 		Assert.AreEqual(monitor, smallContent.HostBounds);
 		Assert.AreEqual(monitor, largerContent.HostBounds);
@@ -57,7 +82,7 @@ public sealed class DesktopFlyoutHostLayoutTests
 
 		foreach (var scale in new[] { 0.0, -1.0, double.NaN, double.PositiveInfinity, double.NegativeInfinity })
 		{
-			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => DesktopFlyoutHostLayout.Create(monitor, region, scale));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => DesktopFlyoutHostLayout.Create(monitor, region, region, scale));
 		}
 	}
 
@@ -66,6 +91,7 @@ public sealed class DesktopFlyoutHostLayoutTests
 	{
 		Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => DesktopFlyoutHostLayout.Create(
 			new Rectangle(-1920, 0, 1920, 1080),
+			new Rectangle(0, 1000, 200, 100),
 			new Rectangle(0, 1000, 200, 100),
 			1.0));
 	}

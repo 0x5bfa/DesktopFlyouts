@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Windows.Foundation;
 
 #if UWP
@@ -21,6 +22,8 @@ namespace DesktopFlyouts;
 internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 {
 	private readonly HashSet<DesktopFlyoutIslandPresenter> _containers = [];
+	private FlowDirection _readingDirection;
+	private ItemsPresenter? _itemsPresenter;
 	private SizeSnapshot _lastSize;
 	private Size _viewportLimit = new(double.PositiveInfinity, double.PositiveInfinity);
 	internal DesktopFlyout Owner { get; }
@@ -49,6 +52,9 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 
 		RootGrid = GetTemplateChild("PART_RootGrid") as Grid
 			?? throw new InvalidOperationException("The library flyout template has no root grid.");
+		_itemsPresenter = GetTemplateChild("PART_ItemsPresenter") as ItemsPresenter
+			?? throw new InvalidOperationException("The library flyout template has no items presenter.");
+		_itemsPresenter.FlowDirection = _readingDirection;
 
 		// UWP Grid cannot take focus. Keep the initial stop inside the template's cycle.
 		InitialFocusTarget = new ContentControl
@@ -62,6 +68,17 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 		InitialFocusTarget.LostFocus += InitialFocusTarget_LostFocus;
 		RootGrid.Children.Insert(0, InitialFocusTarget);
 		TemplateChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	internal void UpdateReadingDirection()
+	{
+		// Mirror the island stack and its content, keeping the animated root in physical coordinates.
+		_readingDirection = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft
+			? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+		if (_itemsPresenter is not null)
+		{
+			_itemsPresenter.FlowDirection = _readingDirection;
+		}
 	}
 
 	private static void InitialFocusTarget_LostFocus(object sender, RoutedEventArgs e)

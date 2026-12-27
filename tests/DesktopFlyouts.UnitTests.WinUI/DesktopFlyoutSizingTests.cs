@@ -4,6 +4,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -13,6 +14,7 @@ using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+using static DesktopFlyouts.UnitTests.WinUI.FlyoutTestHelpers;
 
 namespace DesktopFlyouts.UnitTests.WinUI;
 
@@ -62,23 +64,24 @@ public sealed partial class DesktopFlyoutSizingTests
 		var binding = flyout.ReadLocalValue(DesktopFlyout.WidthProperty);
 		flyout.Height = 120;
 		await Open(flyout);
-		var presenter = Presenter(flyout);
-		var frame = (FrameworkElement)VisualTreeHelper.GetParent(presenter);
+		var presenter = flyout.Presenter;
+		var host = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(presenter);
 		Assert.AreEqual(240, presenter.ActualWidth, 1);
 		Assert.AreEqual(120, presenter.ActualHeight, 1);
-		Assert.AreEqual(264, frame.ActualWidth, 2);
-		Assert.AreEqual(144, frame.ActualHeight, 2);
+		Assert.AreEqual(264, host.FrameBounds.Width, 2);
+		Assert.AreEqual(144, host.FrameBounds.Height, 2);
+		AssertBounds(host.ContentBounds, BoundsIn(presenter, host));
+		Assert.AreEqual(12, host.ContentBounds.Left - host.FrameBounds.Left, 1);
+		Assert.AreEqual(12, host.ContentBounds.Top - host.FrameBounds.Top, 1);
 		var island = (FrameworkElement)presenter.ContainerFromIndex(0);
-		var islandOrigin = island.TransformToVisual(presenter).TransformPoint(new(0, 0));
-		Assert.AreEqual(0, islandOrigin.X, 1);
-		Assert.AreEqual(0, islandOrigin.Y, 1);
+		var islandBounds = BoundsIn(island, host);
+		Assert.AreEqual(host.ContentBounds.Left, islandBounds.Left, 1);
+		Assert.AreEqual(host.ContentBounds.Top, islandBounds.Top, 1);
 		Assert.AreEqual(presenter.ActualWidth, island.ActualWidth, 1);
-		var presenterOrigin = presenter.TransformToVisual(frame).TransformPoint(new(0, 0));
-		Assert.AreEqual(12, presenterOrigin.X, 1);
-		Assert.AreEqual(12, presenterOrigin.Y, 1);
 		Assert.AreSame(binding, flyout.ReadLocalValue(DesktopFlyout.WidthProperty));
 		source.Width = 360;
-		await WaitUntil(() => Math.Abs(frame.ActualWidth - 384) <= 2);
+		await WaitUntil(() => Math.Abs(host.FrameBounds.Width - 384) <= 2);
+		AssertBounds(host.ContentBounds, BoundsIn(presenter, host));
 		Assert.AreEqual(360, presenter.ActualWidth, 1);
 		Assert.AreEqual(360, island.ActualWidth, 1);
 		Assert.AreSame(binding, flyout.ReadLocalValue(DesktopFlyout.WidthProperty));
@@ -106,26 +109,31 @@ public sealed partial class DesktopFlyoutSizingTests
 	}
 
 	[UITestMethod]
-	[DataRow(DesktopFlyoutAnchorSide.Above)]
-	[DataRow(DesktopFlyoutAnchorSide.Below)]
-	[DataRow(DesktopFlyoutAnchorSide.Left)]
-	[DataRow(DesktopFlyoutAnchorSide.Right)]
-	public async Task Stretched_islands_keep_their_anchor_as_items_are_removed(DesktopFlyoutAnchorSide side)
+	[DataRow(DesktopFlyoutAnchorSide.Above, "en-US")]
+	[DataRow(DesktopFlyoutAnchorSide.Below, "he-IL")]
+	[DataRow(DesktopFlyoutAnchorSide.Left, "en-US")]
+	[DataRow(DesktopFlyoutAnchorSide.Right, "en-US")]
+	[DataRow(DesktopFlyoutAnchorSide.Left, "he-IL")]
+	[DataRow(DesktopFlyoutAnchorSide.Right, "he-IL")]
+	public async Task Stretched_islands_keep_their_anchor_as_items_are_removed(DesktopFlyoutAnchorSide side, string culture)
 	{
 		using var flyout = CreateFlyout();
 		var isVertical = side is DesktopFlyoutAnchorSide.Above or DesktopFlyoutAnchorSide.Below;
-		var anchorAtEnd = side is DesktopFlyoutAnchorSide.Above or DesktopFlyoutAnchorSide.Left;
+		var rtl = CultureInfo.GetCultureInfo(culture).TextInfo.IsRightToLeft;
+		var anchorAtLastItem = side == DesktopFlyoutAnchorSide.Above
+			|| side == (rtl ? DesktopFlyoutAnchorSide.Right : DesktopFlyoutAnchorSide.Left);
 		flyout.IslandsOrientation = isVertical ? Orientation.Vertical : Orientation.Horizontal;
 		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(30), Height = new GridLength(40) });
 		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(40), Height = new GridLength(30) });
 
 		var area = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
-		flyout.Show(DesktopFlyoutPosition.ForAnchor(new(area.X + area.Width / 2, area.Y + area.Height / 2, 0, 0), side));
+		var anchorX = area.X + (side is DesktopFlyoutAnchorSide.Left ? area.Width * 2 / 3 : area.Width / 3);
+		ShowWithUICulture(flyout, DesktopFlyoutPosition.ForAnchor(new(anchorX, area.Y + area.Height / 2, 0, 0), side), culture);
 		await WaitUntil(() => flyout.IsOpen);
-		var presenter = Presenter(flyout);
-		var frame = VisualTreeHelper.GetParent(presenter);
-		var host = (UIElement)VisualTreeHelper.GetParent(frame);
-		var expectedContact = GetStackContact();
+		var presenter = flyout.Presenter;
+		var host = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(presenter);
+		var expectedContact = ContactEdge(host.ContentBounds);
+		Assert.AreEqual(expectedContact, GetStackContact(), 2);
 		var originalLength = isVertical ? presenter.ActualHeight : presenter.ActualWidth;
 
 		if (isVertical)
@@ -141,20 +149,31 @@ public sealed partial class DesktopFlyoutSizingTests
 			&& Math.Abs(GetStackContact() - expectedContact) <= 2);
 		while (flyout.Islands.Count > 1)
 		{
-			flyout.Islands.RemoveAt(anchorAtEnd ? flyout.Islands.Count - 1 : 0);
+			flyout.Islands.RemoveAt(anchorAtLastItem ? flyout.Islands.Count - 1 : 0);
 			await WaitUntil(() => presenter.Items.Count == flyout.Islands.Count
 				&& Math.Abs(GetStackContact() - expectedContact) <= 2);
 		}
 
 		double GetStackContact()
 		{
-			var index = anchorAtEnd ? presenter.Items.Count - 1 : 0;
+			var index = anchorAtLastItem ? presenter.Items.Count - 1 : 0;
 			if (index < 0 || presenter.ContainerFromIndex(index) is not FrameworkElement island)
 			{
 				return double.NaN;
 			}
-			var point = island.TransformToVisual(host).TransformPoint(anchorAtEnd ? new(island.ActualWidth, island.ActualHeight) : new(0, 0));
-			return isVertical ? point.Y : point.X;
+			return ContactEdge(BoundsIn(island, host));
+		}
+
+		double ContactEdge(Windows.Foundation.Rect bounds)
+		{
+			return side switch
+			{
+				DesktopFlyoutAnchorSide.Above => bounds.Bottom,
+				DesktopFlyoutAnchorSide.Below => bounds.Top,
+				DesktopFlyoutAnchorSide.Left => bounds.Right,
+				DesktopFlyoutAnchorSide.Right => bounds.Left,
+				_ => throw new ArgumentOutOfRangeException(nameof(side)),
+			};
 		}
 	}
 
@@ -255,7 +274,9 @@ public sealed partial class DesktopFlyoutSizingTests
 	}
 
 	[UITestMethod]
-	public async Task Island_weights_visibility_and_orientation_change_without_reopening()
+	[DataRow("en-US", FlowDirection.LeftToRight)]
+	[DataRow("he-IL", FlowDirection.RightToLeft)]
+	public async Task Island_weights_visibility_and_orientation_change_without_reopening(string culture, FlowDirection direction)
 	{
 		using var flyout = CreateFlyout();
 		flyout.Width = 240;
@@ -265,16 +286,18 @@ public sealed partial class DesktopFlyoutSizingTests
 		first.Width = new GridLength(1, GridUnitType.Star);
 		var second = new DesktopFlyoutIsland { Height = new GridLength(2, GridUnitType.Star), Width = new GridLength(2, GridUnitType.Star) };
 		flyout.Islands.Add(second);
-		await Open(flyout);
-		var one = (FrameworkElement)Presenter(flyout).ContainerFromIndex(0);
-		var two = (FrameworkElement)Presenter(flyout).ContainerFromIndex(1);
+		await Open(flyout, culture);
+		var host = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(flyout.Presenter);
+		var one = (FrameworkElement)flyout.Presenter.ContainerFromIndex(0);
+		var two = (FrameworkElement)flyout.Presenter.ContainerFromIndex(1);
 		Assert.AreEqual(one.ActualHeight * 2, two.ActualHeight, 1);
 		Assert.AreEqual(240, one.ActualWidth, 1);
 		Assert.AreEqual(240, two.ActualWidth, 1);
 		Assert.AreEqual(360, one.ActualHeight + 12 + two.ActualHeight, 1);
-		var verticalOrigin = two.TransformToVisual(one).TransformPoint(new(0, 0));
-		Assert.AreEqual(0, verticalOrigin.X, 1);
-		Assert.AreEqual(one.ActualHeight + 12, verticalOrigin.Y, 1);
+		var upper = BoundsIn(one, host);
+		var lower = BoundsIn(two, host);
+		Assert.AreEqual(upper.Left, lower.Left, 1);
+		Assert.AreEqual(12, lower.Top - upper.Bottom, 1);
 		second.Visibility = Visibility.Collapsed;
 		await WaitUntil(() => Math.Abs(one.ActualHeight - 360) <= 1);
 		second.Visibility = Visibility.Visible;
@@ -285,23 +308,37 @@ public sealed partial class DesktopFlyoutSizingTests
 		Assert.AreEqual(240, one.ActualWidth + 12 + two.ActualWidth, 1);
 		Assert.AreEqual(360, one.ActualHeight, 1);
 		Assert.AreEqual(360, two.ActualHeight, 1);
-		var horizontalOrigin = two.TransformToVisual(one).TransformPoint(new(0, 0));
-		Assert.AreEqual(one.ActualWidth + 12, horizontalOrigin.X, 1);
-		Assert.AreEqual(0, horizontalOrigin.Y, 1);
+		var left = BoundsIn(direction == FlowDirection.LeftToRight ? one : two, host);
+		var right = BoundsIn(direction == FlowDirection.LeftToRight ? two : one, host);
+		Assert.AreEqual(host.ContentBounds.Left, left.Left, 1);
+		Assert.AreEqual(host.ContentBounds.Right, right.Right, 1);
+		Assert.AreEqual(12, right.Left - left.Right, 1);
+		Assert.AreEqual(left.Top, right.Top, 1);
 		Assert.AreEqual(DesktopFlyoutTransitionState.Open, flyout.TransitionState);
 	}
 
 	[UITestMethod]
-	public async Task Bounded_scroll_content_gets_a_finite_viewport()
+	[DataRow("en-US", FlowDirection.LeftToRight)]
+	[DataRow("he-IL", FlowDirection.RightToLeft)]
+	public async Task Bounded_scroll_content_gets_a_finite_viewport(string culture, FlowDirection direction)
 	{
 		using var flyout = CreateFlyout();
+		flyout.Width = 160;
 		flyout.MaxHeight = 180;
 		var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new Border { Height = 1000 } };
 		((DesktopFlyoutIsland)flyout.Islands[0]).Content = scroll;
-		await Open(flyout);
-		Assert.IsTrue(Presenter(flyout).ActualHeight <= 181);
+		await Open(flyout, culture);
+		await WaitUntil(() => scroll.IsLoaded);
+		var itemsPresenter = Find<ItemsPresenter>(flyout.Presenter);
+		Assert.IsNotNull(itemsPresenter);
+		Assert.AreEqual("PART_ItemsPresenter", itemsPresenter.Name);
+		Assert.AreEqual(direction, itemsPresenter.FlowDirection);
+		Assert.AreEqual(direction, scroll.FlowDirection);
+		Assert.IsTrue(flyout.Presenter.ActualHeight <= 181);
 		Assert.IsTrue(scroll.ViewportHeight > 0 && scroll.ViewportHeight <= 181);
 		Assert.IsTrue(scroll.ScrollableHeight > 0);
+		scroll.ChangeView(null, 40, null, true);
+		await WaitUntil(() => Math.Abs(scroll.VerticalOffset - 40) <= 1);
 	}
 
 	[UITestMethod]
@@ -318,20 +355,21 @@ public sealed partial class DesktopFlyoutSizingTests
 		}
 
 		flyout.IslandsSource = source;
-		await Open(flyout);
-		var presenter = Presenter(flyout);
+		await Open(flyout, "he-IL");
+		var presenter = flyout.Presenter;
 		Assert.IsTrue(presenter.ActualWidth < 1_000_000);
 		Assert.AreEqual(1_000_000, flyout.Width);
 		Assert.IsTrue(presenter.ActualHeight <= 181);
 		Assert.IsNull(Find<ScrollViewer>(presenter));
+		var host = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(presenter);
 		var last = (FrameworkElement)presenter.ContainerFromIndex(source.Count - 1);
-		var lastOrigin = last.TransformToVisual(presenter).TransformPoint(new(0, 0));
-		Assert.IsTrue(lastOrigin.Y + last.ActualHeight > presenter.ActualHeight);
-		var frame = (FrameworkElement)VisualTreeHelper.GetParent(presenter);
-		Assert.IsInstanceOfType<RectangleGeometry>(frame.Clip);
-		var clip = ((RectangleGeometry)frame.Clip).Rect;
-		Assert.AreEqual(frame.ActualWidth, clip.Width, 1);
-		Assert.AreEqual(frame.ActualHeight, clip.Height, 1);
+		var text = Find<TextBlock>(last);
+		Assert.IsNotNull(text);
+		Assert.AreEqual(FlowDirection.RightToLeft, text.FlowDirection);
+		Assert.IsTrue(BoundsIn(last, host).Bottom > host.ContentBounds.Bottom);
+		AssertBounds(host.ContentBounds, BoundsIn(presenter, host));
+		Assert.IsInstanceOfType<RectangleGeometry>(host.Clip);
+		AssertBounds(host.FrameBounds, ((RectangleGeometry)host.Clip).Rect);
 	}
 
 	[UITestMethod]
@@ -408,9 +446,17 @@ public sealed partial class DesktopFlyoutSizingTests
 		return null;
 	}
 
-	private static async Task Open(DesktopFlyout flyout)
+	private static async Task Open(DesktopFlyout flyout, string? culture = null)
 	{
-		flyout.Show(DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight));
+		var position = DesktopFlyoutPosition.InWorkArea(DesktopFlyoutWorkAreaPosition.BottomRight);
+		if (culture is null)
+		{
+			flyout.Show(position);
+		}
+		else
+		{
+			ShowWithUICulture(flyout, position, culture);
+		}
 		await WaitUntil(() => flyout.IsOpen);
 	}
 

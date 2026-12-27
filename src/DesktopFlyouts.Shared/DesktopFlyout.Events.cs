@@ -112,12 +112,11 @@ public partial class DesktopFlyout
 			RefreshPlacement();
 #if !HAS_UNO
 			UpdateHostBounds(false);
-			PrepareHostContainerLayout();
 #endif
 			MeasureFlyoutLayout();
 			_layoutUpdatePending = false;
 			UpdateFocusSuppression();
-			_activePopupDirection = UpdateFlyoutRegion();
+			UpdateFlyoutRegion();
 			UpdateSwipeDismissManipulationMode();
 			SetOpenTransform();
 		}

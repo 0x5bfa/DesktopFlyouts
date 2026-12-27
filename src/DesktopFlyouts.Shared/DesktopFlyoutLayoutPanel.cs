@@ -16,12 +16,13 @@ using Microsoft.UI.Xaml.Media;
 
 namespace DesktopFlyouts;
 
-/// <summary>Keeps measurement independent of the last native viewport and applies placement space once.</summary>
+/// <summary>Measures against the work area and arranges the presenter in host coordinates.</summary>
 internal sealed partial class DesktopFlyoutLayoutPanel(DesktopFlyoutPresenter flyout) : Panel
 {
 	private Size _availableSize;
-	private Thickness _placementMargin;
 
+	// Both rectangles are relative to the host in DIPs. Only the frame includes the shadow.
+	internal Rect FrameBounds { get; private set; }
 	internal Rect ContentBounds { get; private set; }
 
 	internal void AttachContent()
@@ -38,48 +39,43 @@ internal sealed partial class DesktopFlyoutLayoutPanel(DesktopFlyoutPresenter fl
 		Children.Clear();
 	}
 
-	internal void SetShadowInsets(Thickness insets)
+	internal void SetPlacement(DesktopFlyoutHostLayout layout)
 	{
-		_placementMargin = insets;
-		InvalidateMeasure();
+		var frame = layout.DipRegion;
+		var content = layout.DipContent;
+		var frameBounds = new Rect(frame.X, frame.Y, frame.Width, frame.Height);
+		if (FrameBounds != frameBounds)
+		{
+			FrameBounds = frameBounds;
+			Clip = new RectangleGeometry { Rect = frameBounds };
+		}
+		ContentBounds = new(content.X, content.Y, content.Width, content.Height);
+		InvalidateArrange();
 	}
 
-	internal void SetAvailableSize(Size size, Thickness placementMargin)
+	internal void MeasureFlyout(Size workArea)
 	{
-		_availableSize = size;
-		_placementMargin = new(
-			DesktopFlyoutSizeResolver.NormalizeMargin(placementMargin.Left),
-			DesktopFlyoutSizeResolver.NormalizeMargin(placementMargin.Top),
-			DesktopFlyoutSizeResolver.NormalizeMargin(placementMargin.Right),
-			DesktopFlyoutSizeResolver.NormalizeMargin(placementMargin.Bottom));
+		_availableSize = workArea;
 		InvalidateMeasure();
+		Measure(workArea);
 	}
 
 	protected override Size MeasureOverride(Size availableSize)
 	{
-		var horizontalMargin = _placementMargin.Left + _placementMargin.Right;
-		var verticalMargin = _placementMargin.Top + _placementMargin.Bottom;
-		var contentSize = new Size(Math.Max(0, _availableSize.Width - horizontalMargin), Math.Max(0, _availableSize.Height - verticalMargin));
-		flyout.SetViewportLimit(contentSize);
-		flyout.Measure(contentSize);
-		var width = DesktopFlyoutSizeResolver.ResolveLength(contentSize.Width, flyout.DesiredSize.Width,
+		flyout.SetViewportLimit(_availableSize);
+		flyout.Measure(_availableSize);
+		var width = DesktopFlyoutSizeResolver.ResolveLength(_availableSize.Width, flyout.DesiredSize.Width,
 			double.IsNaN(flyout.Width) && flyout.HorizontalAlignment is HorizontalAlignment.Stretch,
 			flyout.MinWidth, flyout.MaxWidth, flyout.Margin.Left + flyout.Margin.Right);
-		var height = DesktopFlyoutSizeResolver.ResolveLength(contentSize.Height, flyout.DesiredSize.Height,
+		var height = DesktopFlyoutSizeResolver.ResolveLength(_availableSize.Height, flyout.DesiredSize.Height,
 			double.IsNaN(flyout.Height) && flyout.VerticalAlignment is VerticalAlignment.Stretch,
 			flyout.MinHeight, flyout.MaxHeight, flyout.Margin.Top + flyout.Margin.Bottom);
-		return new(Math.Min(_availableSize.Width, width + horizontalMargin), Math.Min(_availableSize.Height, height + verticalMargin));
+		return new(width, height);
 	}
 
 	protected override Size ArrangeOverride(Size finalSize)
 	{
-		var left = Math.Min(_placementMargin.Left, finalSize.Width);
-		var top = Math.Min(_placementMargin.Top, finalSize.Height);
-		ContentBounds = new(left, top,
-			Math.Max(0, finalSize.Width - left - _placementMargin.Right),
-			Math.Max(0, finalSize.Height - top - _placementMargin.Bottom));
 		flyout.Arrange(ContentBounds);
-		Clip = new RectangleGeometry { Rect = new(0, 0, finalSize.Width, finalSize.Height) };
 		return finalSize;
 	}
 }

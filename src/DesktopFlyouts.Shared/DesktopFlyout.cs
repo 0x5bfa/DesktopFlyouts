@@ -38,10 +38,6 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 	private const string PART_RootGrid = "PART_RootGrid";
 
 	private XamlIslandHostWindow? _host;
-#if !HAS_UNO
-	// Keep the native viewport monitor-sized; only content and the input region change.
-	private readonly Canvas _hostCanvas;
-#endif
 #if (UWP || WASDK) && !HAS_UNO
 	private readonly UISettings _uiSettings;
 	private bool _systemAnimationsEnabled;
@@ -82,7 +78,8 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 	{
 		_islands = new DesktopFlyoutIslandCollection(this);
 		Presenter = new DesktopFlyoutPresenter(this);
-		_hostContainer = new DesktopFlyoutLayoutPanel(Presenter);
+		// Keep physical placement and animation coordinates independent of the islands' reading order.
+		_hostContainer = new DesktopFlyoutLayoutPanel(Presenter) { FlowDirection = FlowDirection.LeftToRight };
 		_hostContainer.ManipulationStarting += HostContainer_ManipulationStarting;
 		_hostContainer.ManipulationStarted += HostContainer_ManipulationStarted;
 		_hostContainer.ManipulationDelta += HostContainer_ManipulationDelta;
@@ -92,11 +89,6 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		_hostContainer.PointerCaptureLost += HostContainer_PointerCaptureLost;
 		_hostContainer.PointerCanceled += HostContainer_PointerCanceled;
 
-#if !HAS_UNO
-		_hostCanvas = new Canvas { FlowDirection = FlowDirection.LeftToRight };
-		_hostCanvas.Children.Add(_hostContainer);
-
-#endif
 		Presenter.KeyDown += Presenter_KeyDown;
 		Presenter.TemplateChanged += Presenter_TemplateChanged;
 		Presenter.LayoutInvalidated += Presenter_LayoutInvalidated;
@@ -123,12 +115,10 @@ public partial class DesktopFlyout : DependencyObject, IDisposable
 		{
 			_hostContainer.AttachContent();
 			_host = new XamlIslandHostWindow();
+			_host.SetContent(_hostContainer);
 #if !HAS_UNO
-			_host.SetContent(_hostCanvas);
 			_host.CloseRequested += HostWindow_CloseRequested;
 			_host.DisplayAreaChanged += HostWindow_DisplayAreaChanged;
-#else
-			_host.SetContent(_hostContainer);
 #endif
 			_ = _host.UpdateWindowVisibility(false);
 			_host.WindowInactivated += HostWindow_Inactivated;

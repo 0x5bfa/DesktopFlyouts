@@ -15,6 +15,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
 using Windows.Win32;
+using static DesktopFlyouts.UnitTests.WinUI.FlyoutTestHelpers;
 
 namespace DesktopFlyouts.UnitTests.WinUI;
 
@@ -422,27 +423,26 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		Assert.IsTrue(flyout.TryShow(request));
 		Assert.AreEqual(1, reads, "Initial placement must reuse the first synchronous lookup.");
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
-		var container = (FrameworkElement)VisualTreeHelper.GetParent(GetPresenter(flyout));
-		var previousX = Canvas.GetLeft(container);
-		var previousY = Canvas.GetTop(container);
-		var backdrop = FindBackdropElement(GetPresenter(flyout))?.SystemBackdrop;
+		var host = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(flyout.Presenter);
+		var previous = host.FrameBounds;
+		var backdrop = FindBackdropElement(flyout.Presenter)?.SystemBackdrop;
 
 		bounds = new Rectangle(area.X + area.Width * 2 / 3, area.Y + area.Height * 2 / 3, 24, 24);
 		var timeout = Stopwatch.StartNew();
-		while (Math.Abs(Canvas.GetLeft(container) - previousX) + Math.Abs(Canvas.GetTop(container) - previousY) < 10)
+		while (Math.Abs(host.FrameBounds.X - previous.X) + Math.Abs(host.FrameBounds.Y - previous.Y) < 10)
 		{
 			Assert.IsTrue(timeout.Elapsed < TimeSpan.FromSeconds(3), "The live anchor did not update the actual host layout.");
 			await Task.Delay(10);
 		}
 
-		var updatedX = Canvas.GetLeft(container);
-		var updatedY = Canvas.GetTop(container);
+		var updated = host.FrameBounds;
+		AssertBounds(host.ContentBounds, BoundsIn(flyout.Presenter, host));
 		Assert.AreEqual(1, openings, "Repositioning must not restart the opening transition.");
-		Assert.AreSame(backdrop, FindBackdropElement(GetPresenter(flyout))?.SystemBackdrop);
+		Assert.AreSame(backdrop, FindBackdropElement(flyout.Presenter)?.SystemBackdrop);
 		bounds = null;
 		await Task.Delay(400);
-		Assert.AreEqual(updatedX, Canvas.GetLeft(container), 0.01, "Temporarily missing bounds must keep the last anchor.");
-		Assert.AreEqual(updatedY, Canvas.GetTop(container), 0.01);
+		Assert.AreEqual(updated.X, host.FrameBounds.X, 0.01, "Temporarily missing bounds must keep the last anchor.");
+		Assert.AreEqual(updated.Y, host.FrameBounds.Y, 0.01);
 
 		flyout.Hide();
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);

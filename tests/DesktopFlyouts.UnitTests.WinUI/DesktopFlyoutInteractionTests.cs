@@ -17,6 +17,7 @@ using Windows.System;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
+using static DesktopFlyouts.UnitTests.WinUI.FlyoutTestHelpers;
 
 namespace DesktopFlyouts.UnitTests.WinUI;
 
@@ -158,24 +159,129 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
-	public async Task Host_offsets_stay_left_to_right_with_right_to_left_content()
+	public async Task Each_show_uses_the_current_UI_culture_without_overriding_explicit_content_direction()
 	{
 		using var flyout = CreateFlyout();
-		var content = new TextBlock { FlowDirection = FlowDirection.RightToLeft, Text = "שלום" };
-		((DesktopFlyoutIsland)flyout.Islands[0]).Content = content;
-		flyout.Show(BottomRight);
+		var inherited = new TextBlock { Text = "שלום" };
+		var explicitChild = new TextBlock { FlowDirection = FlowDirection.LeftToRight, Text = "123" };
+		((DesktopFlyoutIsland)flyout.Islands[0]).Content = inherited;
+		flyout.Islands.Add(new DesktopFlyoutIsland { Content = explicitChild });
+
+		ShowWithUICulture(flyout, BottomRight, "en-US");
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
-		var container = VisualTreeHelper.GetParent(flyout.Presenter);
-		var canvas = (Canvas)VisualTreeHelper.GetParent(container);
-		Assert.AreEqual(FlowDirection.LeftToRight, canvas.ReadLocalValue(FrameworkElement.FlowDirectionProperty));
-		Assert.AreEqual(FlowDirection.RightToLeft, content.FlowDirection);
-		var window = GetHost(flyout)!.HWnd;
+		await WaitForLoaded(inherited);
+		Assert.AreEqual(FlowDirection.LeftToRight, inherited.FlowDirection);
+		flyout.Hide();
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+
+		ShowWithUICulture(flyout, BottomRight, "he-IL");
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		await WaitForLoaded(explicitChild);
+		Assert.AreEqual(FlowDirection.RightToLeft, inherited.FlowDirection);
+		Assert.AreEqual(FlowDirection.LeftToRight, explicitChild.FlowDirection);
+		flyout.Hide();
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Closed);
+
+		explicitChild.FlowDirection = FlowDirection.RightToLeft;
+		ShowWithUICulture(flyout, BottomRight, "en-US");
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		Assert.AreEqual(FlowDirection.LeftToRight, inherited.FlowDirection);
+		Assert.AreEqual(FlowDirection.RightToLeft, explicitChild.FlowDirection);
+	}
+
+	[UITestMethod]
+	public async Task Horizontal_RTL_islands_keep_the_physical_anchor_in_a_left_to_right_host()
+	{
+		using var flyout = CreateFlyout();
+		flyout.IslandsOrientation = Orientation.Horizontal;
+		flyout.Width = double.NaN;
+		flyout.HorizontalAlignment = HorizontalAlignment.Stretch;
+		flyout.MaxWidth = 240;
+		((DesktopFlyoutIsland)flyout.Islands[0]).Width = new GridLength(60);
+		flyout.Islands.Add(new DesktopFlyoutIsland { Width = new GridLength(40) });
+		var area = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
+		var anchorX = area.X + area.Width * 2 / 3;
+		var position = DesktopFlyoutPosition.ForAnchor(new(anchorX, area.Y + area.Height / 2, 0, 0), DesktopFlyoutAnchorSide.Left);
+		ShowWithUICulture(flyout, position, "he-IL");
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+
+		var host = GetHost(flyout)!;
+		var root = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(flyout.Presenter);
+		Assert.AreSame(root, host.DesktopWindowXamlSource!.Content);
+		Assert.AreEqual(FlowDirection.LeftToRight, root.ReadLocalValue(FrameworkElement.FlowDirectionProperty));
+		Assert.AreEqual(FlowDirection.LeftToRight, flyout.Presenter.RootGrid!.FlowDirection);
+		AssertBounds(root.ContentBounds, BoundsIn(flyout.Presenter, root));
+		var first = (FrameworkElement)flyout.Presenter.ContainerFromIndex(0);
+		var second = (FrameworkElement)flyout.Presenter.ContainerFromIndex(1);
+		var firstBounds = BoundsIn(first, root);
+		var secondBounds = BoundsIn(second, root);
+		Assert.AreEqual(12, firstBounds.Left - secondBounds.Right, 1, "The first island should be to the right of the second.");
+
+		var scale = root.XamlRoot.RasterizationScale;
+		var gapPixels = Math.Ceiling(DesktopFlyoutChromeMetrics.AnchorGap * scale);
+		var expectedRight = (anchorX - host.WindowSize.X - gapPixels) / scale;
+		Assert.AreEqual(expectedRight, firstBounds.Right, 2);
+
+		var window = host.HWnd;
 		var child = PInvoke.GetWindow(window, GET_WINDOW_CMD.GW_CHILD);
 		Assert.IsFalse(child.IsNull);
 		foreach (var handle in new[] { window, child })
 		{
 			var style = (WINDOW_EX_STYLE)PInvoke.GetWindowLong(handle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
 			Assert.AreEqual((WINDOW_EX_STYLE)0, style & WINDOW_EX_STYLE.WS_EX_LAYOUTRTL);
+		}
+	}
+
+	[UITestMethod]
+	[DataRow("en-US")]
+	[DataRow("he-IL")]
+	public async Task Resizing_keeps_the_bottom_right_corner_fixed_on_every_rendered_frame(string culture)
+	{
+		using var flyout = CreateFlyout();
+		((DesktopFlyoutIsland)flyout.Islands[0]).Height = new GridLength(1, GridUnitType.Star);
+		ShowWithUICulture(flyout, BottomRight, culture);
+		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
+		var host = GetHost(flyout)!;
+		var panel = (DesktopFlyoutLayoutPanel)host.DesktopWindowXamlSource!.Content;
+		var island = (FrameworkElement)flyout.Presenter.ContainerFromIndex(0);
+		await WaitForLoaded(island);
+		var window = host.WindowSize;
+		var corner = BoundsIn(island, panel);
+		var scale = panel.XamlRoot.RasterizationScale;
+		var frames = new List<(Windows.Foundation.Rect Window, Windows.Foundation.Rect Island)>();
+
+		// Record the actual arranged island, not just the placement requested by the flyout.
+		void OnRendered(object? sender, RenderedEventArgs args) => frames.Add((host.WindowSize, BoundsIn(island, panel)));
+
+		CompositionTarget.Rendered += OnRendered;
+		try
+		{
+			foreach (var (width, height) in new[] { (160, 201), (283, 201), (211, 115), (160, 80) })
+			{
+				var before = frames.Count;
+				flyout.Width = width;
+				flyout.Height = height;
+				var timeout = System.Diagnostics.Stopwatch.StartNew();
+				while (frames.Count == before || Math.Abs(frames[^1].Island.Width - width) > 1 ||
+					Math.Abs(frames[^1].Island.Height - height) > 1)
+				{
+					Assert.IsLessThan(TimeSpan.FromSeconds(5), timeout.Elapsed,
+						$"Expected {width} x {height} after {frames.Count - before} frames. Actual bounds: {BoundsIn(island, panel)}.");
+					await Task.Delay(10);
+				}
+			}
+		}
+		finally
+		{
+			CompositionTarget.Rendered -= OnRendered;
+		}
+
+		for (var i = 0; i < frames.Count; i++)
+		{
+			var frame = frames[i];
+			Assert.AreEqual(window, frame.Window, $"Host moved or resized on frame {i}.");
+			Assert.AreEqual(corner.Right * scale, frame.Island.Right * scale, 0.5, $"Right edge moved on frame {i}.");
+			Assert.AreEqual(corner.Bottom * scale, frame.Island.Bottom * scale, 0.5, $"Bottom edge moved on frame {i}.");
 		}
 	}
 
@@ -235,7 +341,7 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		flyout.Show(BottomRight);
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
 		var presenter = flyout.Presenter;
-		var container = (UIElement)VisualTreeHelper.GetParent(presenter);
+		var container = (DesktopFlyoutLayoutPanel)VisualTreeHelper.GetParent(presenter);
 		var disabled = false;
 		var blocked = false;
 		var enabledToken = presenter.RegisterPropertyChangedCallback(Control.IsEnabledProperty, (_, _) =>
@@ -272,11 +378,19 @@ public sealed partial class DesktopFlyoutLifecycleTests
 	}
 
 	[UITestMethod]
-	public async Task Initial_focus_is_inside_the_cycle_and_never_replaces_a_focused_child()
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task Initial_focus_is_inside_the_cycle_and_never_replaces_a_focused_child(bool focusChildOnLoad)
 	{
 		using var flyout = CreateFlyout();
 		flyout.ActivationMode = DesktopFlyoutActivationMode.Activate;
-		var button = new Button { Content = "Action" };
+		// A child can take focus before PrepareInitialFocus runs. In that case the temporary
+		// stop stays disabled, so trying to focus it would test an invalid precondition.
+		var button = new Button { Content = "Action", IsTabStop = focusChildOnLoad };
+		if (focusChildOnLoad)
+		{
+			button.Loaded += (_, _) => button.Focus(FocusState.Programmatic);
+		}
 		((DesktopFlyoutIsland)flyout.Islands[0]).Content = button;
 		flyout.Show(BottomRight);
 		await WaitForState(flyout, DesktopFlyoutTransitionState.Open);
@@ -286,11 +400,25 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		Assert.AreSame(presenter.RootGrid, VisualTreeHelper.GetParent(target));
 		Assert.AreEqual(KeyboardNavigationMode.Cycle, presenter.RootGrid!.TabFocusNavigation);
 		Assert.IsFalse(presenter.IsTabStop);
-		var focused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-		button.GotFocus += (_, _) => focused.TrySetResult();
-		Assert.IsTrue(target.Focus(FocusState.Programmatic));
-		Assert.IsTrue(button.Focus(FocusState.Programmatic));
-		await focused.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		if (!focusChildOnLoad)
+		{
+			// Windows can deny foreground activation. In that case opening deliberately
+			// skips focus preparation, so exercise it directly without changing OS policy.
+			var host = GetHost(flyout)!;
+			if (host.ActivationDenied)
+			{
+				Assert.IsFalse(target.IsTabStop);
+				PrepareInitialFocus(flyout);
+			}
+			Assert.AreSame(target, FocusManager.GetFocusedElement(button.XamlRoot),
+				$"Activation denied: {host.ActivationDenied}, foreground: {host.HasForeground}.");
+			var focused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			button.GotFocus += (_, _) => focused.TrySetResult();
+			button.IsTabStop = true;
+			Assert.IsTrue(button.Focus(FocusState.Programmatic));
+			await focused.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		}
+		Assert.AreSame(button, FocusManager.GetFocusedElement(button.XamlRoot));
 		PrepareInitialFocus(flyout);
 		Assert.AreSame(button, FocusManager.GetFocusedElement(button.XamlRoot));
 		Assert.IsFalse(target.IsTabStop);
