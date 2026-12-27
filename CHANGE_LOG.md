@@ -4,6 +4,7 @@
 
 ### DesktopFlyout layout
 
+- Keep WinUI acrylic backdrops connected when an open flyout changes size or alignment.
 - Follow the current UI culture each time a flyout opens on WinUI, UWP, and Uno. In RTL,
   horizontal islands start on the right. Preserve explicit child `FlowDirection` values,
   physical screen placement, and transition directions.

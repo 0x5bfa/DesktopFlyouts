@@ -245,6 +245,12 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		var panel = (DesktopFlyoutLayoutPanel)host.DesktopWindowXamlSource!.Content;
 		var island = (FrameworkElement)flyout.Presenter.ContainerFromIndex(0);
 		await WaitForLoaded(island);
+		var element = FindBackdropElement(island);
+		Assert.IsNotNull(element);
+		var backdrop = element.SystemBackdrop as DesktopFlyoutSystemBackdrop;
+		var disconnected = false;
+		void OnConnectionChanged() => disconnected |= backdrop is { HasConnectedController: false };
+
 		var window = host.WindowSize;
 		var corner = BoundsIn(island, panel);
 		var scale = panel.XamlRoot.RasterizationScale;
@@ -254,6 +260,10 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		void OnRendered(object? sender, RenderedEventArgs args) => frames.Add((host.WindowSize, BoundsIn(island, panel)));
 
 		CompositionTarget.Rendered += OnRendered;
+		if (backdrop is not null)
+		{
+			backdrop.ControllerConnectionChanged += OnConnectionChanged;
+		}
 		try
 		{
 			foreach (var (width, height) in new[] { (160, 201), (283, 201), (211, 115), (160, 80) })
@@ -274,8 +284,15 @@ public sealed partial class DesktopFlyoutLifecycleTests
 		finally
 		{
 			CompositionTarget.Rendered -= OnRendered;
+			if (backdrop is not null)
+			{
+				backdrop.ControllerConnectionChanged -= OnConnectionChanged;
+			}
 		}
 
+		Assert.IsFalse(disconnected, "Resizing temporarily disconnected the backdrop controller.");
+		Assert.AreSame(element, FindBackdropElement(flyout.Presenter.ContainerFromIndex(0)));
+		Assert.AreSame(backdrop, element.SystemBackdrop);
 		for (var i = 0; i < frames.Count; i++)
 		{
 			var frame = frames[i];

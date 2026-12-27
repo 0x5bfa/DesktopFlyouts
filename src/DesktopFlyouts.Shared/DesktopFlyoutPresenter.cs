@@ -138,8 +138,16 @@ internal sealed partial class DesktopFlyoutPresenter : ItemsControl
 		Height = double.IsNaN(Owner.Height) ? double.NaN : Math.Clamp(Owner.Height, MinHeight, MaxHeight);
 		HorizontalAlignment = Owner.HorizontalAlignment;
 		VerticalAlignment = Owner.VerticalAlignment;
-		ItemTemplate = Owner.IslandTemplate;
-		ItemTemplateSelector = Owner.IslandTemplateSelector;
+		// WinUI can recycle the island containers even when the same template is assigned.
+		// Keep their backdrops connected during size and alignment changes.
+		if (!ReferenceEquals(ItemTemplate, Owner.IslandTemplate))
+		{
+			ItemTemplate = Owner.IslandTemplate;
+		}
+		if (!ReferenceEquals(ItemTemplateSelector, Owner.IslandTemplateSelector))
+		{
+			ItemTemplateSelector = Owner.IslandTemplateSelector;
+		}
 		var source = Owner.IslandsSource ?? Owner.Islands;
 		if (!ReferenceEquals(ItemsSource, source))
 		{
