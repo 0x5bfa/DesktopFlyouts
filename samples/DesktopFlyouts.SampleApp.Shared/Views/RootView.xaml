@@ -1,0 +1,94 @@
+<UserControl
+    x:Class="DesktopFlyouts.RootView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:DesktopFlyouts">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="20,16,20,12" Spacing="12">
+            <Grid>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="24"
+                    FontWeight="SemiBold"
+                    Text="Playground" />
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="ViewCode" Content="Code" />
+                    <Button AutomationProperties.Name="Preset actions" Content="&#x22EF;">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem x:Name="ResetPreset" Text="Reset preset" />
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem x:Name="SavePreset" Text="Save current preset" />
+                                <MenuFlyoutItem x:Name="LoadPreset" Text="Load saved preset" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="Presets" HorizontalAlignment="Stretch" AutomationProperties.Name="Flyout preset" />
+                <Button x:Name="ShowPreview" Grid.Column="1" Content="Show" Style="{ThemeResource AccentButtonStyle}" />
+                <Button x:Name="HidePreview" Grid.Column="2" Content="Hide" />
+            </Grid>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="Search" AutomationProperties.Name="Search properties" PlaceholderText="Search properties" />
+                <CheckBox x:Name="ModifiedOnly" Grid.Column="1" Content="Modified only" />
+            </Grid>
+            <TextBlock x:Name="Notice" TextWrapping="Wrap" Visibility="Collapsed" />
+        </StackPanel>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Padding="20,0,20,16" Spacing="8">
+                <Border x:Name="SectionHost" />
+                <TextBlock x:Name="NoMatches" Margin="4,12" Text="No matching properties" Visibility="Collapsed" />
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="2" Margin="20,8" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="LiveStatus" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" />
+            <CheckBox
+                x:Name="KeepOpen"
+                Grid.Column="1"
+                Content="Keep open"
+                IsChecked="True"
+                ToolTipService.ToolTip="Suspend light dismiss and auto close while editing." />
+        </Grid>
+        <Grid x:Name="CodePane" Grid.RowSpan="3" Padding="20" RowSpacing="12"
+            Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid>
+                <ComboBox x:Name="CodeLanguage" AutomationProperties.Name="Code language" SelectedIndex="0">
+                    <ComboBoxItem Content="XAML" />
+                    <ComboBoxItem Content="C#" />
+                </ComboBox>
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="CopyCode" Content="Copy" />
+                    <Button x:Name="CloseCode" Content="Done" />
+                </StackPanel>
+            </Grid>
+            <TextBlock x:Name="CodeHint" Grid.Row="1" TextWrapping="Wrap" />
+            <TextBox x:Name="Snippet" Grid.Row="2" AcceptsReturn="True" AutomationProperties.Name="Generated code"
+                FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" />
+        </Grid>
+    </Grid>
+</UserControl>

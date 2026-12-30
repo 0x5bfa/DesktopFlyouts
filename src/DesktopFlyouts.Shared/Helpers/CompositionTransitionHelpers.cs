@@ -83,10 +83,12 @@ internal sealed class CompositionAnimationOperation : IDisposable
 		}
 
 		_isStarted = true;
-		_target.StartAnimation(_animation);
 #if HAS_UNO
+		// Uno supports keyframe animations on the composition visual, not UIElement.
+		ElementCompositionPreview.GetElementVisual(_target).StartAnimation(_animation.Target, _animation);
 		_completionTimer.Start();
 #else
+		_target.StartAnimation(_animation);
 		_batch.End();
 #endif
 	}
@@ -121,11 +123,10 @@ internal sealed class CompositionAnimationOperation : IDisposable
 #if HAS_UNO
 		_completionTimer.Tick -= CompletionTimer_Tick;
 		_completionTimer.Stop();
+		ElementCompositionPreview.GetElementVisual(_target).StopAnimation(_animation.Target);
 #else
 		_batch.Completed -= Batch_Completed;
-#endif
 		_target.StopAnimation(_animation);
-#if !HAS_UNO
 		_batch.Dispose();
 #endif
 		_animation.Dispose();

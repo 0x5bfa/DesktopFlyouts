@@ -5,7 +5,6 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
-using System.Threading.Tasks;
 using Windows.System;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Hosting;
@@ -51,10 +50,10 @@ public partial class App : Application
 
 	internal static void ExitApplication()
 	{
-		_ = _dispatcherQueue?.TryEnqueue(async () => await ShutdownAsync());
+		_ = _dispatcherQueue?.TryEnqueue(Shutdown);
 	}
 
-	private static async Task ShutdownAsync()
+	private static void Shutdown()
 	{
 		if (_closing)
 		{
@@ -65,7 +64,7 @@ public partial class App : Application
 
 		try
 		{
-			await TrayIconManager.Default.ShutdownAsync();
+			TrayIconManager.Default.Dispose();
 		}
 		catch (Exception exception)
 		{

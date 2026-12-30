@@ -75,6 +75,53 @@ public sealed class DesktopFlyoutHostLayoutTests
 	}
 
 	[TestMethod]
+	[DataRow(1.0)]
+	[DataRow(1.25)]
+	[DataRow(1.5)]
+	[DataRow(1.75)]
+	public void RepeatedResizesKeepPhysicalEdgesFixedAcrossMonitorOrigins(double scale)
+	{
+		var random = new Random(42);
+		foreach (var monitor in new[] { new Rectangle(-1920, -200, 1920, 1080), new Rectangle(0, 0, 2560, 1440) })
+		{
+			var area = DesktopFlyoutChromeMetrics.InsetWorkArea(monitor, scale);
+			foreach (var placement in Enum.GetValues<DesktopFlyoutWorkAreaPosition>())
+			{
+				var request = DesktopFlyoutPosition.InWorkArea(placement);
+				var (x, y) = placement switch
+				{
+					DesktopFlyoutWorkAreaPosition.TopLeft => (0d, 0d),
+					DesktopFlyoutWorkAreaPosition.TopCenter => (0.5, 0d),
+					DesktopFlyoutWorkAreaPosition.TopRight => (1d, 0d),
+					DesktopFlyoutWorkAreaPosition.LeftCenter => (0d, 0.5),
+					DesktopFlyoutWorkAreaPosition.RightCenter => (1d, 0.5),
+					DesktopFlyoutWorkAreaPosition.BottomLeft => (0d, 1d),
+					DesktopFlyoutWorkAreaPosition.BottomCenter => (0.5, 1d),
+					DesktopFlyoutWorkAreaPosition.BottomRight => (1d, 1d),
+					_ => throw new ArgumentOutOfRangeException(nameof(placement)),
+				};
+				for (var step = 0; step < 64; step++)
+				{
+					var size = new Size(random.Next(1, area.Width + 1), random.Next(1, area.Height + 1));
+					var content = DesktopFlyoutPositionResolver.Resolve(request, area, size).Bounds;
+					var frame = DesktopFlyoutChromeMetrics.IncludeShadow(content, monitor, scale);
+					var layout = DesktopFlyoutHostLayout.Create(monitor, frame, content, scale);
+					var dip = layout.DipContent;
+					var left = monitor.Left + dip.X * scale;
+					var top = monitor.Top + dip.Y * scale;
+					var context = $"{placement} at {scale}, step {step}, size {size}";
+					Assert.AreEqual(size, content.Size, context);
+					Assert.IsTrue(area.Contains(content), context);
+					Assert.IsTrue(layout.RelativePhysicalRegion.Contains(layout.RelativePhysicalContent), context);
+					// Centered placements may round by half a physical pixel.
+					Assert.AreEqual(area.Left + x * area.Width, left + x * dip.Width * scale, 0.501, context);
+					Assert.AreEqual(area.Top + y * area.Height, top + y * dip.Height * scale, 0.501, context);
+				}
+			}
+		}
+	}
+
+	[TestMethod]
 	public void HostLayoutRejectsNonPositiveOrNonFiniteRasterizationScale()
 	{
 		var monitor = new Rectangle(-1920, 0, 1920, 1080);

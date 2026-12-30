@@ -36,7 +36,7 @@ public sealed class DesktopFlyoutsResources : ResourceDictionary
 #if UWP
 		Source = new System.Uri("ms-appx:///DesktopFlyouts.Uwp/Themes/DesktopFlyoutResources.xaml");
 #elif HAS_UNO
-		Source = new System.Uri("ms-appx:///Themes/DesktopFlyoutResources.xaml");
+		Source = new System.Uri("ms-appx:///DesktopFlyouts.Uno/Themes/DesktopFlyoutResources.xaml");
 #else
 		Source = new System.Uri("ms-appx:///DesktopFlyouts.WinUI/Themes/DesktopFlyoutResources.xaml");
 #endif

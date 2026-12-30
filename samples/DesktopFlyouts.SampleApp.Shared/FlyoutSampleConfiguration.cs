@@ -5,26 +5,18 @@ namespace DesktopFlyouts.SampleApp.Shared;
 
 internal sealed record FlyoutSampleConfiguration(
 	DesktopFlyoutWorkAreaPosition Position = DesktopFlyoutWorkAreaPosition.BottomRight,
-	DesktopFlyoutPopupDirection Direction = DesktopFlyoutPopupDirection.Auto,
-	bool CanEditPosition = false,
-	bool CanEditDirection = false,
-	bool CanEditSeverity = false,
-	bool CanEditBehavior = false)
+	DesktopFlyoutPopupDirection Direction = DesktopFlyoutPopupDirection.Auto)
 {
 	internal static FlyoutSampleConfiguration For(DesktopFlyoutSampleKind kind) => kind switch
 	{
 		DesktopFlyoutSampleKind.StartMenu => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
-		DesktopFlyoutSampleKind.ControlCenter => new(CanEditPosition: true, CanEditBehavior: true),
+		DesktopFlyoutSampleKind.ControlCenter => new(),
 		DesktopFlyoutSampleKind.AppNotification => new(
-			DesktopFlyoutWorkAreaPosition.BottomRight, DesktopFlyoutPopupDirection.RightToLeft,
-			CanEditPosition: true, CanEditDirection: true, CanEditSeverity: true),
+			DesktopFlyoutWorkAreaPosition.BottomRight, DesktopFlyoutPopupDirection.RightToLeft),
 		DesktopFlyoutSampleKind.NotificationCenter => new(Direction: DesktopFlyoutPopupDirection.RightToLeft),
 		DesktopFlyoutSampleKind.Widgets => new(
 			DesktopFlyoutWorkAreaPosition.BottomLeft, DesktopFlyoutPopupDirection.LeftToRight),
 		DesktopFlyoutSampleKind.DesktopSwitchIndicator => new(DesktopFlyoutWorkAreaPosition.BottomCenter),
 		_ => new(),
 	};
-
-	internal DesktopFlyoutPosition CreatePosition() => DesktopFlyoutPosition.InWorkArea(
-		Position, DesktopFlyoutMonitorSelection.Cursor, Direction);
 }

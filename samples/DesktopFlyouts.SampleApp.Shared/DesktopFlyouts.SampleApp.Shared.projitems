@@ -11,8 +11,33 @@
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)DesktopFlyoutSampleKind.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)SampleIslandData.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TransferTemplates.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)FlyoutSampleConfiguration.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)FlyoutSampleSettings.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)RootViewModel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PlaygroundPreview.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PlaygroundPage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PlaygroundEditors.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PlaygroundCode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TrayIconManager.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Views\*.xaml.cs" Link="Views\%(Filename)%(Extension)" />
+    <Page Include="$(MSBuildThisFileDirectory)Views\*.xaml" Link="Views\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- XAML compilers require matching source and linked filenames. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <Page Include="$(MSBuildThisFileDirectory)Views\Windows\*.xaml" Link="Views\%(Filename)%(Extension)" Condition="'$(UnoSingleProject)' != 'true'" />
+    <Page Include="$(MSBuildThisFileDirectory)Views\Uno\*.xaml" Link="Views\%(Filename)%(Extension)" Condition="'$(UnoSingleProject)' == 'true'" />
+    <Page Include="$(MSBuildThisFileDirectory)Views\Uwp\*.xaml" Link="Views\%(Filename)%(Extension)" Condition="'$(UseUwp)' == 'true'" />
+    <Page Include="$(MSBuildThisFileDirectory)Views\WinUI\*.xaml" Link="Views\%(Filename)%(Extension)" Condition="'$(UseWinUI)' == 'true' And '$(UnoSingleProject)' != 'true'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.shproj'">
+    <Page Include="$(MSBuildThisFileDirectory)Views\*\*.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="$(MSBuildThisFileDirectory)Assets\Tray.ico" Link="Assets\Tray.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(MSBuildThisFileDirectory)Assets\Windows\*.png" Link="Assets\%(Filename)%(Extension)" Condition="'$(UnoSingleProject)' != 'true'" />
   </ItemGroup>
 </Project>

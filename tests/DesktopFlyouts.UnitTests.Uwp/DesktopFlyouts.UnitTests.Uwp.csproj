@@ -8,7 +8,8 @@
 		<PublishProfile>win-$(Platform).pubxml</PublishProfile>
 		<RuntimeIdentifier>win-$(Platform)</RuntimeIdentifier>
 
-		<!--  Uwp config  -->
+		<ApplicationManifest>../../samples/DesktopFlyouts.SampleApp.Uwp/app.manifest</ApplicationManifest>
+		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN;UWP</DefineConstants>
 		<UseUwp>true</UseUwp>
 		<UseUwpTools>true</UseUwpTools>
 		<DisableEmbeddedXbf>false</DisableEmbeddedXbf>
@@ -17,13 +18,16 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<AppxTargetDeviceFamilyItem Include="Windows.Desktop" />
+		<Manifest Include="$(ApplicationManifest)" />
 		<ProjectCapability Include="TestContainer" />
 		<Content Include="Assets\**" />
-		<!-- Preserve the AOT marshalling regression checks in the template's app host. -->
+		<!-- Preserve the AOT marshalling regression checks in the desktop XAML host. -->
 		<RuntimeHostConfigurationOption Include="System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported" Value="false" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.UI.Xaml" />
 		<ProjectReference Include="../../src/DesktopFlyouts.Uwp/DesktopFlyouts.Uwp.csproj" />
 		<!-- This ABI regression test also covers the actual sample collection declaration. -->
 		<Compile Include="../../samples/DesktopFlyouts.SampleApp.Shared/SampleIslandData.cs" Link="Sample/SampleIslandData.cs" />

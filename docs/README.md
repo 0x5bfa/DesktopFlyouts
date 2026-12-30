@@ -53,6 +53,10 @@ dotnet add package DesktopFlyouts.Uwp
 dotnet add package DesktopFlyouts.Uno
 ```
 
+For Uno 6.6 on Linux, set `<SkiaSharpVersion>4.148.0</SkiaSharpVersion>` in the app project to
+match the native SkiaSharp binaries to the managed version used by Svg.Skia. See the
+[Uno sample](../samples/DesktopFlyouts.SampleApp.Uno/DesktopFlyouts.SampleApp.Uno.csproj).
+
 Import `DesktopFlyouts` in C# and use `xmlns:desktop="using:DesktopFlyouts"` in XAML.
 
 Define a flyout with one or more islands:
@@ -164,13 +168,43 @@ while (PInvoke.GetMessage(&message, HWND.Null, 0U, 0U))
 ```
 
 Dispatch later operations to the owning XAML thread when calling from another thread. The UWP
-sample combines the executable, MSIX manifest, and tray assets in
-`samples/DesktopFlyouts.SampleApp.Uwp`.
+sample hosts the shared Playground in a Win32 window. See
+[MainWindow.cs](../samples/DesktopFlyouts.SampleApp.Uwp/MainWindow.cs) and
+[App.xaml.cs](../samples/DesktopFlyouts.SampleApp.Uwp/App.xaml.cs).
 
 ## Sample apps
 
-The WinUI, UWP, and Uno / X11 sample apps include interactive desktop scenarios with local
-demo data. Choose a sample, then use **Toggle open** to preview its work-area placement.
+The WinUI, UWP, and Uno / X11 apps share the [Playground](../samples/DesktopFlyouts.SampleApp.Shared)
+and its [views](../samples/DesktopFlyouts.SampleApp.Shared/Views). Each host links the shared
+code-behind and tray icon. The two Windows apps also share their package images.
+[The shared project](../samples/DesktopFlyouts.SampleApp.Shared/DesktopFlyouts.SampleApp.Shared.projitems)
+selects the matching Start Menu and Widgets layouts at build time.
+
+Choose a preset on **Playground** and select **Show**. The preview is a real
+desktop flyout. **Keep open** starts enabled and temporarily suspends light dismiss and
+auto close so you can edit the flyout from the sample window. Turn it off to try those behaviors.
+
+- In **Layout**, drag the width or height slider, enter a value in DIPs, or choose **Auto**.
+  Clear a maximum to remove the limit. The status bar shows the measured islands panel size,
+  display scale, reading direction and visible island count while open. Expand **Diagnostics**
+  to see the most recent changes.
+- In **Islands**, change orientation, reorder sections, toggle visibility, change content,
+  or allocate space with Auto, Pixel and Star lengths. Transfer Queue edits its data source instead.
+- **Placement** supports work-area positions, physical anchor rectangles, a live tray icon
+  and simulated tray bounds. Use **Hide** and **Show** after changing placement, popup
+  direction or reading direction. The latter temporarily sets the UI culture during opening.
+  Uno does not expose live tray bounds. Use an anchor or simulated bounds there.
+- Use **Appearance** to switch open islands between **Light** and **Dark**. **Default** follows
+  the system taskbar theme on Windows and the desktop theme on Linux. Use **Transitions** and **Behavior** to
+  change animation, activation and dismissal. The tray icon and menu controls are on the same page.
+- Search by property name or choose **Modified only** to compare with the selected preset.
+  Reset individual values, a section, or the whole preset. Switching presets discards edits.
+  The top-right menu saves or loads one local JSON snapshot of flyout settings. Each save
+  replaces the previous snapshot. Tray settings and demo content state are separate.
+- **Code** generates copyable XAML and C# examples for layout and behavior. They use placeholder
+  content for preset visuals and omit preview-only theme, language and **Keep open** overrides.
+
+### Playground presets
 
 - **Start Menu** opens at the bottom center with pinned and recommended sections.
 - **Control Center** includes toggles, sliders, and a network picker. Its settings let you
@@ -190,7 +224,9 @@ demo data. Choose a sample, then use **Toggle open** to preview its work-area pl
   without keeping keyboard focus. The UWP sample uses `NoActivateOnOpen`.
 - **Transfer Queue** renders one island per transfer. Keep the flyout open while using
   **Add transfer** and **Clear completed** in the sample window to see the collection update.
-  The demo queue holds up to four transfers.
+  The demo queue holds up to four transfers. Choose **Detailed**, **Compact** or
+  **CompactCompleted** under **Islands**. The last option uses a template selector to
+  display only completed transfers in the compact style.
 
 ## DesktopFlyout
 
@@ -228,7 +264,9 @@ transitions stay the same. Set `FlowDirection` on a child element to override it
 For external data, set `IslandsSource` to an enumerable collection and supply `IslandTemplate`
 or `IslandTemplateSelector`. Each generated container displays the data through the selected
 template. A definition's own `ContentTemplate` takes precedence for that definition's content.
-The templates define content only; do not put another `DesktopFlyoutIsland` at a DataTemplate root.
+If neither template is set, the selector receives the item or the definition's content and
+its container. Changing the item or selector updates the template. Resizing alone preserves it.
+Templates define content only. Do not put another `DesktopFlyoutIsland` at a DataTemplate root.
 
 ```xml
 <desktop:DesktopFlyout Width="360" IslandsSource="{x:Bind ViewModel.Sections}">
